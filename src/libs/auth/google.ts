@@ -1,7 +1,5 @@
 import * as client from 'openid-client'
 
-const GOOGLE_ISSUER = 'https://accounts.google.com'
-
 let _config: client.Configuration
 
 function requireEnv(name: string): string {
@@ -22,10 +20,17 @@ function getGoogleRedirectUri(): string {
 
 async function getConfig() {
   if (!_config) {
+    const url = new URL(requireEnv('GOOGLE_ISSUER'));
     _config = await client.discovery(
-      new URL(GOOGLE_ISSUER),
+      url,
       requireEnv('GOOGLE_CLIENT_ID'),
       requireEnv('GOOGLE_CLIENT_SECRET'),
+      undefined,
+      {
+        execute: [
+          ...process.env.NODE_ENV !== 'production' && url.protocol !== 'https:' ? [client.allowInsecureRequests] : [],
+        ]
+      }
     )
   }
   return _config

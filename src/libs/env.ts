@@ -39,11 +39,11 @@ const REQUIRED = [
   'GOOGLE_CLIENT_SECRET',
 ] as const
 
-const value = (name: string) =>
+const value = (name: string, isDev: boolean = false) =>
   z
     .string({ error: `${name} is not set.` })
     .min(1, `${name} is empty.`)
-    .refine((v) => !PLACEHOLDERS.has(v), `${name} is still the placeholder from .env.example.`)
+    .refine((v) => isDev || !PLACEHOLDERS.has(v), `${name} is still the placeholder from .env.example.`)
 
 /**
  * Throws on any missing/placeholder required variable, warns on the silent
@@ -52,7 +52,7 @@ const value = (name: string) =>
  */
 export function assertAppEnv(env: NodeJS.ProcessEnv = process.env): string {
   const errors = REQUIRED.flatMap((name) => {
-    const r = value(name).safeParse(env[name])
+    const r = value(name, env.NODE_ENV !== 'production').safeParse(env[name])
     return r.success ? [] : r.error.issues.map((i) => i.message)
   })
 

@@ -15,15 +15,13 @@ Next.js + Payload CMS application for Ramathibodi Surgical Society.
 3. Configure environment variables:
    - Copy `.env.example` to `.env` and fill required values.
 4. Start database:
-   - `make db-up`
-   - or `pnpm run db:up`
+   - `pnpm run db:up`
 5. Run migrations/seed (if needed):
    - `pnpm run db:migrate`
    - `pnpm run db:seed`
    - optional one-shot bootstrap: `pnpm run db:fresh`
 6. Start dev server:
-   - `make dev`
-   - or `pnpm run dev`
+   - `pnpm run dev`
 
 ## Production Readiness Gates
 
@@ -62,7 +60,7 @@ This repository includes `vercel.json` configured to:
 
 - Apple touch icon and favicon are generated via app metadata routes.
 - In production, notification email links require `NEXT_PUBLIC_SERVER_URL`.
-- Docker database service name is `payload-db` (used by `make db-up` / `pnpm run db:up`).
+- Docker database service name is `payload-db` (used by `pnpm run db:up`).
 
 ## Data Import Guide
 
