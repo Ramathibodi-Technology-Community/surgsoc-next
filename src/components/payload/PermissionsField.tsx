@@ -1,10 +1,10 @@
-'use client'
+"use client";
 
-import React from 'react'
-import { CheckboxInput, FieldLabel, useField } from '@payloadcms/ui'
-import { PERMISSIONS } from '@/libs/permissions'
+import React from "react";
+import { CheckboxInput, FieldLabel, useField } from "@payloadcms/ui";
+import { PERMISSIONS } from "@/libs/permissions";
 
-type PermissionMap = Record<string, unknown>
+type PermissionMap = Record<string, unknown>;
 
 /*
   Checkbox UI for `groups.permissions`, replacing Payload's default Monaco JSON
@@ -19,27 +19,31 @@ type PermissionMap = Record<string, unknown>
   here, but a save should not quietly delete data this UI does not understand.
 */
 export const PermissionsField: React.FC<{
-  path?: string
-  field?: { label?: unknown }
-  readOnly?: boolean
+  path?: string;
+  field?: { label?: unknown };
+  readOnly?: boolean;
 }> = ({ path, field, readOnly }) => {
-  const { disabled, setValue, value } = useField<PermissionMap>({ path })
-  const locked = readOnly || disabled
+  const { disabled, setValue, value } = useField<PermissionMap>({ path });
+  const locked = readOnly || disabled;
 
-  const current: PermissionMap = value && typeof value === 'object' ? value : {}
+  const current: PermissionMap =
+    value && typeof value === "object" ? value : {};
 
   const toggle = (key: string, checked: boolean) => {
     // Spread first so keys this component does not render survive the write.
-    const next: PermissionMap = { ...current }
-    if (checked) next[key] = true
-    else delete next[key]
-    setValue(next)
-  }
+    const next: PermissionMap = { ...current };
+    if (checked) next[key] = true;
+    else delete next[key];
+    setValue(next);
+  };
 
   return (
     <div className="field-type">
-      <FieldLabel label={field?.label as string | undefined} path={path} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+      <FieldLabel
+        label={field?.label as string | undefined}
+        path={path}
+      />
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
         {PERMISSIONS.map(([key, label]) => (
           <CheckboxInput
             checked={current[key] === true}
@@ -47,11 +51,11 @@ export const PermissionsField: React.FC<{
             key={key}
             label={label}
             name={key}
-            onToggle={(e) => toggle(key, e.target.checked)}
+            onToggle={e => toggle(key, e.target.checked)}
             readOnly={locked}
           />
         ))}
       </div>
     </div>
-  )
-}
+  );
+};

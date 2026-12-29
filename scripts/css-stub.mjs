@@ -8,13 +8,14 @@
  * Used via: --import ./scripts/css-stub.mjs
  */
 
-import { register } from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import path from 'node:path'
+import { register } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
 
 // Use an absolute path to THIS file as the sentinel base, so it always exists on disk.
 // We append a query to make it unique and recognizable.
-const SENTINEL = pathToFileURL(path.resolve('scripts/css-stub.mjs')).href + '?css-stub=1'
+const SENTINEL =
+  pathToFileURL(path.resolve("scripts/css-stub.mjs")).href + "?css-stub=1";
 
 const loaderCode = `
 const SENTINEL = ${JSON.stringify(SENTINEL)};
@@ -32,6 +33,6 @@ export function load(url, context, nextLoad) {
   }
   return nextLoad(url, context);
 }
-`
+`;
 
-register('data:text/javascript,' + encodeURIComponent(loaderCode))
+register("data:text/javascript," + encodeURIComponent(loaderCode));

@@ -1,46 +1,57 @@
-'use server'
+"use server";
 
-import crypto from 'crypto'
-import { headers } from 'next/headers'
-import { getPayload } from 'payload'
-import config from '@payload-config'
-import { hasPermission, isPrivilegedUser, isSuperadmin, type Permission } from '@/libs/permissions'
-import type { User } from '@/payload-types'
-import { getMissingProfileFields } from '@/libs/profile-completion'
-import { buildTagLookup, findTags } from '@/libs/tags'
+import crypto from "crypto";
+import { headers } from "next/headers";
+import { getPayload } from "payload";
+import config from "@payload-config";
+import {
+  hasPermission,
+  isPrivilegedUser,
+  isSuperadmin,
+  type Permission,
+} from "@/libs/permissions";
+import type { User } from "@/payload-types";
+import { getMissingProfileFields } from "@/libs/profile-completion";
+import { buildTagLookup, findTags } from "@/libs/tags";
 
 type CollectionStats = {
-  created: number
-  updated: number
-  skipped: number
-  failed: number
-}
+  created: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+};
 
 type ImportState = {
-  ok: boolean
-  message: string
-  details: string[]
-  stats: Record<string, CollectionStats>
-}
+  ok: boolean;
+  message: string;
+  details: string[];
+  stats: Record<string, CollectionStats>;
+};
 
-type ImportEntity = 'users' | 'events' | 'forms' | 'form-submissions' | 'registrations'
-type InputFormat = 'json' | 'csv'
-type RowRecord = Record<string, string>
+type ImportEntity =
+  "users" | "events" | "forms" | "form-submissions" | "registrations";
+type InputFormat = "json" | "csv";
+type RowRecord = Record<string, string>;
 
-const INITIAL_STATS: CollectionStats = { created: 0, updated: 0, skipped: 0, failed: 0 }
-const MAX_IMPORT_BYTES = 5 * 1024 * 1024
+const INITIAL_STATS: CollectionStats = {
+  created: 0,
+  updated: 0,
+  skipped: 0,
+  failed: 0,
+};
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
 const ALLOWED_USER_ROLES = new Set([
-  'visitor',
-  'member',
-  'staff_probation',
-  'staff',
-  'deputy_vp',
-  'vp',
-  'admin',
-  'superadmin',
-])
-const PRIVILEGED_ROLES = new Set(['admin', 'superadmin'])
+  "visitor",
+  "member",
+  "staff_probation",
+  "staff",
+  "deputy_vp",
+  "vp",
+  "admin",
+  "superadmin",
+]);
+const PRIVILEGED_ROLES = new Set(["admin", "superadmin"]);
 
 /*
   Event types, departments, specialties, years and tracks are rows in `tags`
@@ -49,95 +60,99 @@ const PRIVILEGED_ROLES = new Set(['admin', 'superadmin'])
   departments, and they had already drifted from the other copies.
 */
 const ALLOWED_REGISTRATION_STATUSES = new Set([
-  'subscribed',
-  'applicant',
-  'accepted',
-  'rejected',
-  'confirmed',
-  'declined',
-  'participant',
-  'withdrawn',
-])
-const ALLOWED_STATUS_OVERRIDE = new Set(['auto', 'open', 'closed'])
-const ALLOWED_CONFIRMATION_TYPES = new Set(['message', 'redirect'])
+  "subscribed",
+  "applicant",
+  "accepted",
+  "rejected",
+  "confirmed",
+  "declined",
+  "participant",
+  "withdrawn",
+]);
+const ALLOWED_STATUS_OVERRIDE = new Set(["auto", "open", "closed"]);
+const ALLOWED_CONFIRMATION_TYPES = new Set(["message", "redirect"]);
 
 const IMPORT_PERMISSION: Record<ImportEntity, Permission> = {
-  users: 'manage_users',
-  events: 'manage_events',
-  forms: 'manage_forms',
-  'form-submissions': 'manage_forms',
-  registrations: 'manage_events',
+  users: "manage_users",
+  events: "manage_events",
+  forms: "manage_forms",
+  "form-submissions": "manage_forms",
+  registrations: "manage_events",
+};
+
+function createInitialState(
+  message = "Provide JSON and submit import.",
+): ImportState {
+  return { ok: true, message, details: [], stats: {} };
 }
 
-function createInitialState(message = 'Provide JSON and submit import.'): ImportState {
-  return {
-    ok: true,
-    message,
-    details: [],
-    stats: {},
-  }
-}
-
-function addStat(stats: Record<string, CollectionStats>, collection: string, patch: Partial<CollectionStats>) {
-  const current = stats[collection] || { ...INITIAL_STATS }
+function addStat(
+  stats: Record<string, CollectionStats>,
+  collection: string,
+  patch: Partial<CollectionStats>,
+) {
+  const current = stats[collection] || { ...INITIAL_STATS };
   stats[collection] = {
     created: current.created + (patch.created || 0),
     updated: current.updated + (patch.updated || 0),
     skipped: current.skipped + (patch.skipped || 0),
     failed: current.failed + (patch.failed || 0),
-  }
+  };
 }
 
-async function ensureImportPermission(payload: any, permission: Permission): Promise<User | null> {
-  const headerList = await headers()
-  const { user } = await payload.auth({ headers: headerList })
+async function ensureImportPermission(
+  payload: any,
+  permission: Permission,
+): Promise<User | null> {
+  const headerList = await headers();
+  const { user } = await payload.auth({ headers: headerList });
 
   if (!user || !hasPermission(user as User, permission)) {
-    return null
+    return null;
   }
 
-  return user as User
+  return user as User;
 }
 
 function getImportEntity(formData: FormData): ImportEntity {
-  const value = String(formData.get('entityType') || '').trim()
+  const value = String(formData.get("entityType") || "").trim();
   if (
-    value === 'users' ||
-    value === 'events' ||
-    value === 'forms' ||
-    value === 'form-submissions' ||
-    value === 'registrations'
+    value === "users" ||
+    value === "events" ||
+    value === "forms" ||
+    value === "form-submissions" ||
+    value === "registrations"
   ) {
-    return value
+    return value;
   }
 
-  throw new Error('Invalid import type selected.')
+  throw new Error("Invalid import type selected.");
 }
 
 function getInputFormat(formData: FormData): InputFormat {
-  const value = String(formData.get('inputFormat') || '').trim()
-  if (value === 'json' || value === 'csv') return value
-  throw new Error('Invalid input format selected.')
+  const value = String(formData.get("inputFormat") || "").trim();
+  if (value === "json" || value === "csv") return value;
+  throw new Error("Invalid input format selected.");
 }
 
 async function getRawTextFromFormData(formData: FormData): Promise<string> {
-  const inlineText = String(formData.get('payloadText') || '').trim()
-  const file = formData.get('payloadFile')
+  const inlineText = String(formData.get("payloadText") || "").trim();
+  const file = formData.get("payloadFile");
 
-  if (Buffer.byteLength(inlineText, 'utf8') > MAX_IMPORT_BYTES) {
-    throw new Error('Import payload exceeds the 5 MB limit.')
+  if (Buffer.byteLength(inlineText, "utf8") > MAX_IMPORT_BYTES) {
+    throw new Error("Import payload exceeds the 5 MB limit.");
   }
 
-  let rawText = inlineText
+  let rawText = inlineText;
 
   if (!rawText && file instanceof File && file.size > 0) {
     if (file.size > MAX_IMPORT_BYTES) {
-      throw new Error('Import file exceeds the 5 MB limit.')
+      throw new Error("Import file exceeds the 5 MB limit.");
     }
-    rawText = await file.text()
+    rawText = await file.text();
   }
 
-  return rawText
+  return rawText;
 }
 
 function cleanDoc(input: Record<string, unknown>): Record<string, unknown> {
@@ -152,19 +167,19 @@ function cleanDoc(input: Record<string, unknown>): Record<string, unknown> {
     resetPasswordToken,
     resetPasswordExpiration,
     ...rest
-  } = input
+  } = input;
 
-  void id
-  void _id
-  void createdAt
-  void updatedAt
-  void __v
-  void passwordResetToken
-  void passwordResetExpiration
-  void resetPasswordToken
-  void resetPasswordExpiration
+  void id;
+  void _id;
+  void createdAt;
+  void updatedAt;
+  void __v;
+  void passwordResetToken;
+  void passwordResetExpiration;
+  void resetPasswordToken;
+  void resetPasswordExpiration;
 
-  return rest
+  return rest;
 }
 
 function cleanUserDoc(input: Record<string, unknown>): Record<string, unknown> {
@@ -179,280 +194,301 @@ function cleanUserDoc(input: Record<string, unknown>): Record<string, unknown> {
     google_id,
     groups,
     ...rest
-  } = input
+  } = input;
 
-  void password
-  void salt
-  void hash
-  void loginAttempts
-  void lockUntil
-  void resetPasswordToken
-  void resetPasswordExpiration
-  void google_id
-  void groups
+  void password;
+  void salt;
+  void hash;
+  void loginAttempts;
+  void lockUntil;
+  void resetPasswordToken;
+  void resetPasswordExpiration;
+  void google_id;
+  void groups;
 
-  return rest
+  return rest;
 }
 
 function parseBoolean(value: unknown): boolean | undefined {
-  if (typeof value === 'boolean') return value
-  if (typeof value !== 'string') return undefined
-  const v = value.trim().toLowerCase()
-  if (['true', '1', 'yes', 'y'].includes(v)) return true
-  if (['false', '0', 'no', 'n'].includes(v)) return false
-  return undefined
+  if (typeof value === "boolean") return value;
+  if (typeof value !== "string") return undefined;
+  const v = value.trim().toLowerCase();
+  if (["true", "1", "yes", "y"].includes(v)) return true;
+  if (["false", "0", "no", "n"].includes(v)) return false;
+  return undefined;
 }
 
 function parseNumber(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  if (typeof value !== 'string') return undefined
-  const n = Number(value.trim())
-  return Number.isFinite(n) ? n : undefined
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value !== "string") return undefined;
+  const n = Number(value.trim());
+  return Number.isFinite(n) ? n : undefined;
 }
 
 function parseList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).map((v) => v.trim()).filter(Boolean)
-  if (typeof value !== 'string') return []
-  const separator = value.includes('|') ? '|' : ','
+  if (Array.isArray(value))
+    return value
+      .map(String)
+      .map(v => v.trim())
+      .filter(Boolean);
+  if (typeof value !== "string") return [];
+  const separator = value.includes("|") ? "|" : ",";
   return value
     .split(separator)
-    .map((v) => v.trim())
-    .filter(Boolean)
+    .map(v => v.trim())
+    .filter(Boolean);
 }
 
 function parseJSONValue(value: unknown): unknown {
-  if (typeof value !== 'string') return value
-  const trimmed = value.trim()
-  if (!trimmed) return undefined
-  if (!(trimmed.startsWith('{') || trimmed.startsWith('['))) return undefined
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return undefined;
 
   try {
-    return JSON.parse(trimmed)
+    return JSON.parse(trimmed);
   } catch {
-    return undefined
+    return undefined;
   }
 }
 
 function textToLexical(text: string) {
   return {
     root: {
-      type: 'root',
+      type: "root",
       children: [
         {
-          type: 'paragraph',
+          type: "paragraph",
           children: text
             ? [
                 {
-                  type: 'text',
+                  type: "text",
                   text,
                   detail: 0,
                   format: 0,
-                  mode: 'normal',
-                  style: '',
+                  mode: "normal",
+                  style: "",
                   version: 1,
                 },
               ]
             : [],
-          direction: 'ltr',
-          format: '',
+          direction: "ltr",
+          format: "",
           indent: 0,
           version: 1,
           textFormat: 0,
-          textStyle: '',
+          textStyle: "",
         },
       ],
-      direction: 'ltr',
-      format: '',
+      direction: "ltr",
+      format: "",
       indent: 0,
       version: 1,
     },
-  }
+  };
 }
 
 function parseCSV(text: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let inQuotes = false
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
 
   const pushCell = () => {
-    row.push(cell)
-    cell = ''
-  }
+    row.push(cell);
+    cell = "";
+  };
 
   const pushRow = () => {
-    if (row.length === 1 && row[0].trim() === '') {
-      row = []
-      return
+    if (row.length === 1 && row[0].trim() === "") {
+      row = [];
+      return;
     }
-    rows.push(row)
-    row = []
-  }
+    rows.push(row);
+    row = [];
+  };
 
   for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i]
-    const next = text[i + 1]
+    const ch = text[i];
+    const next = text[i + 1];
 
     if (ch === '"') {
       if (inQuotes && next === '"') {
-        cell += '"'
-        i += 1
+        cell += '"';
+        i += 1;
       } else {
-        inQuotes = !inQuotes
+        inQuotes = !inQuotes;
       }
-      continue
+      continue;
     }
 
-    if (!inQuotes && ch === ',') {
-      pushCell()
-      continue
+    if (!inQuotes && ch === ",") {
+      pushCell();
+      continue;
     }
 
-    if (!inQuotes && (ch === '\n' || ch === '\r')) {
-      pushCell()
-      pushRow()
-      if (ch === '\r' && next === '\n') i += 1
-      continue
+    if (!inQuotes && (ch === "\n" || ch === "\r")) {
+      pushCell();
+      pushRow();
+      if (ch === "\r" && next === "\n") i += 1;
+      continue;
     }
 
-    cell += ch
+    cell += ch;
   }
 
   if (cell.length > 0 || row.length > 0) {
-    pushCell()
-    pushRow()
+    pushCell();
+    pushRow();
   }
 
-  return rows
+  return rows;
 }
 
 function csvRowsToObjects(text: string): RowRecord[] {
-  const rows = parseCSV(text)
-  if (rows.length < 2) return []
+  const rows = parseCSV(text);
+  if (rows.length < 2) return [];
 
-  const rawHeaders = rows[0]
+  const rawHeaders = rows[0];
   const headers = rawHeaders.map((h, idx) => {
-    const header = h.trim().replace(/^\uFEFF/, '')
-    return header || `column_${idx + 1}`
-  })
+    const header = h.trim().replace(/^\uFEFF/, "");
+    return header || `column_${idx + 1}`;
+  });
 
-  const docs: RowRecord[] = []
+  const docs: RowRecord[] = [];
   for (let i = 1; i < rows.length; i += 1) {
-    const values = rows[i]
-    const record: RowRecord = {}
+    const values = rows[i];
+    const record: RowRecord = {};
 
     headers.forEach((header, idx) => {
-      record[header] = (values[idx] || '').trim()
-    })
+      record[header] = (values[idx] || "").trim();
+    });
 
-    const hasValue = Object.values(record).some((v) => v.length > 0)
-    if (hasValue) docs.push(record)
+    const hasValue = Object.values(record).some(v => v.length > 0);
+    if (hasValue) docs.push(record);
   }
 
-  return docs
+  return docs;
 }
 
-function parseJSONDocsByEntity(raw: unknown, entity: ImportEntity): Record<string, unknown>[] {
+function parseJSONDocsByEntity(
+  raw: unknown,
+  entity: ImportEntity,
+): Record<string, unknown>[] {
   if (Array.isArray(raw)) {
-    return raw.filter((row) => row && typeof row === 'object' && !Array.isArray(row)) as Record<string, unknown>[]
+    return raw.filter(
+      row => row && typeof row === "object" && !Array.isArray(row),
+    ) as Record<string, unknown>[];
   }
 
-  if (!raw || typeof raw !== 'object') {
-    throw new Error('JSON input must be an array or an object containing an array.')
+  if (!raw || typeof raw !== "object") {
+    throw new Error(
+      "JSON input must be an array or an object containing an array.",
+    );
   }
 
-  const root = raw as Record<string, unknown>
+  const root = raw as Record<string, unknown>;
   const aliases = {
-    users: ['users'],
-    events: ['events'],
-    forms: ['forms'],
-    'form-submissions': ['formSubmissions', 'form-submissions'],
-    registrations: ['registrations'],
-  }[entity]
+    users: ["users"],
+    events: ["events"],
+    forms: ["forms"],
+    "form-submissions": ["formSubmissions", "form-submissions"],
+    registrations: ["registrations"],
+  }[entity];
 
   for (const key of aliases) {
-    const value = root[key]
+    const value = root[key];
     if (Array.isArray(value)) {
-      return value.filter((row) => row && typeof row === 'object' && !Array.isArray(row)) as Record<string, unknown>[]
+      return value.filter(
+        row => row && typeof row === "object" && !Array.isArray(row),
+      ) as Record<string, unknown>[];
     }
   }
 
-  if (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) {
-    const dataRoot = root.data as Record<string, unknown>
+  if (root.data && typeof root.data === "object" && !Array.isArray(root.data)) {
+    const dataRoot = root.data as Record<string, unknown>;
     for (const key of aliases) {
-      const value = dataRoot[key]
+      const value = dataRoot[key];
       if (Array.isArray(value)) {
-        return value.filter((row) => row && typeof row === 'object' && !Array.isArray(row)) as Record<string, unknown>[]
+        return value.filter(
+          row => row && typeof row === "object" && !Array.isArray(row),
+        ) as Record<string, unknown>[];
       }
     }
   }
 
-  throw new Error(`Could not find a JSON array for ${entity}.`)
+  throw new Error(`Could not find a JSON array for ${entity}.`);
 }
 
 function normalizeUsersFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
-  return rows.map((row) => {
-    const roles = parseList(row.roles)
+  return rows.map(row => {
+    const roles = parseList(row.roles);
     const doc: Record<string, unknown> = {
       email: row.email,
       password: row.password || undefined,
-      roles: roles.length > 0 ? roles : ['visitor'],
+      roles: roles.length > 0 ? roles : ["visitor"],
       department: row.department || undefined,
       dob: row.dob || undefined,
       image_url: row.image_url || undefined,
       google_id: row.google_id || undefined,
-    }
+    };
 
     const nameThai = {
       first_name: row.name_thai_first_name || undefined,
       last_name: row.name_thai_last_name || undefined,
       nickname: row.name_thai_nickname || undefined,
-    }
-    if (nameThai.first_name || nameThai.last_name || nameThai.nickname) doc.name_thai = nameThai
+    };
+    if (nameThai.first_name || nameThai.last_name || nameThai.nickname)
+      doc.name_thai = nameThai;
 
     const nameEnglish = {
       first_name: row.name_english_first_name || undefined,
       last_name: row.name_english_last_name || undefined,
       nickname: row.name_english_nickname || undefined,
-    }
-    if (nameEnglish.first_name || nameEnglish.last_name || nameEnglish.nickname) doc.name_english = nameEnglish
+    };
+    if (nameEnglish.first_name || nameEnglish.last_name || nameEnglish.nickname)
+      doc.name_english = nameEnglish;
 
     const academic = {
       student_id: row.student_id || undefined,
       track: row.track || undefined,
       year: row.year || undefined,
-    }
-    if (academic.student_id || academic.track || academic.year) doc.academic = academic
+    };
+    if (academic.student_id || academic.track || academic.year)
+      doc.academic = academic;
 
     const contact = {
       line_id: row.line_id || undefined,
       phone_number: row.phone_number || undefined,
-    }
-    if (contact.line_id || contact.phone_number) doc.contact = contact
+    };
+    if (contact.line_id || contact.phone_number) doc.contact = contact;
 
-    return cleanDoc(doc)
-  })
+    return cleanDoc(doc);
+  });
 }
 
 function normalizeEventsFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
-  return rows.map((row) => {
-    const parsedVisible = parseBoolean(row.is_visible)
-    const parsedClosed = parseBoolean(row.is_registration_closed)
-    const parsedReflectionOpen = parseBoolean(row.is_reflection_open)
-    const parsedParticipantLimit = parseNumber(row.participant_limit)
-    const parsedMaxWaitingList = parseNumber(row.max_waiting_list)
-    const parsedLocation = parseNumber(row.location)
-    const parsedSubscriptionForm = parseNumber(row.subscription_form)
-    const parsedReflectionForm = parseNumber(row.reflection_form)
-    const parsedLoaForm = parseNumber(row.loa_form)
-    const parsedOwner = parseNumber(row.owner)
-    const parsedCoordinator = parseNumber(row.coordinator)
-    const locationValue = parsedLocation ?? (row.location || undefined)
-    const subscriptionFormValue = parsedSubscriptionForm ?? (row.subscription_form || undefined)
-    const reflectionFormValue = parsedReflectionForm ?? (row.reflection_form || undefined)
-    const loaFormValue = parsedLoaForm ?? (row.loa_form || undefined)
-    const ownerValue = parsedOwner ?? (row.owner || undefined)
-    const coordinatorValue = parsedCoordinator ?? (row.coordinator || undefined)
+  return rows.map(row => {
+    const parsedVisible = parseBoolean(row.is_visible);
+    const parsedClosed = parseBoolean(row.is_registration_closed);
+    const parsedReflectionOpen = parseBoolean(row.is_reflection_open);
+    const parsedParticipantLimit = parseNumber(row.participant_limit);
+    const parsedMaxWaitingList = parseNumber(row.max_waiting_list);
+    const parsedLocation = parseNumber(row.location);
+    const parsedSubscriptionForm = parseNumber(row.subscription_form);
+    const parsedReflectionForm = parseNumber(row.reflection_form);
+    const parsedLoaForm = parseNumber(row.loa_form);
+    const parsedOwner = parseNumber(row.owner);
+    const parsedCoordinator = parseNumber(row.coordinator);
+    const locationValue = parsedLocation ?? (row.location || undefined);
+    const subscriptionFormValue =
+      parsedSubscriptionForm ?? (row.subscription_form || undefined);
+    const reflectionFormValue =
+      parsedReflectionForm ?? (row.reflection_form || undefined);
+    const loaFormValue = parsedLoaForm ?? (row.loa_form || undefined);
+    const ownerValue = parsedOwner ?? (row.owner || undefined);
+    const coordinatorValue =
+      parsedCoordinator ?? (row.coordinator || undefined);
 
     return cleanDoc({
       name: row.name,
@@ -477,27 +513,29 @@ function normalizeEventsFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
       loa_form: loaFormValue,
       owner: ownerValue,
       coordinator: coordinatorValue,
-    })
-  })
+    });
+  });
 }
 
 function normalizeFormsFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
-  return rows.map((row) => {
-    const fields = parseJSONValue(row.fields_json)
-    const emails = parseJSONValue(row.emails_json)
-    const closedMessage = parseJSONValue(row.closed_message_json)
-    const responseLimit = parseNumber(row.response_limit)
-    const acceptResponses = parseBoolean(row.accept_responses)
+  return rows.map(row => {
+    const fields = parseJSONValue(row.fields_json);
+    const emails = parseJSONValue(row.emails_json);
+    const closedMessage = parseJSONValue(row.closed_message_json);
+    const responseLimit = parseNumber(row.response_limit);
+    const acceptResponses = parseBoolean(row.accept_responses);
 
-    const confirmationType = row.confirmation_type || undefined
-    const confirmationMessageText = row.confirmation_message_text || ''
-    const redirectURL = row.redirect_url || ''
+    const confirmationType = row.confirmation_type || undefined;
+    const confirmationMessageText = row.confirmation_message_text || "";
+    const redirectURL = row.redirect_url || "";
 
     return cleanDoc({
       title: row.title,
       submitButtonLabel: row.submit_button_label || undefined,
       confirmationType,
-      confirmationMessage: confirmationMessageText ? textToLexical(confirmationMessageText) : undefined,
+      confirmationMessage: confirmationMessageText
+        ? textToLexical(confirmationMessageText)
+        : undefined,
       redirect: redirectURL ? { url: redirectURL } : undefined,
       fields: Array.isArray(fields) ? fields : undefined,
       emails: Array.isArray(emails) ? emails : undefined,
@@ -505,49 +543,53 @@ function normalizeFormsFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
       response_deadline: row.response_deadline || undefined,
       response_limit: responseLimit,
       closed_message: closedMessage,
-    })
-  })
+    });
+  });
 }
 
-function normalizeFormSubmissionsFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
-  const grouped = new Map<string, Record<string, unknown>>()
+function normalizeFormSubmissionsFromCSV(
+  rows: RowRecord[],
+): Record<string, unknown>[] {
+  const grouped = new Map<string, Record<string, unknown>>();
 
   rows.forEach((row, index) => {
-    const submissionGroup = row.submission_group || `row-${index + 1}`
-    const existing = grouped.get(submissionGroup)
+    const submissionGroup = row.submission_group || `row-${index + 1}`;
+    const existing = grouped.get(submissionGroup);
 
-    const parsedForm = parseNumber(row.form)
-    const parsedUser = parseNumber(row.user)
-    const parsedSubmissionData = parseJSONValue(row.submissionData_json)
+    const parsedForm = parseNumber(row.form);
+    const parsedUser = parseNumber(row.user);
+    const parsedSubmissionData = parseJSONValue(row.submissionData_json);
 
     if (existing) {
-      const submissionData = (existing.submissionData as Array<{ field: string; value: string }>) || []
+      const submissionData =
+        (existing.submissionData as Array<{ field: string; value: string }>) ||
+        [];
       if (!Array.isArray(parsedSubmissionData) && row.field) {
-        submissionData.push({ field: row.field, value: row.value || '' })
+        submissionData.push({ field: row.field, value: row.value || "" });
       }
-      existing.submissionData = submissionData
-      return
+      existing.submissionData = submissionData;
+      return;
     }
 
-    const formValue = parsedForm ?? (row.form || undefined)
-    const userValue = parsedUser ?? (row.user || undefined)
+    const formValue = parsedForm ?? (row.form || undefined);
+    const userValue = parsedUser ?? (row.user || undefined);
 
     const doc: Record<string, unknown> = {
       form: formValue,
       user: userValue,
       submissionData: [],
-    }
+    };
 
     if (Array.isArray(parsedSubmissionData)) {
-      doc.submissionData = parsedSubmissionData
+      doc.submissionData = parsedSubmissionData;
     } else if (row.field) {
-      doc.submissionData = [{ field: row.field, value: row.value || '' }]
+      doc.submissionData = [{ field: row.field, value: row.value || "" }];
     }
 
-    grouped.set(submissionGroup, cleanDoc(doc))
-  })
+    grouped.set(submissionGroup, cleanDoc(doc));
+  });
 
-  return Array.from(grouped.values())
+  return Array.from(grouped.values());
 }
 
 /*
@@ -556,8 +598,10 @@ function normalizeFormSubmissionsFromCSV(rows: RowRecord[]): Record<string, unkn
   Payload stores, so both columns accept either: a bare number is used as an id,
   anything else is looked up (users by email, events by name).
 */
-function normalizeRegistrationsFromCSV(rows: RowRecord[]): Record<string, unknown>[] {
-  return rows.map((row) =>
+function normalizeRegistrationsFromCSV(
+  rows: RowRecord[],
+): Record<string, unknown>[] {
+  return rows.map(row =>
     cleanDoc({
       event: row.event || undefined,
       user: row.user || undefined,
@@ -565,89 +609,108 @@ function normalizeRegistrationsFromCSV(rows: RowRecord[]): Record<string, unknow
       submission: parseJSONValue(row.submission_json),
       rejection_reason: row.rejection_reason || undefined,
     }),
-  )
+  );
 }
 
-type ResolvedRefs = { event: number | string; user: number | string } | { error: string }
+type ResolvedRefs =
+  { event: number | string; user: number | string } | { error: string };
 
-async function resolveRegistrationRefs(payload: any, doc: Record<string, unknown>): Promise<ResolvedRefs> {
-  const rawEvent = doc.event
-  const rawUser = doc.user
+async function resolveRegistrationRefs(
+  payload: any,
+  doc: Record<string, unknown>,
+): Promise<ResolvedRefs> {
+  const rawEvent = doc.event;
+  const rawUser = doc.user;
 
-  if (rawEvent === undefined || rawEvent === null || rawEvent === '') {
-    return { error: 'missing `event` (numeric id or exact event name).' }
+  if (rawEvent === undefined || rawEvent === null || rawEvent === "") {
+    return { error: "missing `event` (numeric id or exact event name)." };
   }
-  if (rawUser === undefined || rawUser === null || rawUser === '') {
-    return { error: 'missing `user` (numeric id or email).' }
+  if (rawUser === undefined || rawUser === null || rawUser === "") {
+    return { error: "missing `user` (numeric id or email)." };
   }
 
-  const eventId = parseNumber(rawEvent)
-  let event: number | string
+  const eventId = parseNumber(rawEvent);
+  let event: number | string;
 
   if (eventId !== undefined) {
     try {
-      const found = await payload.findByID({ collection: 'events', id: eventId, depth: 0 })
-      event = found.id
+      const found = await payload.findByID({
+        collection: "events",
+        id: eventId,
+        depth: 0,
+      });
+      event = found.id;
     } catch {
-      return { error: `no event with id \`${eventId}\`.` }
+      return { error: `no event with id \`${eventId}\`.` };
     }
   } else {
-    const name = String(rawEvent).trim()
+    const name = String(rawEvent).trim();
     const found = await payload.find({
-      collection: 'events',
+      collection: "events",
       where: { name: { equals: name } },
       limit: 2,
       depth: 0,
       overrideAccess: true,
-    })
-    if (found.totalDocs === 0) return { error: `no event named \`${name}\`.` }
+    });
+    if (found.totalDocs === 0) return { error: `no event named \`${name}\`.` };
     // Event names are not unique — two runs of the same workshop would both
     // match, and guessing which one the row meant is how attendance ends up on
     // the wrong event. Make the admin disambiguate with an id instead.
     if (found.totalDocs > 1) {
-      return { error: `\`${name}\` matches ${found.totalDocs} events — use the numeric event id instead.` }
+      return {
+        error: `\`${name}\` matches ${found.totalDocs} events — use the numeric event id instead.`,
+      };
     }
-    event = found.docs[0].id
+    event = found.docs[0].id;
   }
 
-  const userId = parseNumber(rawUser)
-  let user: number | string
+  const userId = parseNumber(rawUser);
+  let user: number | string;
 
   if (userId !== undefined) {
     try {
-      const found = await payload.findByID({ collection: 'users', id: userId, depth: 0 })
-      user = found.id
+      const found = await payload.findByID({
+        collection: "users",
+        id: userId,
+        depth: 0,
+      });
+      user = found.id;
     } catch {
-      return { error: `no user with id \`${userId}\`.` }
+      return { error: `no user with id \`${userId}\`.` };
     }
   } else {
-    const email = String(rawUser).trim().toLowerCase()
+    const email = String(rawUser).trim().toLowerCase();
     const found = await payload.find({
-      collection: 'users',
+      collection: "users",
       where: { email: { equals: email } },
       limit: 1,
       depth: 0,
       overrideAccess: true,
-    })
-    if (found.totalDocs === 0) return { error: `no user with email \`${email}\`.` }
-    user = found.docs[0].id
+    });
+    if (found.totalDocs === 0)
+      return { error: `no user with email \`${email}\`.` };
+    user = found.docs[0].id;
   }
 
-  return { event, user }
+  return { event, user };
 }
 
-function normalizeDocsByEntity(entity: ImportEntity, format: InputFormat, rawText: string): Record<string, unknown>[] {
-  if (format === 'json') {
-    const parsed = JSON.parse(rawText)
-    return parseJSONDocsByEntity(parsed, entity).map((doc) => cleanDoc(doc))
+function normalizeDocsByEntity(
+  entity: ImportEntity,
+  format: InputFormat,
+  rawText: string,
+): Record<string, unknown>[] {
+  if (format === "json") {
+    const parsed = JSON.parse(rawText);
+    return parseJSONDocsByEntity(parsed, entity).map(doc => cleanDoc(doc));
   }
 
-  const rows = csvRowsToObjects(rawText)
-  if (entity === 'users') return normalizeUsersFromCSV(rows)
-  if (entity === 'events') return normalizeEventsFromCSV(rows)
-  if (entity === 'forms') return normalizeFormsFromCSV(rows)
-  if (entity === 'registrations') return normalizeRegistrationsFromCSV(rows)
-  return normalizeFormSubmissionsFromCSV(rows)
+  const rows = csvRowsToObjects(rawText);
+  if (entity === "users") return normalizeUsersFromCSV(rows);
+  if (entity === "events") return normalizeEventsFromCSV(rows);
+  if (entity === "forms") return normalizeFormsFromCSV(rows);
+  if (entity === "registrations") return normalizeRegistrationsFromCSV(rows);
+  return normalizeFormSubmissionsFromCSV(rows);
 }
 
 /*
@@ -666,84 +729,93 @@ async function validateUsers(
   stats: Record<string, CollectionStats>,
   actor: User,
 ): Promise<boolean> {
-  let hasFailures = false
+  let hasFailures = false;
 
   const [departments, tracks, years] = await Promise.all([
-    findTags(payload, 'department'),
-    findTags(payload, 'track'),
-    findTags(payload, 'year'),
-  ])
+    findTags(payload, "department"),
+    findTags(payload, "track"),
+    findTags(payload, "year"),
+  ]);
   const lookups = {
     department: buildTagLookup(departments),
     track: buildTagLookup(tracks),
     year: buildTagLookup(years),
-  }
+  };
 
   rows.forEach((row, index) => {
-    addStat(stats, 'users', { skipped: 1 })
-    const rowLabel = `users row ${index + 1}`
+    addStat(stats, "users", { skipped: 1 });
+    const rowLabel = `users row ${index + 1}`;
 
-    const email = typeof row.email === 'string' ? row.email.trim() : ''
+    const email = typeof row.email === "string" ? row.email.trim() : "";
     if (!email) {
-      addStat(stats, 'users', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: missing required \`email\`.`)
-      hasFailures = true
-      return
+      addStat(stats, "users", { skipped: -1, failed: 1 });
+      details.push(`${rowLabel}: missing required \`email\`.`);
+      hasFailures = true;
+      return;
     }
 
-    const roles = parseList(row.roles)
+    const roles = parseList(row.roles);
     for (const role of roles) {
       if (!ALLOWED_USER_ROLES.has(role)) {
-        addStat(stats, 'users', { skipped: -1, failed: 1 })
-        details.push(`${rowLabel}: invalid role \`${role}\`.`)
-        hasFailures = true
-        return
+        addStat(stats, "users", { skipped: -1, failed: 1 });
+        details.push(`${rowLabel}: invalid role \`${role}\`.`);
+        hasFailures = true;
+        return;
       }
     }
 
-    if (!isSuperadmin(actor) && roles.some((role) => PRIVILEGED_ROLES.has(role))) {
-      addStat(stats, 'users', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: only superadmins can import admin roles.`)
-      hasFailures = true
-      return
+    if (
+      !isSuperadmin(actor) &&
+      roles.some(role => PRIVILEGED_ROLES.has(role))
+    ) {
+      addStat(stats, "users", { skipped: -1, failed: 1 });
+      details.push(`${rowLabel}: only superadmins can import admin roles.`);
+      hasFailures = true;
+      return;
     }
 
-    const missing = getMissingProfileFields(row)
-    if (missing.length > 0 && roles.some((role) => role !== 'visitor')) {
-      addStat(stats, 'users', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: incomplete non-visitor profile (${missing.join(', ')}).`)
-      hasFailures = true
-      return
+    const missing = getMissingProfileFields(row);
+    if (missing.length > 0 && roles.some(role => role !== "visitor")) {
+      addStat(stats, "users", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: incomplete non-visitor profile (${missing.join(", ")}).`,
+      );
+      hasFailures = true;
+      return;
     }
 
-    const department = lookups.department(row.department)
+    const department = lookups.department(row.department);
     if (department === null) {
-      addStat(stats, 'users', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: unknown \`department\` \`${String(row.department)}\`.`)
-      hasFailures = true
-      return
+      addStat(stats, "users", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: unknown \`department\` \`${String(row.department)}\`.`,
+      );
+      hasFailures = true;
+      return;
     }
-    if (department !== undefined) row.department = department
+    if (department !== undefined) row.department = department;
 
-    const academic = (row.academic && typeof row.academic === 'object' ? row.academic : null) as
-      | Record<string, unknown>
-      | null
+    const academic = (
+      row.academic && typeof row.academic === "object" ? row.academic : null
+    ) as Record<string, unknown> | null;
 
     if (academic) {
-      for (const field of ['track', 'year'] as const) {
-        const resolved = lookups[field](academic[field])
+      for (const field of ["track", "year"] as const) {
+        const resolved = lookups[field](academic[field]);
         if (resolved === null) {
-          addStat(stats, 'users', { skipped: -1, failed: 1 })
-          details.push(`${rowLabel}: unknown \`${field}\` \`${String(academic[field])}\`.`)
-          hasFailures = true
-          return
+          addStat(stats, "users", { skipped: -1, failed: 1 });
+          details.push(
+            `${rowLabel}: unknown \`${field}\` \`${String(academic[field])}\`.`,
+          );
+          hasFailures = true;
+          return;
         }
-        if (resolved !== undefined) academic[field] = resolved
+        if (resolved !== undefined) academic[field] = resolved;
       }
     }
-  })
+  });
 
-  return !hasFailures
+  return !hasFailures;
 }
 
 // Async and row-rewriting for the same reason as validateUsers above.
@@ -753,119 +825,149 @@ async function validateEvents(
   details: string[],
   stats: Record<string, CollectionStats>,
 ): Promise<boolean> {
-  let hasFailures = false
+  let hasFailures = false;
 
   const [eventTypes, departments, locations] = await Promise.all([
-    findTags(payload, 'event_type'),
-    findTags(payload, 'department'),
-    findTags(payload, 'location'),
-  ])
+    findTags(payload, "event_type"),
+    findTags(payload, "department"),
+    findTags(payload, "location"),
+  ]);
   const lookups = {
     event_type: buildTagLookup(eventTypes),
     department: buildTagLookup(departments),
     location: buildTagLookup(locations),
-  }
+  };
 
   rows.forEach((row, index) => {
-    addStat(stats, 'events', { skipped: 1 })
-    const rowLabel = `events row ${index + 1}`
+    addStat(stats, "events", { skipped: 1 });
+    const rowLabel = `events row ${index + 1}`;
 
-    const name = typeof row.name === 'string' ? row.name.trim() : ''
-    const dateBegin = typeof row.date_begin === 'string' ? row.date_begin.trim() : ''
-    const statusOverride = typeof row.status_override === 'string' ? row.status_override.trim() : ''
+    const name = typeof row.name === "string" ? row.name.trim() : "";
+    const dateBegin =
+      typeof row.date_begin === "string" ? row.date_begin.trim() : "";
+    const statusOverride =
+      typeof row.status_override === "string" ? row.status_override.trim() : "";
 
-    if (!name || !dateBegin || row.event_type === undefined || row.event_type === '') {
-      addStat(stats, 'events', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: missing required \`name\`, \`event_type\`, or \`date_begin\`.`)
-      hasFailures = true
-      return
+    if (
+      !name ||
+      !dateBegin ||
+      row.event_type === undefined ||
+      row.event_type === ""
+    ) {
+      addStat(stats, "events", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: missing required \`name\`, \`event_type\`, or \`date_begin\`.`,
+      );
+      hasFailures = true;
+      return;
     }
 
-    for (const field of ['event_type', 'department', 'location'] as const) {
-      const resolved = lookups[field](row[field])
+    for (const field of ["event_type", "department", "location"] as const) {
+      const resolved = lookups[field](row[field]);
       if (resolved === null) {
-        addStat(stats, 'events', { skipped: -1, failed: 1 })
-        details.push(`${rowLabel}: unknown \`${field}\` \`${String(row[field])}\`.`)
-        hasFailures = true
-        return
+        addStat(stats, "events", { skipped: -1, failed: 1 });
+        details.push(
+          `${rowLabel}: unknown \`${field}\` \`${String(row[field])}\`.`,
+        );
+        hasFailures = true;
+        return;
       }
-      if (resolved !== undefined) row[field] = resolved
+      if (resolved !== undefined) row[field] = resolved;
     }
 
     if (statusOverride && !ALLOWED_STATUS_OVERRIDE.has(statusOverride)) {
-      addStat(stats, 'events', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: invalid \`status_override\` \`${statusOverride}\`.`)
-      hasFailures = true
-      return
+      addStat(stats, "events", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: invalid \`status_override\` \`${statusOverride}\`.`,
+      );
+      hasFailures = true;
+      return;
     }
-  })
+  });
 
-  return !hasFailures
+  return !hasFailures;
 }
 
-function validateForms(rows: Record<string, unknown>[], details: string[], stats: Record<string, CollectionStats>): boolean {
-  let hasFailures = false
+function validateForms(
+  rows: Record<string, unknown>[],
+  details: string[],
+  stats: Record<string, CollectionStats>,
+): boolean {
+  let hasFailures = false;
 
   rows.forEach((row, index) => {
-    addStat(stats, 'forms', { skipped: 1 })
-    const rowLabel = `forms row ${index + 1}`
+    addStat(stats, "forms", { skipped: 1 });
+    const rowLabel = `forms row ${index + 1}`;
 
-    const title = typeof row.title === 'string' ? row.title.trim() : ''
-    const confirmationType = typeof row.confirmationType === 'string' ? row.confirmationType : undefined
+    const title = typeof row.title === "string" ? row.title.trim() : "";
+    const confirmationType =
+      typeof row.confirmationType === "string"
+        ? row.confirmationType
+        : undefined;
     const redirectURL =
-      row.redirect && typeof row.redirect === 'object'
-        ? String((row.redirect as Record<string, unknown>).url || '')
-        : ''
+      row.redirect && typeof row.redirect === "object"
+        ? String((row.redirect as Record<string, unknown>).url || "")
+        : "";
 
     if (!title) {
-      addStat(stats, 'forms', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: missing required \`title\`.`)
-      hasFailures = true
-      return
+      addStat(stats, "forms", { skipped: -1, failed: 1 });
+      details.push(`${rowLabel}: missing required \`title\`.`);
+      hasFailures = true;
+      return;
     }
 
     if (confirmationType && !ALLOWED_CONFIRMATION_TYPES.has(confirmationType)) {
-      addStat(stats, 'forms', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: invalid \`confirmationType\` \`${confirmationType}\`.`)
-      hasFailures = true
-      return
+      addStat(stats, "forms", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: invalid \`confirmationType\` \`${confirmationType}\`.`,
+      );
+      hasFailures = true;
+      return;
     }
 
-    if (confirmationType === 'redirect' && !redirectURL) {
-      addStat(stats, 'forms', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: \`redirect.url\` is required when \`confirmationType\` is \`redirect\`.`)
-      hasFailures = true
-      return
+    if (confirmationType === "redirect" && !redirectURL) {
+      addStat(stats, "forms", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: \`redirect.url\` is required when \`confirmationType\` is \`redirect\`.`,
+      );
+      hasFailures = true;
+      return;
     }
-  })
+  });
 
-  return !hasFailures
+  return !hasFailures;
 }
 
-function validateFormSubmissions(rows: Record<string, unknown>[], details: string[], stats: Record<string, CollectionStats>): boolean {
-  let hasFailures = false
+function validateFormSubmissions(
+  rows: Record<string, unknown>[],
+  details: string[],
+  stats: Record<string, CollectionStats>,
+): boolean {
+  let hasFailures = false;
 
   rows.forEach((row, index) => {
-    addStat(stats, 'form-submissions', { skipped: 1 })
-    const rowLabel = `form-submissions row ${index + 1}`
+    addStat(stats, "form-submissions", { skipped: 1 });
+    const rowLabel = `form-submissions row ${index + 1}`;
 
     if (!row.form) {
-      addStat(stats, 'form-submissions', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: missing required \`form\`.`)
-      hasFailures = true
-      return
+      addStat(stats, "form-submissions", { skipped: -1, failed: 1 });
+      details.push(`${rowLabel}: missing required \`form\`.`);
+      hasFailures = true;
+      return;
     }
 
-    const submissionData = row.submissionData
+    const submissionData = row.submissionData;
     if (!Array.isArray(submissionData) || submissionData.length === 0) {
-      addStat(stats, 'form-submissions', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: \`submissionData\` must be a non-empty array.`)
-      hasFailures = true
-      return
+      addStat(stats, "form-submissions", { skipped: -1, failed: 1 });
+      details.push(
+        `${rowLabel}: \`submissionData\` must be a non-empty array.`,
+      );
+      hasFailures = true;
+      return;
     }
-  })
+  });
 
-  return !hasFailures
+  return !hasFailures;
 }
 
 async function validateRegistrations(
@@ -874,43 +976,43 @@ async function validateRegistrations(
   details: string[],
   stats: Record<string, CollectionStats>,
 ): Promise<boolean> {
-  let hasFailures = false
+  let hasFailures = false;
   // (event, user) is the upsert key, so a file that names the same pair twice
   // would silently apply only its last row. Flag it instead of half-importing.
-  const seen = new Set<string>()
+  const seen = new Set<string>();
 
   for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index]
-    addStat(stats, 'registrations', { skipped: 1 })
-    const rowLabel = `registrations row ${index + 1}`
+    const row = rows[index];
+    addStat(stats, "registrations", { skipped: 1 });
+    const rowLabel = `registrations row ${index + 1}`;
 
     const fail = (message: string) => {
-      addStat(stats, 'registrations', { skipped: -1, failed: 1 })
-      details.push(`${rowLabel}: ${message}`)
-      hasFailures = true
-    }
+      addStat(stats, "registrations", { skipped: -1, failed: 1 });
+      details.push(`${rowLabel}: ${message}`);
+      hasFailures = true;
+    };
 
-    const status = typeof row.status === 'string' ? row.status.trim() : ''
+    const status = typeof row.status === "string" ? row.status.trim() : "";
     if (status && !ALLOWED_REGISTRATION_STATUSES.has(status)) {
-      fail(`invalid \`status\` \`${status}\`.`)
-      continue
+      fail(`invalid \`status\` \`${status}\`.`);
+      continue;
     }
 
-    const resolved = await resolveRegistrationRefs(payload, row)
-    if ('error' in resolved) {
-      fail(resolved.error)
-      continue
+    const resolved = await resolveRegistrationRefs(payload, row);
+    if ("error" in resolved) {
+      fail(resolved.error);
+      continue;
     }
 
-    const key = `${resolved.event}:${resolved.user}`
+    const key = `${resolved.event}:${resolved.user}`;
     if (seen.has(key)) {
-      fail('duplicate (event, user) pair in this file.')
-      continue
+      fail("duplicate (event, user) pair in this file.");
+      continue;
     }
-    seen.add(key)
+    seen.add(key);
   }
 
-  return !hasFailures
+  return !hasFailures;
 }
 
 // Async because users, events and registrations validate against the database
@@ -924,11 +1026,13 @@ async function validateDocsByEntity(
   stats: Record<string, CollectionStats>,
   actor: User,
 ): Promise<boolean> {
-  if (entity === 'users') return validateUsers(payload, rows, details, stats, actor)
-  if (entity === 'events') return validateEvents(payload, rows, details, stats)
-  if (entity === 'forms') return validateForms(rows, details, stats)
-  if (entity === 'registrations') return validateRegistrations(payload, rows, details, stats)
-  return validateFormSubmissions(rows, details, stats)
+  if (entity === "users")
+    return validateUsers(payload, rows, details, stats, actor);
+  if (entity === "events") return validateEvents(payload, rows, details, stats);
+  if (entity === "forms") return validateForms(rows, details, stats);
+  if (entity === "registrations")
+    return validateRegistrations(payload, rows, details, stats);
+  return validateFormSubmissions(rows, details, stats);
 }
 
 async function importUsers(
@@ -940,161 +1044,183 @@ async function importUsers(
 ) {
   for (const rawDoc of docs) {
     try {
-      const doc = cleanUserDoc(cleanDoc(rawDoc))
-      const email = typeof doc.email === 'string' ? doc.email.trim() : ''
+      const doc = cleanUserDoc(cleanDoc(rawDoc));
+      const email = typeof doc.email === "string" ? doc.email.trim() : "";
 
       if (!email) {
-        stats.skipped += 1
-        details.push('users: skipped row without email.')
-        continue
+        stats.skipped += 1;
+        details.push("users: skipped row without email.");
+        continue;
       }
 
       const existing = await payload.find({
-        collection: 'users',
+        collection: "users",
         where: { email: { equals: email } },
         limit: 1,
         depth: 1,
-      })
+      });
 
       if (existing.totalDocs > 0) {
-        if (!isSuperadmin(actor) && isPrivilegedUser(existing.docs[0] as User)) {
-          throw new Error('Only superadmins can update privileged users.')
+        if (
+          !isSuperadmin(actor) &&
+          isPrivilegedUser(existing.docs[0] as User)
+        ) {
+          throw new Error("Only superadmins can update privileged users.");
         }
 
-        const updateData = { ...doc }
+        const updateData = { ...doc };
         if (!updateData.password) {
-          delete updateData.password
+          delete updateData.password;
         }
 
         await payload.update({
-          collection: 'users',
+          collection: "users",
           id: existing.docs[0].id,
           data: updateData,
           overrideAccess: true,
-        })
+        });
 
-        stats.updated += 1
+        stats.updated += 1;
       } else {
-        const createData = { ...doc }
+        const createData = { ...doc };
         if (!createData.password) {
           // Imported accounts sign in via Google OAuth, so this password is never used -
           // it only exists to satisfy Payload's auth collection requirement.
-          createData.password = crypto.randomBytes(32).toString('hex')
+          createData.password = crypto.randomBytes(32).toString("hex");
         }
 
         await payload.create({
-          collection: 'users',
+          collection: "users",
           data: createData,
           overrideAccess: true,
-        })
+        });
 
-        stats.created += 1
+        stats.created += 1;
       }
     } catch (error) {
-      stats.failed += 1
-      details.push(`users: ${(error as Error).message}`)
+      stats.failed += 1;
+      details.push(`users: ${(error as Error).message}`);
     }
   }
 }
 
-async function importEvents(payload: any, docs: Record<string, unknown>[], stats: CollectionStats, details: string[]) {
+async function importEvents(
+  payload: any,
+  docs: Record<string, unknown>[],
+  stats: CollectionStats,
+  details: string[],
+) {
   for (const rawDoc of docs) {
     try {
-      const doc = cleanDoc(rawDoc)
-      const name = typeof doc.name === 'string' ? doc.name.trim() : ''
-      const dateBegin = typeof doc.date_begin === 'string' ? doc.date_begin : null
+      const doc = cleanDoc(rawDoc);
+      const name = typeof doc.name === "string" ? doc.name.trim() : "";
+      const dateBegin =
+        typeof doc.date_begin === "string" ? doc.date_begin : null;
 
       if (!name || !dateBegin) {
-        stats.skipped += 1
-        details.push('events: skipped row missing name or date_begin.')
-        continue
+        stats.skipped += 1;
+        details.push("events: skipped row missing name or date_begin.");
+        continue;
       }
 
       const existing = await payload.find({
-        collection: 'events',
+        collection: "events",
         where: {
-          and: [{ name: { equals: name } }, { date_begin: { equals: dateBegin } }],
+          and: [
+            { name: { equals: name } },
+            { date_begin: { equals: dateBegin } },
+          ],
         },
         limit: 1,
-      })
+      });
 
       if (existing.totalDocs > 0) {
         await payload.update({
-          collection: 'events',
+          collection: "events",
           id: existing.docs[0].id,
           data: doc,
           overrideAccess: true,
-        })
-        stats.updated += 1
+        });
+        stats.updated += 1;
       } else {
         await payload.create({
-          collection: 'events',
+          collection: "events",
           data: doc,
           overrideAccess: true,
-        })
-        stats.created += 1
+        });
+        stats.created += 1;
       }
     } catch (error) {
-      stats.failed += 1
-      details.push(`events: ${(error as Error).message}`)
+      stats.failed += 1;
+      details.push(`events: ${(error as Error).message}`);
     }
   }
 }
 
-async function importForms(payload: any, docs: Record<string, unknown>[], stats: CollectionStats, details: string[]) {
+async function importForms(
+  payload: any,
+  docs: Record<string, unknown>[],
+  stats: CollectionStats,
+  details: string[],
+) {
   for (const rawDoc of docs) {
     try {
-      const doc = cleanDoc(rawDoc)
-      const title = typeof doc.title === 'string' ? doc.title.trim() : ''
+      const doc = cleanDoc(rawDoc);
+      const title = typeof doc.title === "string" ? doc.title.trim() : "";
 
       if (!title) {
-        stats.skipped += 1
-        details.push('forms: skipped row missing title.')
-        continue
+        stats.skipped += 1;
+        details.push("forms: skipped row missing title.");
+        continue;
       }
 
       const existing = await payload.find({
-        collection: 'forms',
+        collection: "forms",
         where: { title: { equals: title } },
         limit: 1,
-      })
+      });
 
       if (existing.totalDocs > 0) {
         await payload.update({
-          collection: 'forms',
+          collection: "forms",
           id: existing.docs[0].id,
           data: doc,
           overrideAccess: true,
-        })
-        stats.updated += 1
+        });
+        stats.updated += 1;
       } else {
         await payload.create({
-          collection: 'forms',
+          collection: "forms",
           data: doc,
           overrideAccess: true,
-        })
-        stats.created += 1
+        });
+        stats.created += 1;
       }
     } catch (error) {
-      stats.failed += 1
-      details.push(`forms: ${(error as Error).message}`)
+      stats.failed += 1;
+      details.push(`forms: ${(error as Error).message}`);
     }
   }
 }
 
-async function importFormSubmissions(payload: any, docs: Record<string, unknown>[], stats: CollectionStats, details: string[]) {
+async function importFormSubmissions(
+  payload: any,
+  docs: Record<string, unknown>[],
+  stats: CollectionStats,
+  details: string[],
+) {
   for (const rawDoc of docs) {
     try {
-      const doc = cleanDoc(rawDoc)
+      const doc = cleanDoc(rawDoc);
       await payload.create({
-        collection: 'form-submissions',
+        collection: "form-submissions",
         data: doc,
         overrideAccess: true,
-      })
-      stats.created += 1
+      });
+      stats.created += 1;
     } catch (error) {
-      stats.failed += 1
-      details.push(`form-submissions: ${(error as Error).message}`)
+      stats.failed += 1;
+      details.push(`form-submissions: ${(error as Error).message}`);
     }
   }
 }
@@ -1115,7 +1241,7 @@ async function importRegistrations(
   details: string[],
   notify: boolean,
 ) {
-  const context = notify ? undefined : { skipNotifications: true }
+  const context = notify ? undefined : { skipNotifications: true };
 
   // ponytail: resolves each row's refs again after validation already did, so a
   // single Import press costs two lookups per row. Batch the emails and names
@@ -1123,95 +1249,112 @@ async function importRegistrations(
 
   for (const rawDoc of docs) {
     try {
-      const doc = cleanDoc(rawDoc)
-      const resolved = await resolveRegistrationRefs(payload, doc)
+      const doc = cleanDoc(rawDoc);
+      const resolved = await resolveRegistrationRefs(payload, doc);
 
-      if ('error' in resolved) {
-        stats.failed += 1
-        details.push(`registrations: ${resolved.error}`)
-        continue
+      if ("error" in resolved) {
+        stats.failed += 1;
+        details.push(`registrations: ${resolved.error}`);
+        continue;
       }
 
       const data: Record<string, unknown> = {
         event: resolved.event,
         user: resolved.user,
-      }
-      if (typeof doc.status === 'string' && doc.status.trim()) data.status = doc.status.trim()
-      if (doc.submission !== undefined) data.submission = doc.submission
-      if (typeof doc.rejection_reason === 'string' && doc.rejection_reason.trim()) {
-        data.rejection_reason = doc.rejection_reason.trim()
+      };
+      if (typeof doc.status === "string" && doc.status.trim())
+        data.status = doc.status.trim();
+      if (doc.submission !== undefined) data.submission = doc.submission;
+      if (
+        typeof doc.rejection_reason === "string" &&
+        doc.rejection_reason.trim()
+      ) {
+        data.rejection_reason = doc.rejection_reason.trim();
       }
 
       const existing = await payload.find({
-        collection: 'registrations',
+        collection: "registrations",
         where: {
-          and: [{ event: { equals: resolved.event } }, { user: { equals: resolved.user } }],
+          and: [
+            { event: { equals: resolved.event } },
+            { user: { equals: resolved.user } },
+          ],
         },
         limit: 1,
         depth: 0,
         overrideAccess: true,
-      })
+      });
 
       if (existing.totalDocs > 0) {
         await payload.update({
-          collection: 'registrations',
+          collection: "registrations",
           id: existing.docs[0].id,
           data,
           overrideAccess: true,
           context,
-        })
-        stats.updated += 1
+        });
+        stats.updated += 1;
       } else {
         await payload.create({
-          collection: 'registrations',
+          collection: "registrations",
           data,
           overrideAccess: true,
           context,
-        })
-        stats.created += 1
+        });
+        stats.created += 1;
       }
     } catch (error) {
-      stats.failed += 1
-      details.push(`registrations: ${(error as Error).message}`)
+      stats.failed += 1;
+      details.push(`registrations: ${(error as Error).message}`);
     }
   }
 }
 
-export async function importDataAction(_prevState: ImportState, formData: FormData): Promise<ImportState> {
-  const payload = await getPayload({ config })
-  const entity = getImportEntity(formData)
-  const user = await ensureImportPermission(payload, IMPORT_PERMISSION[entity])
+export async function importDataAction(
+  _prevState: ImportState,
+  formData: FormData,
+): Promise<ImportState> {
+  const payload = await getPayload({ config });
+  const entity = getImportEntity(formData);
+  const user = await ensureImportPermission(payload, IMPORT_PERMISSION[entity]);
 
   if (!user) {
     return {
       ok: false,
-      message: 'Unauthorized. Only admins can import data.',
+      message: "Unauthorized. Only admins can import data.",
       details: [],
       stats: {},
-    }
+    };
   }
 
   try {
-    const format = getInputFormat(formData)
-    const rawText = await getRawTextFromFormData(formData)
-    const notifyOnImport = formData.get('notifyOnImport') === 'on'
+    const format = getInputFormat(formData);
+    const rawText = await getRawTextFromFormData(formData);
+    const notifyOnImport = formData.get("notifyOnImport") === "on";
 
     if (!rawText) {
       return {
         ok: false,
-        message: 'Provide data in the textarea or upload a file.',
+        message: "Provide data in the textarea or upload a file.",
         details: [],
         stats: {},
-      }
+      };
     }
 
-    const rows = normalizeDocsByEntity(entity, format, rawText)
-    const details: string[] = []
-    const stats: Record<string, CollectionStats> = {}
-    const collectionStats: CollectionStats = { ...INITIAL_STATS }
-    stats[entity] = collectionStats
+    const rows = normalizeDocsByEntity(entity, format, rawText);
+    const details: string[] = [];
+    const stats: Record<string, CollectionStats> = {};
+    const collectionStats: CollectionStats = { ...INITIAL_STATS };
+    stats[entity] = collectionStats;
 
-    const validationPassed = await validateDocsByEntity(payload, entity, rows, details, {}, user)
+    const validationPassed = await validateDocsByEntity(
+      payload,
+      entity,
+      rows,
+      details,
+      {},
+      user,
+    );
 
     if (!validationPassed) {
       return {
@@ -1219,86 +1362,107 @@ export async function importDataAction(_prevState: ImportState, formData: FormDa
         message: `Import halted. ${entity} payload has schema errors.`,
         details,
         stats,
-      }
+      };
     }
 
-    if (entity === 'users') await importUsers(payload, rows, collectionStats, details, user)
-    if (entity === 'events') await importEvents(payload, rows, collectionStats, details)
-    if (entity === 'forms') await importForms(payload, rows, collectionStats, details)
-    if (entity === 'form-submissions') await importFormSubmissions(payload, rows, collectionStats, details)
-    if (entity === 'registrations') {
-      await importRegistrations(payload, rows, collectionStats, details, notifyOnImport)
+    if (entity === "users")
+      await importUsers(payload, rows, collectionStats, details, user);
+    if (entity === "events")
+      await importEvents(payload, rows, collectionStats, details);
+    if (entity === "forms")
+      await importForms(payload, rows, collectionStats, details);
+    if (entity === "form-submissions")
+      await importFormSubmissions(payload, rows, collectionStats, details);
+    if (entity === "registrations") {
+      await importRegistrations(
+        payload,
+        rows,
+        collectionStats,
+        details,
+        notifyOnImport,
+      );
     }
 
-    const hasFailures = Object.values(stats).some((entry) => entry.failed > 0)
+    const hasFailures = Object.values(stats).some(entry => entry.failed > 0);
 
     return {
       ok: !hasFailures,
       message: hasFailures
-        ? 'Import completed with some failures. Check details below.'
-        : 'Import completed successfully.',
+        ? "Import completed with some failures. Check details below."
+        : "Import completed successfully.",
       details,
       stats,
-    }
+    };
   } catch (error) {
     return {
       ok: false,
       message: `Import failed: ${(error as Error).message}`,
       details: [],
       stats: {},
-    }
+    };
   }
 }
 
-export async function validateDataAction(_prevState: ImportState, formData: FormData): Promise<ImportState> {
-  const payload = await getPayload({ config })
-  const entity = getImportEntity(formData)
-  const user = await ensureImportPermission(payload, IMPORT_PERMISSION[entity])
+export async function validateDataAction(
+  _prevState: ImportState,
+  formData: FormData,
+): Promise<ImportState> {
+  const payload = await getPayload({ config });
+  const entity = getImportEntity(formData);
+  const user = await ensureImportPermission(payload, IMPORT_PERMISSION[entity]);
 
   if (!user) {
     return {
       ok: false,
-      message: 'Unauthorized. Only admins can validate import payloads.',
+      message: "Unauthorized. Only admins can validate import payloads.",
       details: [],
       stats: {},
-    }
+    };
   }
 
   try {
-    const format = getInputFormat(formData)
-    const rawText = await getRawTextFromFormData(formData)
+    const format = getInputFormat(formData);
+    const rawText = await getRawTextFromFormData(formData);
 
     if (!rawText) {
       return {
         ok: false,
-        message: 'Provide data in the textarea or upload a file.',
+        message: "Provide data in the textarea or upload a file.",
         details: [],
         stats: {},
-      }
+      };
     }
 
-    const rows = normalizeDocsByEntity(entity, format, rawText)
-    const details: string[] = []
-    const stats: Record<string, CollectionStats> = {}
+    const rows = normalizeDocsByEntity(entity, format, rawText);
+    const details: string[] = [];
+    const stats: Record<string, CollectionStats> = {};
 
-    const passed = await validateDocsByEntity(payload, entity, rows, details, stats, user)
+    const passed = await validateDocsByEntity(
+      payload,
+      entity,
+      rows,
+      details,
+      stats,
+      user,
+    );
 
-    const hasFailures = !passed || Object.values(stats).some((entry) => entry.failed > 0)
+    const hasFailures =
+      !passed || Object.values(stats).some(entry => entry.failed > 0);
 
     return {
       ok: !hasFailures,
       message: hasFailures
-        ? 'Validation completed with issues. Fix rows listed below before importing.'
-        : 'Validation passed. Payload looks ready for import.',
+        ? "Validation completed with issues. Fix rows listed below before importing."
+        : "Validation passed. Payload looks ready for import.",
       details,
       stats,
-    }
+    };
   } catch (error) {
     return {
       ok: false,
       message: `Validation failed: ${(error as Error).message}`,
       details: [],
       stats: {},
-    }
+    };
   }
 }

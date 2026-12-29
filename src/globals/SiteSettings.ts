@@ -1,18 +1,17 @@
-import type { GlobalConfig } from 'payload'
-import { revalidateTag } from 'next/cache'
-import { hasPermission } from '../libs/permissions'
-import { SITE_SETTINGS_TAG } from '../libs/site-settings'
-import type { User } from '@/payload-types'
+import type { GlobalConfig } from "payload";
+import { revalidateTag } from "next/cache";
+import { hasPermission } from "../libs/permissions";
+import { SITE_SETTINGS_TAG } from "../libs/site-settings";
+import type { User } from "@/payload-types";
 
 export const SiteSettings: GlobalConfig = {
-  slug: 'site-settings',
-  label: 'Site Settings',
-  admin: {
-    group: 'Settings',
-  },
+  slug: "site-settings",
+  label: "Site Settings",
+  admin: { group: "Settings" },
   access: {
     read: () => true,
-    update: ({ req: { user } }) => hasPermission(user as User, 'manage_content'),
+    update: ({ req: { user } }) =>
+      hasPermission(user as User, "manage_content"),
   },
   hooks: {
     /*
@@ -29,7 +28,7 @@ export const SiteSettings: GlobalConfig = {
     afterChange: [
       () => {
         try {
-          revalidateTag(SITE_SETTINGS_TAG, 'max')
+          revalidateTag(SITE_SETTINGS_TAG, "max");
         } catch {
           // Outside a Next request (seed/migration scripts) — nothing to invalidate.
           // 'max' rather than updateTag(): updateTag is Server-Action-only, and a
@@ -40,44 +39,46 @@ export const SiteSettings: GlobalConfig = {
   },
   fields: [
     {
-      name: 'siteName',
-      type: 'text',
-      label: 'Society Name',
+      name: "siteName",
+      type: "text",
+      label: "Society Name",
       admin: {
-        description: 'Full name. Used in the header, footer, and page titles.',
-        placeholder: 'Ramathibodi Surgical Society',
+        description: "Full name. Used in the header, footer, and page titles.",
+        placeholder: "Ramathibodi Surgical Society",
       },
     },
     {
-      name: 'shortName',
-      type: 'text',
-      label: 'Wordmark',
+      name: "shortName",
+      type: "text",
+      label: "Wordmark",
       admin: {
-        description: 'The short mark beside the logo and in the footer.',
-        placeholder: 'RASS',
+        description: "The short mark beside the logo and in the footer.",
+        placeholder: "RASS",
       },
     },
     {
-      name: 'metaDescription',
-      type: 'textarea',
-      label: 'Site Description',
+      name: "metaDescription",
+      type: "textarea",
+      label: "Site Description",
       admin: {
-        description: 'Used as the default <meta name="description"> for the public site.',
+        description:
+          'Used as the default <meta name="description"> for the public site.',
       },
     },
     {
-      name: 'enableI18n',
-      type: 'checkbox',
-      label: 'Enable i18n',
+      name: "enableI18n",
+      type: "checkbox",
+      label: "Enable i18n",
       defaultValue: true,
       admin: {
-        description: 'Controls whether language switching is enabled on the public site.',
+        description:
+          "Controls whether language switching is enabled on the public site.",
       },
     },
     {
-      name: 'showSampleData',
-      type: 'checkbox',
-      label: 'Show Sample Data',
+      name: "showSampleData",
+      type: "checkbox",
+      label: "Show Sample Data",
       defaultValue: false,
       admin: {
         description:
@@ -85,24 +86,24 @@ export const SiteSettings: GlobalConfig = {
       },
     },
     {
-      name: 'enablePasswordReset',
-      type: 'checkbox',
-      label: 'Enable Password Reset',
+      name: "enablePasswordReset",
+      type: "checkbox",
+      label: "Enable Password Reset",
       defaultValue: false,
       admin: {
         description:
-          'Opens the public self-service password-reset path and sends an email through our (quota-limited) Resend account for every request. Normally leave this off; switch it on only while someone needs to recover an account, then switch it back off.',
+          "Opens the public self-service password-reset path and sends an email through our (quota-limited) Resend account for every request. Normally leave this off; switch it on only while someone needs to recover an account, then switch it back off.",
       },
     },
     {
-      name: 'eventCardImageDisplay',
-      type: 'select',
-      label: 'Event Card Image Display',
-      defaultValue: 'shrink-img-to-fit',
+      name: "eventCardImageDisplay",
+      type: "select",
+      label: "Event Card Image Display",
+      defaultValue: "shrink-img-to-fit",
       options: [
-        { label: 'Expand card to fit image', value: 'expand-card' },
-        { label: 'Shrink image to fit card', value: 'shrink-img-to-fit' },
-        { label: 'Crop image to fill card', value: 'crop-to-fit' },
+        { label: "Expand card to fit image", value: "expand-card" },
+        { label: "Shrink image to fit card", value: "shrink-img-to-fit" },
+        { label: "Crop image to fill card", value: "crop-to-fit" },
       ],
       admin: {
         description:
@@ -110,14 +111,14 @@ export const SiteSettings: GlobalConfig = {
       },
     },
     {
-      name: 'eventDetailImageDisplay',
-      type: 'select',
-      label: 'Event Detail Image Display',
-      defaultValue: 'shrink-img-to-fit',
+      name: "eventDetailImageDisplay",
+      type: "select",
+      label: "Event Detail Image Display",
+      defaultValue: "shrink-img-to-fit",
       options: [
-        { label: 'Full size', value: 'full-size' },
-        { label: 'Shrink image to fit', value: 'shrink-img-to-fit' },
-        { label: 'Crop image to fill', value: 'crop-to-fit' },
+        { label: "Full size", value: "full-size" },
+        { label: "Shrink image to fit", value: "shrink-img-to-fit" },
+        { label: "Crop image to fill", value: "crop-to-fit" },
       ],
       admin: {
         description:
@@ -125,4 +126,4 @@ export const SiteSettings: GlobalConfig = {
       },
     },
   ],
-}
+};

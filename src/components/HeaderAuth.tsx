@@ -1,11 +1,11 @@
-import { hasPermission, isPrivilegedUser } from '@/libs/permissions'
-import React from 'react'
-import Link from 'next/link'
-import { getPayload } from 'payload'
-import config from '@payload-config'
-import { headers } from 'next/headers'
-import { connection } from 'next/server'
-import { Button } from '@/components/ui/button'
+import { hasPermission, isPrivilegedUser } from "@/libs/permissions";
+import React from "react";
+import Link from "next/link";
+import { getPayload } from "payload";
+import config from "@payload-config";
+import { headers } from "next/headers";
+import { connection } from "next/server";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,8 +13,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 /*
   The one piece of the header that depends on who is asking.
@@ -32,21 +32,24 @@ export default async function HeaderAuth() {
   // that cacheComponents can't tell apart from a value meant to be baked into
   // the static shell. `connection()` marks the boundary explicitly so build
   // doesn't try to prerender past it.
-  await connection()
-  const payload = await getPayload({ config })
-  const headersList = await headers()
-  const { user } = await payload.auth({ headers: headersList })
+  await connection();
+  const payload = await getPayload({ config });
+  const headersList = await headers();
+  const { user } = await payload.auth({ headers: headersList });
 
   if (!user) {
     return (
       <Button asChild>
         <Link href="/login">Sign in</Link>
       </Button>
-    )
+    );
   }
 
-  const displayName = user.name_english?.first_name || user.email?.split('@')[0] || 'Account'
-  const initial = (user.name_english?.first_name || user.email || '?').charAt(0).toUpperCase()
+  const displayName =
+    user.name_english?.first_name || user.email?.split("@")[0] || "Account";
+  const initial = (user.name_english?.first_name || user.email || "?")
+    .charAt(0)
+    .toUpperCase();
 
   return (
     // Radix's default `modal` scroll-lock sets `overflow: hidden` on <body>.
@@ -62,17 +65,25 @@ export default async function HeaderAuth() {
           {displayName}
         </span>
         <Avatar className="h-[34px] w-[34px] bg-primary">
-          <AvatarImage src={user.image_url || ''} alt={user.email} />
+          <AvatarImage
+            src={user.image_url || ""}
+            alt={user.email}
+          />
           <AvatarFallback className="bg-primary text-sm font-medium text-primary-foreground">
             {initial}
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
+      <DropdownMenuContent
+        className="w-56"
+        align="end"
+        forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">{displayName}</p>
-            <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+            <p className="text-xs leading-none text-muted-foreground">
+              {user.email}
+            </p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -84,17 +95,27 @@ export default async function HeaderAuth() {
             <Link href="/admin">Admin Panel</Link>
           </DropdownMenuItem>
         )}
-        {hasPermission(user, 'manage_events') && <DropdownMenuItem asChild><Link href="/events/manage">Manage events</Link></DropdownMenuItem>}
-        {hasPermission(user, 'manage_forms') && <DropdownMenuItem asChild><Link href="/forms/manage">Manage forms</Link></DropdownMenuItem>}
+        {hasPermission(user, "manage_events") && (
+          <DropdownMenuItem asChild>
+            <Link href="/events/manage">Manage events</Link>
+          </DropdownMenuItem>
+        )}
+        {hasPermission(user, "manage_forms") && (
+          <DropdownMenuItem asChild>
+            <Link href="/forms/manage">Manage forms</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/admin/logout" className="text-destructive focus:text-destructive">
+          <Link
+            href="/admin/logout"
+            className="text-destructive focus:text-destructive">
             Sign Out
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }
 
 /*
@@ -107,5 +128,7 @@ export default async function HeaderAuth() {
   the one wrong answer worth avoiding.
 */
 export function HeaderAuthFallback() {
-  return <div className="h-[34px] w-[34px] shrink-0 animate-pulse rounded-full bg-muted" />
+  return (
+    <div className="h-[34px] w-[34px] shrink-0 animate-pulse rounded-full bg-muted" />
+  );
 }

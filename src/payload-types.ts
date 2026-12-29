@@ -13,141 +13,122 @@
  * via the `definition` "supportedTimezones".
  */
 export type SupportedTimezones =
-  | 'Pacific/Midway'
-  | 'Pacific/Niue'
-  | 'Pacific/Honolulu'
-  | 'Pacific/Rarotonga'
-  | 'America/Anchorage'
-  | 'Pacific/Gambier'
-  | 'America/Los_Angeles'
-  | 'America/Tijuana'
-  | 'America/Denver'
-  | 'America/Phoenix'
-  | 'America/Chicago'
-  | 'America/Guatemala'
-  | 'America/New_York'
-  | 'America/Bogota'
-  | 'America/Caracas'
-  | 'America/Santiago'
-  | 'America/Buenos_Aires'
-  | 'America/Sao_Paulo'
-  | 'Atlantic/South_Georgia'
-  | 'Atlantic/Azores'
-  | 'Atlantic/Cape_Verde'
-  | 'Europe/London'
-  | 'Europe/Berlin'
-  | 'Africa/Lagos'
-  | 'Europe/Athens'
-  | 'Africa/Cairo'
-  | 'Europe/Moscow'
-  | 'Asia/Riyadh'
-  | 'Asia/Dubai'
-  | 'Asia/Baku'
-  | 'Asia/Karachi'
-  | 'Asia/Tashkent'
-  | 'Asia/Calcutta'
-  | 'Asia/Dhaka'
-  | 'Asia/Almaty'
-  | 'Asia/Jakarta'
-  | 'Asia/Bangkok'
-  | 'Asia/Shanghai'
-  | 'Asia/Singapore'
-  | 'Asia/Tokyo'
-  | 'Asia/Seoul'
-  | 'Australia/Brisbane'
-  | 'Australia/Sydney'
-  | 'Pacific/Guam'
-  | 'Pacific/Noumea'
-  | 'Pacific/Auckland'
-  | 'Pacific/Fiji';
+  | "Pacific/Midway"
+  | "Pacific/Niue"
+  | "Pacific/Honolulu"
+  | "Pacific/Rarotonga"
+  | "America/Anchorage"
+  | "Pacific/Gambier"
+  | "America/Los_Angeles"
+  | "America/Tijuana"
+  | "America/Denver"
+  | "America/Phoenix"
+  | "America/Chicago"
+  | "America/Guatemala"
+  | "America/New_York"
+  | "America/Bogota"
+  | "America/Caracas"
+  | "America/Santiago"
+  | "America/Buenos_Aires"
+  | "America/Sao_Paulo"
+  | "Atlantic/South_Georgia"
+  | "Atlantic/Azores"
+  | "Atlantic/Cape_Verde"
+  | "Europe/London"
+  | "Europe/Berlin"
+  | "Africa/Lagos"
+  | "Europe/Athens"
+  | "Africa/Cairo"
+  | "Europe/Moscow"
+  | "Asia/Riyadh"
+  | "Asia/Dubai"
+  | "Asia/Baku"
+  | "Asia/Karachi"
+  | "Asia/Tashkent"
+  | "Asia/Calcutta"
+  | "Asia/Dhaka"
+  | "Asia/Almaty"
+  | "Asia/Jakarta"
+  | "Asia/Bangkok"
+  | "Asia/Shanghai"
+  | "Asia/Singapore"
+  | "Asia/Tokyo"
+  | "Asia/Seoul"
+  | "Australia/Brisbane"
+  | "Australia/Sydney"
+  | "Pacific/Guam"
+  | "Pacific/Noumea"
+  | "Pacific/Auckland"
+  | "Pacific/Fiji";
 
 export interface Config {
-  auth: {
-    users: UserAuthOperations;
-  };
+  auth: { users: UserAuthOperations };
   blocks: {};
   collections: {
     users: User;
     events: Event;
     groups: Group;
     registrations: Registration;
-    'form-assignments': FormAssignment;
-    'academic-terms': AcademicTerm;
+    "form-assignments": FormAssignment;
+    "academic-terms": AcademicTerm;
     attendings: Attending;
-    'team-members': TeamMember;
+    "team-members": TeamMember;
     tags: Tag;
-    'feature-requests': FeatureRequest;
+    "feature-requests": FeatureRequest;
     forms: Form;
-    'form-submissions': FormSubmission;
-    'payload-kv': PayloadKv;
-    'payload-locked-documents': PayloadLockedDocument;
-    'payload-preferences': PayloadPreference;
-    'payload-migrations': PayloadMigration;
+    "form-submissions": FormSubmission;
+    "payload-kv": PayloadKv;
+    "payload-locked-documents": PayloadLockedDocument;
+    "payload-preferences": PayloadPreference;
+    "payload-migrations": PayloadMigration;
   };
-  collectionsJoins: {
-    groups: {
-      members_table: 'users';
-    };
-  };
+  collectionsJoins: { groups: { members_table: "users" } };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     groups: GroupsSelect<false> | GroupsSelect<true>;
     registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
-    'form-assignments': FormAssignmentsSelect<false> | FormAssignmentsSelect<true>;
-    'academic-terms': AcademicTermsSelect<false> | AcademicTermsSelect<true>;
+    "form-assignments":
+      FormAssignmentsSelect<false> | FormAssignmentsSelect<true>;
+    "academic-terms": AcademicTermsSelect<false> | AcademicTermsSelect<true>;
     attendings: AttendingsSelect<false> | AttendingsSelect<true>;
-    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
+    "team-members": TeamMembersSelect<false> | TeamMembersSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
-    'feature-requests': FeatureRequestsSelect<false> | FeatureRequestsSelect<true>;
+    "feature-requests":
+      FeatureRequestsSelect<false> | FeatureRequestsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
-    'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    "form-submissions":
+      FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
+    "payload-locked-documents":
+      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    "payload-preferences":
+      PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    "payload-migrations":
+      PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
-  db: {
-    defaultIDType: number;
-  };
+  db: { defaultIDType: number };
   fallbackLocale: null;
   globals: {
-    'home-content': HomeContent;
-    'terms-content': TermsContent;
-    'site-settings': SiteSetting;
+    "home-content": HomeContent;
+    "terms-content": TermsContent;
+    "site-settings": SiteSetting;
   };
   globalsSelect: {
-    'home-content': HomeContentSelect<false> | HomeContentSelect<true>;
-    'terms-content': TermsContentSelect<false> | TermsContentSelect<true>;
-    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    "home-content": HomeContentSelect<false> | HomeContentSelect<true>;
+    "terms-content": TermsContentSelect<false> | TermsContentSelect<true>;
+    "site-settings": SiteSettingsSelect<false> | SiteSettingsSelect<true>;
   };
   locale: null;
-  widgets: {
-    collections: CollectionsWidget;
-  };
+  widgets: { collections: CollectionsWidget };
   user: User;
-  jobs: {
-    tasks: unknown;
-    workflows: unknown;
-  };
+  jobs: { tasks: unknown; workflows: unknown };
 }
 export interface UserAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
-  registerFirstUser: {
-    email: string;
-    password: string;
-  };
-  unlock: {
-    email: string;
-    password: string;
-  };
+  forgotPassword: { email: string; password: string };
+  login: { email: string; password: string };
+  registerFirstUser: { email: string; password: string };
+  unlock: { email: string; password: string };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -158,7 +139,16 @@ export interface User {
   /**
    * Changing roles auto-syncs the user's groups. Admin role is equivalent to President.
    */
-  roles: ('visitor' | 'member' | 'staff_probation' | 'staff' | 'deputy_vp' | 'vp' | 'admin' | 'superadmin')[];
+  roles: (
+    | "visitor"
+    | "member"
+    | "staff_probation"
+    | "staff"
+    | "deputy_vp"
+    | "vp"
+    | "admin"
+    | "superadmin"
+  )[];
   groups?: (number | Group)[] | null;
   /**
    * Auto-syncs to the group linked to this tag.
@@ -192,29 +182,19 @@ export interface User {
      */
     year?: (number | null) | Tag;
   };
-  contact?: {
-    line_id?: string | null;
-    phone_number?: string | null;
-  };
+  contact?: { line_id?: string | null; phone_number?: string | null };
   social_media?:
-    | {
-        platform: string;
-        handle: string;
-        id?: string | null;
-      }[]
-    | null;
+    { platform: string; handle: string; id?: string | null }[] | null;
   portfolio?:
     | {
-        year: '2023' | '2024' | '2025' | '2026' | '2027';
+        year: "2023" | "2024" | "2025" | "2026" | "2027";
         activity: string;
         role?: string | null;
         id?: string | null;
       }[]
     | null;
   interests?: (number | Tag)[] | null;
-  notification_preferences?: {
-    email_opt_in?: boolean | null;
-  };
+  notification_preferences?: { email_opt_in?: boolean | null };
   /**
    * Demo or test record. Hidden from the public site and left out of the home page counts, unless Site Settings → Show Sample Data is on.
    */
@@ -230,7 +210,7 @@ export interface User {
   loginAttempts?: number | null;
   lockUntil?: string | null;
   password?: string | null;
-  collection: 'users';
+  collection: "users";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -243,7 +223,7 @@ export interface Group {
    * Unique identifier for code references (e.g. "admin", "od", "year-1")
    */
   slug: string;
-  type: 'system' | 'role' | 'department' | 'access';
+  type: "system" | "role" | "department" | "access";
   /**
    * Links this group to a Department tag.
    */
@@ -253,14 +233,7 @@ export interface Group {
    * Granular permissions configuration
    */
   permissions?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+    { [k: string]: unknown } | unknown[] | string | number | boolean | null;
   /**
    * Use this field to add or remove members from the group.
    */
@@ -284,7 +257,14 @@ export interface Group {
  */
 export interface Tag {
   id: number;
-  kind: 'event_type' | 'department' | 'specialty' | 'academic_title' | 'year' | 'track' | 'location';
+  kind:
+    | "event_type"
+    | "department"
+    | "specialty"
+    | "academic_title"
+    | "year"
+    | "track"
+    | "location";
   label: string;
   /**
    * Optional. Shown on the Thai site; falls back to the English label.
@@ -315,7 +295,7 @@ export interface Tag {
  */
 export interface Event {
   id: number;
-  event_structure: 'standalone' | 'multi_day' | 'day';
+  event_structure: "standalone" | "multi_day" | "day";
   parent_event?: (number | null) | Event;
   name: string;
   /**
@@ -336,14 +316,7 @@ export interface Event {
    * Legacy info field (read-only)
    */
   info?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+    { [k: string]: unknown } | unknown[] | string | number | boolean | null;
   subscription_form?: (number | null) | Form;
   registration_opens_at?: string | null;
   registration_closes_at?: string | null;
@@ -355,8 +328,8 @@ export interface Event {
   /**
    * Override automatic opening/closing times
    */
-  status_override?: ('auto' | 'open' | 'closed') | null;
-  registration_selection_mode: 'manual' | 'accepted' | 'confirmed';
+  status_override?: ("auto" | "open" | "closed") | null;
+  registration_selection_mode: "manual" | "accepted" | "confirmed";
   /**
    * Limit size of waiting list (0 = unlimited)
    */
@@ -371,13 +344,9 @@ export interface Event {
   participant_detail?: {
     root: {
       type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      children: { type: any; version: number; [k: string]: unknown }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -396,13 +365,7 @@ export interface Event {
   /**
    * Links to photo albums from the event. Shown on the event page after it ends.
    */
-  gallery_links?:
-    | {
-        title: string;
-        url: string;
-        id?: string | null;
-      }[]
-    | null;
+  gallery_links?: { title: string; url: string; id?: string | null }[] | null;
   reflection_released_early_at?: string | null;
   reflection_released_early_by?: (number | null) | User;
   is_reflection_open?: boolean | null;
@@ -434,14 +397,22 @@ export interface Form {
             defaultValue?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'checkbox';
+            blockType: "checkbox";
           }
         | {
             name: string;
@@ -450,14 +421,22 @@ export interface Form {
             required?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'email';
+            blockType: "email";
           }
         | {
             message?: {
@@ -468,8 +447,15 @@ export interface Form {
                   version: number;
                   [k: string]: unknown;
                 }[];
-                direction: ('ltr' | 'rtl') | null;
-                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                direction: ("ltr" | "rtl") | null;
+                format:
+                  | "left"
+                  | "start"
+                  | "center"
+                  | "right"
+                  | "end"
+                  | "justify"
+                  | "";
                 indent: number;
                 version: number;
               };
@@ -477,14 +463,22 @@ export interface Form {
             } | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'message';
+            blockType: "message";
           }
         | {
             name: string;
@@ -494,14 +488,22 @@ export interface Form {
             required?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'number';
+            blockType: "number";
           }
         | {
             name: string;
@@ -510,23 +512,26 @@ export interface Form {
             defaultValue?: string | null;
             placeholder?: string | null;
             options?:
-              | {
-                  label: string;
-                  value: string;
-                  id?: string | null;
-                }[]
-              | null;
+              { label: string; value: string; id?: string | null }[] | null;
             required?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'select';
+            blockType: "select";
           }
         | {
             name: string;
@@ -536,14 +541,22 @@ export interface Form {
             required?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'text';
+            blockType: "text";
           }
         | {
             name: string;
@@ -553,14 +566,22 @@ export interface Form {
             required?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'textarea';
+            blockType: "textarea";
           }
         | {
             name: string;
@@ -568,23 +589,26 @@ export interface Form {
             width?: number | null;
             defaultValue?: string | null;
             options?:
-              | {
-                  label: string;
-                  value: string;
-                  id?: string | null;
-                }[]
-              | null;
+              { label: string; value: string; id?: string | null }[] | null;
             required?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'radio';
+            blockType: "radio";
           }
         | {
             name: string;
@@ -594,21 +618,29 @@ export interface Form {
             defaultValue?: string | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'date';
+            blockType: "date";
           }
         | {
             name: string;
             label?: string | null;
             width?: number | null;
             required?: boolean | null;
-            variant?: ('rating' | 'stars' | 'slider') | null;
+            variant?: ("rating" | "stars" | "slider") | null;
             min?: number | null;
             max?: number | null;
             step?: number | null;
@@ -617,58 +649,74 @@ export interface Form {
             maxLabel?: string | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'slider';
+            blockType: "slider";
           }
         | {
             name: string;
             label?: string | null;
             width?: number | null;
             required?: boolean | null;
-            options: {
-              label: string;
-              value: string;
-              id?: string | null;
-            }[];
+            options: { label: string; value: string; id?: string | null }[];
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'ranking';
+            blockType: "ranking";
           }
         | {
             name: string;
             label?: string | null;
             width?: number | null;
             required?: boolean | null;
-            options: {
-              label: string;
-              value: string;
-              id?: string | null;
-            }[];
+            options: { label: string; value: string; id?: string | null }[];
             minSelect?: number | null;
             maxSelect?: number | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'checkboxGroup';
+            blockType: "checkboxGroup";
           }
         | {
             name: string;
@@ -676,52 +724,54 @@ export interface Form {
             width?: number | null;
             required?: boolean | null;
             profileField:
-              | 'email'
-              | 'name_english.first_name'
-              | 'name_english.last_name'
-              | 'name_english.nickname'
-              | 'name_thai.first_name'
-              | 'name_thai.last_name'
-              | 'name_thai.nickname'
-              | 'academic.student_id'
-              | 'academic.year'
-              | 'academic.track'
-              | 'contact.phone_number'
-              | 'contact.line_id';
+              | "email"
+              | "name_english.first_name"
+              | "name_english.last_name"
+              | "name_english.nickname"
+              | "name_thai.first_name"
+              | "name_thai.last_name"
+              | "name_thai.nickname"
+              | "academic.student_id"
+              | "academic.year"
+              | "academic.track"
+              | "contact.phone_number"
+              | "contact.line_id";
             readOnly?: boolean | null;
             conditional?: {
               enabled?: boolean | null;
-              action?: ('show' | 'hide') | null;
+              action?: ("show" | "hide") | null;
               source_field?: string | null;
-              operator?: ('equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than') | null;
+              operator?:
+                | (
+                    | "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "greater_than"
+                    | "less_than"
+                  )
+                | null;
               value?: string | null;
             };
             id?: string | null;
             blockName?: string | null;
-            blockType: 'userProfile';
+            blockType: "userProfile";
           }
       )[]
     | null;
   submitButtonLabel?: string | null;
-  confirmationType?: ('message' | 'redirect') | null;
+  confirmationType?: ("message" | "redirect") | null;
   confirmationMessage?: {
     root: {
       type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      children: { type: any; version: number; [k: string]: unknown }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
     [k: string]: unknown;
   } | null;
-  redirect?: {
-    url: string;
-  };
+  redirect?: { url: string };
   emails?:
     | {
         emailTo?: string | null;
@@ -733,13 +783,10 @@ export interface Form {
         message?: {
           root: {
             type: string;
-            children: {
-              type: any;
-              version: number;
-              [k: string]: unknown;
-            }[];
-            direction: ('ltr' | 'rtl') | null;
-            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            children: { type: any; version: number; [k: string]: unknown }[];
+            direction: ("ltr" | "rtl") | null;
+            format:
+              "left" | "start" | "center" | "right" | "end" | "justify" | "";
             indent: number;
             version: number;
           };
@@ -770,22 +817,16 @@ export interface Form {
    * Automatically close form after this many submissions (optional).
    */
   response_limit?: number | null;
-  publish?: {
-    allow_multiple_submissions?: boolean | null;
-  };
+  publish?: { allow_multiple_submissions?: boolean | null };
   /**
    * Message to show when the form is closed (either manually or past deadline).
    */
   closed_message?: {
     root: {
       type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      children: { type: any; version: number; [k: string]: unknown }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -816,7 +857,16 @@ export interface Registration {
   event: number | Event;
   user: number | User;
   status?:
-    | ('subscribed' | 'applicant' | 'accepted' | 'rejected' | 'confirmed' | 'declined' | 'participant' | 'withdrawn')
+    | (
+        | "subscribed"
+        | "applicant"
+        | "accepted"
+        | "rejected"
+        | "confirmed"
+        | "declined"
+        | "participant"
+        | "withdrawn"
+      )
     | null;
   submission?: (number | null) | FormSubmission;
   session_submission?: (number | null) | FormSubmission;
@@ -834,23 +884,11 @@ export interface FormSubmission {
   id: number;
   form: number | Form;
   submissionData?:
-    | {
-        field: string;
-        value: string;
-        id?: string | null;
-      }[]
-    | null;
+    { field: string; value: string; id?: string | null }[] | null;
   user?: (number | null) | User;
   application_event?: (number | null) | Event;
   selected_days?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+    { [k: string]: unknown } | unknown[] | string | number | boolean | null;
   single_submission_key?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -870,8 +908,15 @@ export interface FormAssignment {
    * If checked, the user cannot register for events until this form is completed.
    */
   blocks_registration?: boolean | null;
-  kind?: ('event_reflection' | 'annual_survey') | null;
-  source?: ('automatic_event' | 'annual_policy' | 'early_release' | 'manual_reconcile') | null;
+  kind?: ("event_reflection" | "annual_survey") | null;
+  source?:
+    | (
+        | "automatic_event"
+        | "annual_policy"
+        | "early_release"
+        | "manual_reconcile"
+      )
+    | null;
   active_at?: string | null;
   cancelled_at?: string | null;
   source_event?: (number | null) | Event;
@@ -886,14 +931,8 @@ export interface FormAssignment {
  */
 export interface Attending {
   id: number;
-  name_thai: {
-    first_name: string;
-    last_name: string;
-  };
-  name_english: {
-    first_name: string;
-    last_name: string;
-  };
+  name_thai: { first_name: string; last_name: string };
+  name_english: { first_name: string; last_name: string };
   title?: (number | null) | Tag;
   specialty?: (number | null) | Tag;
   /**
@@ -901,20 +940,13 @@ export interface Attending {
    */
   is_secretary?: boolean | null;
   image_url?: string | null;
-  contact?: {
-    email?: string | null;
-    phone_number?: string | null;
-  };
+  contact?: { email?: string | null; phone_number?: string | null };
   bio?: {
     root: {
       type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      children: { type: any; version: number; [k: string]: unknown }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -965,10 +997,10 @@ export interface TeamMember {
  */
 export interface FeatureRequest {
   id: number;
-  type: 'bug' | 'feature';
+  type: "bug" | "feature";
   title: string;
   description: string;
-  status?: ('open' | 'planned' | 'in_progress' | 'done' | 'closed') | null;
+  status?: ("open" | "planned" | "in_progress" | "done" | "closed") | null;
   admin_notes?: string | null;
   submitted_by?: (number | null) | User;
   updatedAt: string;
@@ -981,15 +1013,7 @@ export interface FeatureRequest {
 export interface PayloadKv {
   id: number;
   key: string;
-  data:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+  data: { [k: string]: unknown } | unknown[] | string | number | boolean | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -998,59 +1022,29 @@ export interface PayloadKv {
 export interface PayloadLockedDocument {
   id: number;
   document?:
+    | ({ relationTo: "users"; value: number | User } | null)
+    | ({ relationTo: "events"; value: number | Event } | null)
+    | ({ relationTo: "groups"; value: number | Group } | null)
+    | ({ relationTo: "registrations"; value: number | Registration } | null)
     | ({
-        relationTo: 'users';
-        value: number | User;
-      } | null)
-    | ({
-        relationTo: 'events';
-        value: number | Event;
-      } | null)
-    | ({
-        relationTo: 'groups';
-        value: number | Group;
-      } | null)
-    | ({
-        relationTo: 'registrations';
-        value: number | Registration;
-      } | null)
-    | ({
-        relationTo: 'form-assignments';
+        relationTo: "form-assignments";
         value: number | FormAssignment;
       } | null)
+    | ({ relationTo: "academic-terms"; value: number | AcademicTerm } | null)
+    | ({ relationTo: "attendings"; value: number | Attending } | null)
+    | ({ relationTo: "team-members"; value: number | TeamMember } | null)
+    | ({ relationTo: "tags"; value: number | Tag } | null)
     | ({
-        relationTo: 'academic-terms';
-        value: number | AcademicTerm;
-      } | null)
-    | ({
-        relationTo: 'attendings';
-        value: number | Attending;
-      } | null)
-    | ({
-        relationTo: 'team-members';
-        value: number | TeamMember;
-      } | null)
-    | ({
-        relationTo: 'tags';
-        value: number | Tag;
-      } | null)
-    | ({
-        relationTo: 'feature-requests';
+        relationTo: "feature-requests";
         value: number | FeatureRequest;
       } | null)
+    | ({ relationTo: "forms"; value: number | Form } | null)
     | ({
-        relationTo: 'forms';
-        value: number | Form;
-      } | null)
-    | ({
-        relationTo: 'form-submissions';
+        relationTo: "form-submissions";
         value: number | FormSubmission;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user: { relationTo: "users"; value: number | User };
   updatedAt: string;
   createdAt: string;
 }
@@ -1060,20 +1054,10 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user: { relationTo: "users"; value: number | User };
   key?: string | null;
   value?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+    { [k: string]: unknown } | unknown[] | string | number | boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1101,56 +1085,16 @@ export interface UsersSelect<T extends boolean = true> {
   image_url?: T;
   dob?: T;
   age?: T;
-  name_thai?:
-    | T
-    | {
-        first_name?: T;
-        last_name?: T;
-        nickname?: T;
-      };
+  name_thai?: T | { first_name?: T; last_name?: T; nickname?: T };
   full_name_thai?: T;
   profile_complete?: T;
-  name_english?:
-    | T
-    | {
-        first_name?: T;
-        last_name?: T;
-        nickname?: T;
-      };
-  academic?:
-    | T
-    | {
-        student_id?: T;
-        track?: T;
-        year?: T;
-      };
-  contact?:
-    | T
-    | {
-        line_id?: T;
-        phone_number?: T;
-      };
-  social_media?:
-    | T
-    | {
-        platform?: T;
-        handle?: T;
-        id?: T;
-      };
-  portfolio?:
-    | T
-    | {
-        year?: T;
-        activity?: T;
-        role?: T;
-        id?: T;
-      };
+  name_english?: T | { first_name?: T; last_name?: T; nickname?: T };
+  academic?: T | { student_id?: T; track?: T; year?: T };
+  contact?: T | { line_id?: T; phone_number?: T };
+  social_media?: T | { platform?: T; handle?: T; id?: T };
+  portfolio?: T | { year?: T; activity?: T; role?: T; id?: T };
   interests?: T;
-  notification_preferences?:
-    | T
-    | {
-        email_opt_in?: T;
-      };
+  notification_preferences?: T | { email_opt_in?: T };
   is_sample?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1194,13 +1138,7 @@ export interface EventsSelect<T extends boolean = true> {
   reflection_form?: T;
   reflection_release_at?: T;
   reflection_deadline?: T;
-  gallery_links?:
-    | T
-    | {
-        title?: T;
-        url?: T;
-        id?: T;
-      };
+  gallery_links?: T | { title?: T; url?: T; id?: T };
   reflection_released_early_at?: T;
   reflection_released_early_by?: T;
   is_reflection_open?: T;
@@ -1279,28 +1217,13 @@ export interface AcademicTermsSelect<T extends boolean = true> {
  * via the `definition` "attendings_select".
  */
 export interface AttendingsSelect<T extends boolean = true> {
-  name_thai?:
-    | T
-    | {
-        first_name?: T;
-        last_name?: T;
-      };
-  name_english?:
-    | T
-    | {
-        first_name?: T;
-        last_name?: T;
-      };
+  name_thai?: T | { first_name?: T; last_name?: T };
+  name_english?: T | { first_name?: T; last_name?: T };
   title?: T;
   specialty?: T;
   is_secretary?: T;
   image_url?: T;
-  contact?:
-    | T
-    | {
-        email?: T;
-        phone_number?: T;
-      };
+  contact?: T | { email?: T; phone_number?: T };
   bio?: T;
   is_visible?: T;
   is_sample?: T;
@@ -1444,13 +1367,7 @@ export interface FormsSelect<T extends boolean = true> {
               width?: T;
               defaultValue?: T;
               placeholder?: T;
-              options?:
-                | T
-                | {
-                    label?: T;
-                    value?: T;
-                    id?: T;
-                  };
+              options?: T | { label?: T; value?: T; id?: T };
               required?: T;
               conditional?:
                 | T
@@ -1511,13 +1428,7 @@ export interface FormsSelect<T extends boolean = true> {
               label?: T;
               width?: T;
               defaultValue?: T;
-              options?:
-                | T
-                | {
-                    label?: T;
-                    value?: T;
-                    id?: T;
-                  };
+              options?: T | { label?: T; value?: T; id?: T };
               required?: T;
               conditional?:
                 | T
@@ -1584,13 +1495,7 @@ export interface FormsSelect<T extends boolean = true> {
               label?: T;
               width?: T;
               required?: T;
-              options?:
-                | T
-                | {
-                    label?: T;
-                    value?: T;
-                    id?: T;
-                  };
+              options?: T | { label?: T; value?: T; id?: T };
               conditional?:
                 | T
                 | {
@@ -1610,13 +1515,7 @@ export interface FormsSelect<T extends boolean = true> {
               label?: T;
               width?: T;
               required?: T;
-              options?:
-                | T
-                | {
-                    label?: T;
-                    value?: T;
-                    id?: T;
-                  };
+              options?: T | { label?: T; value?: T; id?: T };
               minSelect?: T;
               maxSelect?: T;
               conditional?:
@@ -1656,11 +1555,7 @@ export interface FormsSelect<T extends boolean = true> {
   submitButtonLabel?: T;
   confirmationType?: T;
   confirmationMessage?: T;
-  redirect?:
-    | T
-    | {
-        url?: T;
-      };
+  redirect?: T | { url?: T };
   emails?:
     | T
     | {
@@ -1680,11 +1575,7 @@ export interface FormsSelect<T extends boolean = true> {
   accept_responses?: T;
   response_deadline?: T;
   response_limit?: T;
-  publish?:
-    | T
-    | {
-        allow_multiple_submissions?: T;
-      };
+  publish?: T | { allow_multiple_submissions?: T };
   closed_message?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1695,13 +1586,7 @@ export interface FormsSelect<T extends boolean = true> {
  */
 export interface FormSubmissionsSelect<T extends boolean = true> {
   form?: T;
-  submissionData?:
-    | T
-    | {
-        field?: T;
-        value?: T;
-        id?: T;
-      };
+  submissionData?: T | { field?: T; value?: T; id?: T };
   user?: T;
   application_event?: T;
   selected_days?: T;
@@ -1775,13 +1660,7 @@ export interface HomeContent {
     /**
      * Up to two. The first is solid, the second outlined. Leave empty for the default pair.
      */
-    ctas?:
-      | {
-          label: string;
-          href: string;
-          id?: string | null;
-        }[]
-      | null;
+    ctas?: { label: string; href: string; id?: string | null }[] | null;
   };
   /**
    * Headings and captions on the home page. The numbers beside the captions are counted live from the database — only the wording is editable here. Blank fields keep the built-in wording.
@@ -1831,13 +1710,7 @@ export interface TermsContent {
    * Optional intro paragraph shown under the page heading.
    */
   intro?: string | null;
-  sections?:
-    | {
-        title: string;
-        content: string;
-        id?: string | null;
-      }[]
-    | null;
+  sections?: { title: string; content: string; id?: string | null }[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1874,11 +1747,13 @@ export interface SiteSetting {
   /**
    * Posters vary in shape — a portrait Drive upload next to a wide banner. "Shrink image to fit" keeps every card the same size and letterboxes the image inside it. "Crop image to fill card" keeps that same card size but crops the poster to fill it with no letterboxing. "Expand card to fit image" drops the fixed shape and lets each card grow to the poster’s own proportions, so the grid loses its even rows.
    */
-  eventCardImageDisplay?: ('expand-card' | 'shrink-img-to-fit' | 'crop-to-fit') | null;
+  eventCardImageDisplay?:
+    ("expand-card" | "shrink-img-to-fit" | "crop-to-fit") | null;
   /**
    * How the poster on an event’s own page sizes. "Shrink image to fit" keeps the banner’s fixed shape and letterboxes the image inside it. "Crop image to fill" keeps that same shape but crops the poster to fill it with no letterboxing. "Full size" shows the poster at its own proportions instead.
    */
-  eventDetailImageDisplay?: ('full-size' | 'shrink-img-to-fit' | 'crop-to-fit') | null;
+  eventDetailImageDisplay?:
+    ("full-size" | "shrink-img-to-fit" | "crop-to-fit") | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1894,13 +1769,7 @@ export interface HomeContentSelect<T extends boolean = true> {
         subheading?: T;
         lead?: T;
         imageUrl?: T;
-        ctas?:
-          | T
-          | {
-              label?: T;
-              href?: T;
-              id?: T;
-            };
+        ctas?: T | { label?: T; href?: T; id?: T };
       };
   labels?:
     | T
@@ -1913,14 +1782,7 @@ export interface HomeContentSelect<T extends boolean = true> {
         pastHeading?: T;
         pastLink?: T;
       };
-  sections?:
-    | T
-    | {
-        heading?: T;
-        body?: T;
-        imageUrl?: T;
-        id?: T;
-      };
+  sections?: T | { heading?: T; body?: T; imageUrl?: T; id?: T };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1931,13 +1793,7 @@ export interface HomeContentSelect<T extends boolean = true> {
  */
 export interface TermsContentSelect<T extends boolean = true> {
   intro?: T;
-  sections?:
-    | T
-    | {
-        title?: T;
-        content?: T;
-        id?: T;
-      };
+  sections?: T | { title?: T; content?: T; id?: T };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1964,10 +1820,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
-  data?: {
-    [k: string]: unknown;
-  };
-  width: 'full';
+  data?: { [k: string]: unknown };
+  width: "full";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1977,7 +1831,6 @@ export interface Auth {
   [k: string]: unknown;
 }
 
-
-declare module 'payload' {
+declare module "payload" {
   export interface GeneratedTypes extends Config {}
 }

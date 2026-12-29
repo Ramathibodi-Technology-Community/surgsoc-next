@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Switch as SwitchPrimitive } from "radix-ui"
+import * as React from "react";
+import { Switch as SwitchPrimitive } from "radix-ui";
 
-import { cn } from "@/libs/utils"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { cn } from "@/libs/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /*
   design.md § Switch and ConfirmSwitch. A switch is a STATE (Published,
@@ -12,7 +12,10 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog"
   is padded to 44px. Plain `Switch` flips at once; use `ConfirmSwitch` when the
   change affects what members see or can do.
 */
-export function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
+export function Switch({
+  className,
+  ...props
+}: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
@@ -21,13 +24,12 @@ export function Switch({ className, ...props }: React.ComponentProps<typeof Swit
         "before:absolute before:-inset-x-0.5 before:-inset-y-[9px] before:content-['']", // 44px target
         "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent",
         "data-[state=checked]:bg-primary",
-        className
+        className,
       )}
-      {...props}
-    >
+      {...props}>
       <SwitchPrimitive.Thumb className="pointer-events-none block size-5 translate-x-[3px] rounded-full bg-foreground transition-transform duration-150 data-[state=checked]:translate-x-[21px]" />
     </SwitchPrimitive.Root>
-  )
+  );
 }
 
 /* The switch moves only on confirm; both directions go through the dialog. */
@@ -39,19 +41,34 @@ export function ConfirmSwitch({
   pending,
   ...props
 }: Omit<React.ComponentProps<typeof Switch>, "onCheckedChange" | "checked"> & {
-  checked: boolean
-  onConfirm: (next: boolean) => void
+  checked: boolean;
+  onConfirm: (next: boolean) => void;
   /** Dialog copy when turning ON. */
-  on: { title: React.ReactNode; description: React.ReactNode; action: React.ReactNode; keep: React.ReactNode }
+  on: {
+    title: React.ReactNode;
+    description: React.ReactNode;
+    action: React.ReactNode;
+    keep: React.ReactNode;
+  };
   /** Dialog copy when turning OFF; destructive. */
-  off: { title: React.ReactNode; description: React.ReactNode; action: React.ReactNode; keep: React.ReactNode }
-  pending?: boolean
+  off: {
+    title: React.ReactNode;
+    description: React.ReactNode;
+    action: React.ReactNode;
+    keep: React.ReactNode;
+  };
+  pending?: boolean;
 }) {
-  const [open, setOpen] = React.useState(false)
-  const copy = checked ? off : on
+  const [open, setOpen] = React.useState(false);
+  const copy = checked ? off : on;
   return (
     <>
-      <Switch {...props} disabled={props.disabled || pending} checked={checked} onCheckedChange={() => setOpen(true)} />
+      <Switch
+        {...props}
+        disabled={props.disabled || pending}
+        checked={checked}
+        onCheckedChange={() => setOpen(true)}
+      />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -62,10 +79,10 @@ export function ConfirmSwitch({
         destructive={checked}
         pending={pending}
         onConfirm={() => {
-          onConfirm(!checked)
-          setOpen(false)
+          onConfirm(!checked);
+          setOpen(false);
         }}
       />
     </>
-  )
+  );
 }

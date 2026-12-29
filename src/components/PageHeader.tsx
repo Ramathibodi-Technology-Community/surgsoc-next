@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react";
 
 /**
  * The standard opening of every page: display title, standfirst. Left-aligned
@@ -16,16 +16,20 @@ export default function PageHeader({
   lead,
   aside,
 }: {
-  title: string
-  lead?: string
-  aside?: React.ReactNode
+  title: string;
+  lead?: string;
+  aside?: React.ReactNode;
 }) {
   return (
     <header className="mb-9">
       <h1 className="type-h1 mb-3">{title}</h1>
       {(lead || aside) && (
         <div className="flex flex-wrap items-end gap-6">
-          {lead && <p className="type-lead m-0 max-w-[56ch] flex-[1_1_320px]">{lead}</p>}
+          {lead && (
+            <p className="type-lead m-0 max-w-[56ch] flex-[1_1_320px]">
+              {lead}
+            </p>
+          )}
           {/* ml-auto, not flex-grow on the lead — the lead is measure-capped at
               56ch, so a short one would otherwise leave the aside stranded
               mid-row instead of against the right edge. */}
@@ -33,5 +37,5 @@ export default function PageHeader({
         </div>
       )}
     </header>
-  )
+  );
 }

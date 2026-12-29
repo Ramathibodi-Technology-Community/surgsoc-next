@@ -1,11 +1,11 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { confirmAttendance, declineAttendance } from './actions'
-import { Loader2 } from 'lucide-react'
-import Link from 'next/link'
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { confirmAttendance, declineAttendance } from "./actions";
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
 
 /**
  * The accept/decline pair, shown only while a place is being held for you.
@@ -28,42 +28,64 @@ export default function EventActions({
   primaryAction,
   secondaryAction,
 }: {
-  eventId: string
-  primaryAction: { label: string; kind: string }
-  secondaryAction?: { label: string; kind: string; href?: string }
+  eventId: string;
+  primaryAction: { label: string; kind: string };
+  secondaryAction?: { label: string; kind: string; href?: string };
 }) {
-  const router = useRouter()
-  const [loading, setLoading] = useState('')
-  const [error, setError] = useState('')
+  const router = useRouter();
+  const [loading, setLoading] = useState("");
+  const [error, setError] = useState("");
 
   const handleConfirm = async () => {
-    if (loading) return
-    setLoading('confirm')
-    setError('')
-    try { const result = await confirmAttendance(eventId); if (result.success) router.refresh(); else setError(result.message) }
-    catch { setError('Could not confirm. Please try again.') }
-    finally { setLoading('') }
-  }
+    if (loading) return;
+    setLoading("confirm");
+    setError("");
+    try {
+      const result = await confirmAttendance(eventId);
+      if (result.success) router.refresh();
+      else setError(result.message);
+    } catch {
+      setError("Could not confirm. Please try again.");
+    } finally {
+      setLoading("");
+    }
+  };
 
   const handleDecline = async () => {
-    if (loading) return
-    setLoading('decline')
-    setError('')
-    try { const result = await declineAttendance(eventId); if (result.success) router.refresh(); else setError(result.message) }
-    catch { setError('Could not decline. Please try again.') }
-    finally { setLoading('') }
-  }
+    if (loading) return;
+    setLoading("decline");
+    setError("");
+    try {
+      const result = await declineAttendance(eventId);
+      if (result.success) router.refresh();
+      else setError(result.message);
+    } catch {
+      setError("Could not decline. Please try again.");
+    } finally {
+      setLoading("");
+    }
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
-      {error && <p role="alert" className="text-destructive">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="text-destructive">
+          {error}
+        </p>
+      )}
       <Button
         onClick={handleConfirm}
         className="h-auto w-full py-[15px] text-body"
         disabled={!!loading}
-        aria-busy={loading === 'confirm'}
-      >
-        {loading === 'confirm' && <Loader2 className="animate-spin" aria-hidden="true" />}
+        aria-busy={loading === "confirm"}>
+        {loading === "confirm" && (
+          <Loader2
+            className="animate-spin"
+            aria-hidden="true"
+          />
+        )}
         {primaryAction.label}
       </Button>
 
@@ -71,7 +93,10 @@ export default function EventActions({
         /* A decline that routes to an LOA form is navigation, not the action
            itself — so it is a link, and carries no spinner or busy state. */
         (secondaryAction.href ? (
-          <Button asChild variant="outline" className="h-auto w-full py-3 text-body">
+          <Button
+            asChild
+            variant="outline"
+            className="h-auto w-full py-3 text-body">
             <Link href={secondaryAction.href}>{secondaryAction.label}</Link>
           </Button>
         ) : (
@@ -80,12 +105,16 @@ export default function EventActions({
             variant="outline"
             className="h-auto w-full py-3 text-body"
             disabled={!!loading}
-            aria-busy={loading === 'decline'}
-          >
-            {loading === 'decline' && <Loader2 className="animate-spin" aria-hidden="true" />}
+            aria-busy={loading === "decline"}>
+            {loading === "decline" && (
+              <Loader2
+                className="animate-spin"
+                aria-hidden="true"
+              />
+            )}
             {secondaryAction.label}
           </Button>
         ))}
     </div>
-  )
+  );
 }

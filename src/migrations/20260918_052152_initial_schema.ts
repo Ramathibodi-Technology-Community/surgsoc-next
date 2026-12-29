@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -912,10 +912,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "home_content_sections_order_idx" ON "home_content_sections" USING btree ("_order");
   CREATE INDEX "home_content_sections_parent_id_idx" ON "home_content_sections" USING btree ("_parent_id");
   CREATE INDEX "terms_content_sections_order_idx" ON "terms_content_sections" USING btree ("_order");
-  CREATE INDEX "terms_content_sections_parent_id_idx" ON "terms_content_sections" USING btree ("_parent_id");`)
+  CREATE INDEX "terms_content_sections_parent_id_idx" ON "terms_content_sections" USING btree ("_parent_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    DROP TABLE "users_roles" CASCADE;
   DROP TABLE "users_social_media" CASCADE;
@@ -1001,5 +1005,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum_forms_blocks_user_profile_profile_field";
   DROP TYPE "public"."enum_forms_blocks_user_profile_conditional_action";
   DROP TYPE "public"."enum_forms_blocks_user_profile_conditional_operator";
-  DROP TYPE "public"."enum_forms_confirmation_type";`)
+  DROP TYPE "public"."enum_forms_confirmation_type";`);
 }

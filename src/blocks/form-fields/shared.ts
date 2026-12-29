@@ -1,36 +1,30 @@
-import type { Field } from 'payload'
+import type { Field } from "payload";
 
 export const nameField: Field = {
-  name: 'name',
-  type: 'text',
-  label: 'Name (lowercase, no special characters)',
+  name: "name",
+  type: "text",
+  label: "Name (lowercase, no special characters)",
   required: true,
-  admin: {
-    width: '50%',
-  },
-}
+  admin: { width: "50%" },
+};
 
 export const labelField: Field = {
-  name: 'label',
-  type: 'text',
-  label: 'Label',
+  name: "label",
+  type: "text",
+  label: "Label",
   localized: true,
-  admin: {
-    width: '50%',
-  },
-}
+  admin: { width: "50%" },
+};
 
 export const requiredField: Field = {
-  name: 'required',
-  type: 'checkbox',
-  label: 'Required',
-}
+  name: "required",
+  type: "checkbox",
+  label: "Required",
+};
 
 export const widthField: Field = {
-  name: 'width',
-  type: 'number',
-  label: 'Field Width (percentage)',
-  admin: {
-    width: '50%',
-  },
-}
+  name: "width",
+  type: "number",
+  label: "Field Width (percentage)",
+  admin: { width: "50%" },
+};

@@ -1,18 +1,18 @@
-'use client'
+"use client";
 
-import React, { useId } from 'react'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
+import React, { useId } from "react";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 interface UserProfileFieldProps {
-  label: string
+  label: string;
   /** Dot-path into the user object, e.g. "name_english.first_name" */
-  profileField: string
-  readOnly?: boolean
-  value?: string
-  onChange: (value: string) => void
-  required?: boolean
-  user?: any
+  profileField: string;
+  readOnly?: boolean;
+  value?: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  user?: any;
 }
 
 export default function UserProfileField({
@@ -24,7 +24,7 @@ export default function UserProfileField({
   required,
   user,
 }: UserProfileFieldProps) {
-  const inputId = useId()
+  const inputId = useId();
 
   return (
     <div className="space-y-2">
@@ -41,13 +41,15 @@ export default function UserProfileField({
       <Input
         id={inputId}
         type="text"
-        value={value || ''}
-        onChange={(e) => !readOnly && onChange(e.target.value)}
+        value={value || ""}
+        onChange={e => !readOnly && onChange(e.target.value)}
         readOnly={readOnly}
         required={required}
-        className={readOnly ? 'bg-muted/50 cursor-not-allowed text-muted-foreground' : ''}
-        placeholder={user ? '' : 'Sign in to auto-fill'}
+        className={
+          readOnly ? "bg-muted/50 cursor-not-allowed text-muted-foreground" : ""
+        }
+        placeholder={user ? "" : "Sign in to auto-fill"}
       />
     </div>
-  )
+  );
 }

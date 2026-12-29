@@ -1,9 +1,8 @@
-
-import React from 'react'
-import { FormResponsesTab } from '@/components/payload/FormResponsesTab'
+import React from "react";
+import { FormResponsesTab } from "@/components/payload/FormResponsesTab";
 
 const Page = () => {
-  return <FormResponsesTab />
-}
+  return <FormResponsesTab />;
+};
 
-export default Page
+export default Page;

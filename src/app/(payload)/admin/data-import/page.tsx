@@ -1,6 +1,6 @@
-import React from 'react'
-import ImportDataForm from './ImportDataForm'
+import React from "react";
+import ImportDataForm from "./ImportDataForm";
 
 export default function DataImportPage() {
-  return <ImportDataForm />
+  return <ImportDataForm />;
 }

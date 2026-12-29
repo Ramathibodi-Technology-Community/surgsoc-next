@@ -1,4 +1,8 @@
-import { sql, type MigrateDownArgs, type MigrateUpArgs } from '@payloadcms/db-postgres'
+import {
+  sql,
+  type MigrateDownArgs,
+  type MigrateUpArgs,
+} from "@payloadcms/db-postgres";
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -54,7 +58,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     CREATE INDEX IF NOT EXISTS "form_assignments_source_event_idx" ON "form_assignments" USING btree ("source_event_id");
     CREATE INDEX IF NOT EXISTS "form_assignments_survey_academic_year_idx" ON "form_assignments" USING btree ("survey_academic_year_id");
     CREATE UNIQUE INDEX IF NOT EXISTS "form_assignments_form_user_unique_idx" ON "form_assignments" USING btree ("form_id", "user_id");
-  `)
+  `);
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
@@ -91,5 +95,5 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
 
     DROP INDEX IF EXISTS "academic_terms_slug_idx";
     DROP TABLE IF EXISTS "academic_terms";
-  `)
+  `);
 }

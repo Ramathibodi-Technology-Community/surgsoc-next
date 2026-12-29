@@ -1,19 +1,25 @@
-import { validateFormDefinition, validateFormAnswers } from './libs/forms/validation'
-import { buildConfig } from 'payload'
-import { postgresAdapter } from '@payloadcms/db-postgres'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import path from 'path'
-import { fileURLToPath } from 'url'
-import sharp from 'sharp'
-import { formBuilderPlugin, fields as defaultFormFields } from '@payloadcms/plugin-form-builder'
-import { resendAdapter } from '@payloadcms/email-resend'
+import {
+  validateFormDefinition,
+  validateFormAnswers,
+} from "./libs/forms/validation";
+import { buildConfig } from "payload";
+import { postgresAdapter } from "@payloadcms/db-postgres";
+import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import path from "path";
+import { fileURLToPath } from "url";
+import sharp from "sharp";
+import {
+  formBuilderPlugin,
+  fields as defaultFormFields,
+} from "@payloadcms/plugin-form-builder";
+import { resendAdapter } from "@payloadcms/email-resend";
 
-import { Users } from './collections/Users'
-import { Events } from './collections/Events'
-import { Groups } from './collections/Groups'
-import { Registrations } from './collections/Registrations'
-import { FormAssignments } from './collections/FormAssignments'
-import { AcademicTerms } from './collections/AcademicTerms'
+import { Users } from "./collections/Users";
+import { Events } from "./collections/Events";
+import { Groups } from "./collections/Groups";
+import { Registrations } from "./collections/Registrations";
+import { FormAssignments } from "./collections/FormAssignments";
+import { AcademicTerms } from "./collections/AcademicTerms";
 
 // Form Builder Custom Blocks
 import {
@@ -22,30 +28,40 @@ import {
   CheckboxGroupBlock,
   UserProfileBlock,
   conditionalGroup,
-} from './blocks/form-fields'
+} from "./blocks/form-fields";
 
-import { User } from './payload-types'
-import { canAssignForms, hasPermission, formSubmissionAccess } from './libs/permissions'
-import { assignmentState, isBlockingAssignment, reconcileAnnualSurvey } from './libs/form-assignment-lifecycle'
-import { Attendings } from './collections/Attendings'
-import { Tags } from './collections/Tags'
-import { TeamMembers } from './collections/TeamMembers'
-import { HomeContent } from './globals/HomeContent'
-import { TermsContent } from './globals/TermsContent'
-import { SiteSettings } from './globals/SiteSettings'
-import { FeatureRequests } from './collections/FeatureRequests'
-import { assertAppEnv } from './libs/env'
-
+import { User } from "./payload-types";
+import {
+  canAssignForms,
+  hasPermission,
+  formSubmissionAccess,
+} from "./libs/permissions";
+import {
+  assignmentState,
+  isBlockingAssignment,
+  reconcileAnnualSurvey,
+} from "./libs/form-assignment-lifecycle";
+import { Attendings } from "./collections/Attendings";
+import { Tags } from "./collections/Tags";
+import { TeamMembers } from "./collections/TeamMembers";
+import { HomeContent } from "./globals/HomeContent";
+import { TermsContent } from "./globals/TermsContent";
+import { SiteSettings } from "./globals/SiteSettings";
+import { FeatureRequests } from "./collections/FeatureRequests";
+import { assertAppEnv } from "./libs/env";
 
 // The plugin deep-merges our per-field config over its default block with
 // `arrayMerge: (_, source) => source`, so a bare `{ fields: [conditionalGroup] }`
 // WIPES the block's own name/label/required/options fields. Spread them back in.
 const withConditional = (slug: keyof typeof defaultFormFields) => ({
-  fields: [...(defaultFormFields[slug] as { fields: unknown[] }).fields, conditionalGroup],
-})
+  fields: [
+    ...(defaultFormFields[slug] as { fields: unknown[] }).fields,
+    conditionalGroup,
+  ],
+});
 
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
+const filename = fileURLToPath(import.meta.url);
+const dirname = path.dirname(filename);
 
 export default buildConfig({
   // No client in this repository uses GraphQL. Keep the smaller REST surface.
@@ -53,7 +69,7 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     components: {
-      beforeNavLinks: ['@/components/payload/AdminQuickLinks#AdminQuickLinks'],
+      beforeNavLinks: ["@/components/payload/AdminQuickLinks#AdminQuickLinks"],
     },
   },
   collections: [
@@ -73,9 +89,7 @@ export default buildConfig({
   // Preflights the whole required set, not just this one variable, and returns
   // PAYLOAD_SECRET. See libs/env.ts for why the others only warn.
   secret: assertAppEnv(),
-  typescript: {
-    outputFile: path.resolve(dirname, 'payload-types.ts'),
-  },
+  typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
   db: postgresAdapter({
     /*
       This project uses migrations, so dev push has to be off.
@@ -95,14 +109,14 @@ export default buildConfig({
     push: false,
     pool: {
       connectionString: (() => {
-        const uri = process.env.DATABASE_URL
+        const uri = process.env.DATABASE_URL;
         if (!uri) {
           throw new Error(
-            '❌ DATABASE_URL is not set.\n' +
-            '   Set DATABASE_URL in your .env file.'
-          )
+            "❌ DATABASE_URL is not set.\n" +
+              "   Set DATABASE_URL in your .env file.",
+          );
         }
-        return uri
+        return uri;
       })(),
     },
   }),
@@ -111,15 +125,15 @@ export default buildConfig({
     formBuilderPlugin({
       fields: {
         // Vanilla fields — add conditionalGroup to each so conditional logic works on all types
-        text: withConditional('text'),
-        textarea: withConditional('textarea'),
-        select: withConditional('select'),
-        radio: withConditional('radio'),
-        number: withConditional('number'),
-        email: withConditional('email'),
-        checkbox: withConditional('checkbox'),
-        date: withConditional('date'),
-        message: withConditional('message'),
+        text: withConditional("text"),
+        textarea: withConditional("textarea"),
+        select: withConditional("select"),
+        radio: withConditional("radio"),
+        number: withConditional("number"),
+        email: withConditional("email"),
+        checkbox: withConditional("checkbox"),
+        date: withConditional("date"),
+        message: withConditional("message"),
         state: false,
         country: false,
         payment: false,
@@ -132,22 +146,28 @@ export default buildConfig({
       formOverrides: {
         access: {
           read: () => true,
-          create: ({ req: { user } }) => hasPermission(user as User, 'manage_forms'),
-          update: ({ req: { user } }) => hasPermission(user as User, 'manage_forms'),
-          delete: ({ req: { user } }) => hasPermission(user as User, 'manage_forms'),
+          create: ({ req: { user } }) =>
+            hasPermission(user as User, "manage_forms"),
+          update: ({ req: { user } }) =>
+            hasPermission(user as User, "manage_forms"),
+          delete: ({ req: { user } }) =>
+            hasPermission(user as User, "manage_forms"),
         },
         admin: {
-          group: 'Forms',
+          group: "Forms",
           components: {
-            beforeListTable: ['@/components/payload/CollectionImportLink#CollectionImportLink'],
+            beforeListTable: [
+              "@/components/payload/CollectionImportLink#CollectionImportLink",
+            ],
             views: {
               edit: {
                 submissions: {
-                  path: '/submissions',
-                  Component: '@/components/payload/FormResponsesTab#FormResponsesTab',
+                  path: "/submissions",
+                  Component:
+                    "@/components/payload/FormResponsesTab#FormResponsesTab",
                   tab: {
-                    label: 'Submissions',
-                    href: '/submissions',
+                    label: "Submissions",
+                    href: "/submissions",
                     order: 300,
                   },
                 },
@@ -156,60 +176,102 @@ export default buildConfig({
           },
         },
         hooks: {
-          beforeChange: [({ data, originalDoc, operation, req }) => {
-            validateFormDefinition({ ...originalDoc, ...data })
-            if (operation === 'create' && req.user) data.owner = req.user.id
-            if (operation === 'update' && Object.hasOwn(data, 'owner')) data.owner = originalDoc.owner
-            const policyFields = ['annual_survey_enabled', 'survey_academic_year', 'survey_activation_at', 'survey_deadline']
-            const changesPolicy = policyFields.some((field) => Object.prototype.hasOwnProperty.call(data, field) && data[field] !== originalDoc?.[field])
-            if (changesPolicy && req.user && !canAssignForms(req.user as User)) {
-              throw new Error('Only VP, President, or superadmin can change annual survey assignment policy.')
-            }
-            return data
-          }],
-          afterChange: [async ({ doc, req }) => {
-            await reconcileAnnualSurvey(req.payload, doc, undefined, req.user?.id, req)
-          }],
+          beforeChange: [
+            ({ data, originalDoc, operation, req }) => {
+              validateFormDefinition({ ...originalDoc, ...data });
+              if (operation === "create" && req.user) data.owner = req.user.id;
+              if (operation === "update" && Object.hasOwn(data, "owner"))
+                data.owner = originalDoc.owner;
+              const policyFields = [
+                "annual_survey_enabled",
+                "survey_academic_year",
+                "survey_activation_at",
+                "survey_deadline",
+              ];
+              const changesPolicy = policyFields.some(
+                field =>
+                  Object.prototype.hasOwnProperty.call(data, field) &&
+                  data[field] !== originalDoc?.[field],
+              );
+              if (
+                changesPolicy &&
+                req.user &&
+                !canAssignForms(req.user as User)
+              ) {
+                throw new Error(
+                  "Only VP, President, or superadmin can change annual survey assignment policy.",
+                );
+              }
+              return data;
+            },
+          ],
+          afterChange: [
+            async ({ doc, req }) => {
+              await reconcileAnnualSurvey(
+                req.payload,
+                doc,
+                undefined,
+                req.user?.id,
+                req,
+              );
+            },
+          ],
         },
         fields: ({ defaultFields }) => {
           // Separate fields into tabs for better UX
           // defaultFields: title, fields (blocks), submitButtonLabel, confirmationType,
           //                confirmationMessage, redirect (group), emails (array)
-          const titleField = defaultFields.find((f: any) => f.name === 'title')
-          const fieldsBlock = defaultFields.find((f: any) => f.name === 'fields')
-          const submitLabel = defaultFields.find((f: any) => f.name === 'submitButtonLabel')
-          const confirmationType = defaultFields.find((f: any) => f.name === 'confirmationType')
-          const confirmationMessage = defaultFields.find((f: any) => f.name === 'confirmationMessage')
-          const redirect = defaultFields.find((f: any) => f.name === 'redirect')
-          const emails = defaultFields.find((f: any) => f.name === 'emails') as any
+          const titleField = defaultFields.find((f: any) => f.name === "title");
+          const fieldsBlock = defaultFields.find(
+            (f: any) => f.name === "fields",
+          );
+          const submitLabel = defaultFields.find(
+            (f: any) => f.name === "submitButtonLabel",
+          );
+          const confirmationType = defaultFields.find(
+            (f: any) => f.name === "confirmationType",
+          );
+          const confirmationMessage = defaultFields.find(
+            (f: any) => f.name === "confirmationMessage",
+          );
+          const redirect = defaultFields.find(
+            (f: any) => f.name === "redirect",
+          );
+          const emails = defaultFields.find(
+            (f: any) => f.name === "emails",
+          ) as any;
 
           // The plugin defaults this field to any authenticated user. It holds
           // recipient, CC and BCC addresses, so public form reads must omit it.
           if (emails) {
             emails.access = {
               ...emails.access,
-              read: ({ req: { user } }: any) => hasPermission(user as User, 'manage_forms'),
-            }
+              read: ({ req: { user } }: any) =>
+                hasPermission(user as User, "manage_forms"),
+            };
           }
 
           return [
             // Title stays at the top, always visible
             titleField,
-            { name: 'owner', type: 'relationship', relationTo: 'users', admin: { readOnly: true } },
             {
-              type: 'tabs' as const,
+              name: "owner",
+              type: "relationship",
+              relationTo: "users",
+              admin: { readOnly: true },
+            },
+            {
+              type: "tabs" as const,
               tabs: [
                 {
-                  label: 'Fields',
-                  description: 'Build your form by adding fields below.',
-                  fields: [
-                    fieldsBlock,
-                    submitLabel,
-                  ].filter(Boolean),
+                  label: "Fields",
+                  description: "Build your form by adding fields below.",
+                  fields: [fieldsBlock, submitLabel].filter(Boolean),
                 },
                 {
-                  label: 'Settings & Email',
-                  description: 'Configure submission behavior and email notifications.',
+                  label: "Settings & Email",
+                  description:
+                    "Configure submission behavior and email notifications.",
                   fields: [
                     confirmationType,
                     confirmationMessage,
@@ -218,157 +280,195 @@ export default buildConfig({
                   ].filter(Boolean),
                 },
                 {
-                  label: 'Annual Survey Assignment',
-                  description: 'VP+ only. Each enabled form is assigned once to members in its Academic Year.',
+                  label: "Annual Survey Assignment",
+                  description:
+                    "VP+ only. Each enabled form is assigned once to members in its Academic Year.",
                   fields: [
                     {
-                      name: 'annual_survey_enabled',
-                      type: 'checkbox',
-                      label: 'Activate as annual member survey',
+                      name: "annual_survey_enabled",
+                      type: "checkbox",
+                      label: "Activate as annual member survey",
                       // Once active, only the Cancel button (which writes via
                       // overrideAccess) may flip this back off — no edit path
                       // for admins to fumble the toggle out from under a live
                       // assignment run.
-                      access: { update: ({ doc }: any) => !doc?.annual_survey_enabled },
+                      access: {
+                        update: ({ doc }: any) => !doc?.annual_survey_enabled,
+                      },
                     },
                     {
-                      name: 'survey_academic_year',
-                      type: 'relationship',
-                      relationTo: 'academic-terms',
+                      name: "survey_academic_year",
+                      type: "relationship",
+                      relationTo: "academic-terms",
                       required: true,
-                      access: { update: ({ doc }: any) => !doc?.annual_survey_enabled },
+                      access: {
+                        update: ({ doc }: any) => !doc?.annual_survey_enabled,
+                      },
                       admin: {
-                        condition: (data: any) => Boolean(data?.annual_survey_enabled),
-                        description: 'Defaults to the current term when you confirm activation below.',
+                        condition: (data: any) =>
+                          Boolean(data?.annual_survey_enabled),
+                        description:
+                          "Defaults to the current term when you confirm activation below.",
                       },
                       validate: (value: unknown, { siblingData }: any) => {
-                        if (!siblingData?.annual_survey_enabled) return true
-                        return value ? true : 'Required to activate.'
+                        if (!siblingData?.annual_survey_enabled) return true;
+                        return value ? true : "Required to activate.";
                       },
                     },
                     {
-                      name: 'survey_activation_at',
-                      type: 'date',
-                      access: { update: ({ doc }: any) => !doc?.annual_survey_enabled },
+                      name: "survey_activation_at",
+                      type: "date",
+                      access: {
+                        update: ({ doc }: any) => !doc?.annual_survey_enabled,
+                      },
                       admin: {
-                        condition: (data: any) => Boolean(data?.annual_survey_enabled),
-                        date: { pickerAppearance: 'dayAndTime', timeIntervals: 10 },
-                        description: 'Optional. Leave blank to activate immediately.',
+                        condition: (data: any) =>
+                          Boolean(data?.annual_survey_enabled),
+                        date: {
+                          pickerAppearance: "dayAndTime",
+                          timeIntervals: 10,
+                        },
+                        description:
+                          "Optional. Leave blank to activate immediately.",
                       },
                     },
                     {
-                      name: 'survey_deadline',
-                      type: 'date',
+                      name: "survey_deadline",
+                      type: "date",
                       required: true,
-                      access: { update: ({ doc }: any) => !doc?.annual_survey_enabled },
+                      access: {
+                        update: ({ doc }: any) => !doc?.annual_survey_enabled,
+                      },
                       admin: {
-                        condition: (data: any) => Boolean(data?.annual_survey_enabled),
-                        date: { pickerAppearance: 'dayAndTime', timeIntervals: 10 },
+                        condition: (data: any) =>
+                          Boolean(data?.annual_survey_enabled),
+                        date: {
+                          pickerAppearance: "dayAndTime",
+                          timeIntervals: 10,
+                        },
                       },
                       validate: (value: unknown, { siblingData }: any) => {
-                        if (!siblingData?.annual_survey_enabled) return true
-                        return value ? true : 'Set a deadline before activating.'
+                        if (!siblingData?.annual_survey_enabled) return true;
+                        return value
+                          ? true
+                          : "Set a deadline before activating.";
                       },
                     },
                     {
-                      name: 'annual_survey_action',
-                      type: 'ui',
+                      name: "annual_survey_action",
+                      type: "ui",
                       admin: {
-                        condition: (data: any) => Boolean(data?.annual_survey_enabled),
-                        components: { Field: '@/components/payload/AnnualSurveyAction#AnnualSurveyAction' },
+                        condition: (data: any) =>
+                          Boolean(data?.annual_survey_enabled),
+                        components: {
+                          Field:
+                            "@/components/payload/AnnualSurveyAction#AnnualSurveyAction",
+                        },
                       },
                     },
                   ],
                 },
                 {
-                  label: 'Response Acceptance',
-                  description: 'Manage assignment completion and response acceptance for this form.',
+                  label: "Response Acceptance",
+                  description:
+                    "Manage assignment completion and response acceptance for this form.",
                   fields: [
                     {
-                      name: 'accept_responses',
-                      type: 'checkbox',
-                      label: 'Accept Responses',
+                      name: "accept_responses",
+                      type: "checkbox",
+                      label: "Accept Responses",
                       defaultValue: true,
                       admin: {
-                        description: 'Toggle whether this form is currently accepting new responses.',
+                        description:
+                          "Toggle whether this form is currently accepting new responses.",
                       },
                     },
                     {
-                      name: 'response_deadline',
-                      type: 'date',
-                      label: 'Response Deadline',
+                      name: "response_deadline",
+                      type: "date",
+                      label: "Response Deadline",
                       admin: {
-                        description: 'Automatically close form after this date and time (optional).',
+                        description:
+                          "Automatically close form after this date and time (optional).",
                         date: {
-                          pickerAppearance: 'dayAndTime',
+                          pickerAppearance: "dayAndTime",
                           timeIntervals: 10,
                         },
                       },
                     },
                     {
-                      name: 'response_limit',
-                      type: 'number',
-                      label: 'Response Limit',
+                      name: "response_limit",
+                      type: "number",
+                      label: "Response Limit",
                       admin: {
-                        description: 'Automatically close form after this many submissions (optional).',
+                        description:
+                          "Automatically close form after this many submissions (optional).",
                       },
                     },
                     {
-                      name: 'publish',
-                      type: 'group',
-                      label: 'Submission Policy',
+                      name: "publish",
+                      type: "group",
+                      label: "Submission Policy",
                       fields: [
                         {
-                          name: 'allow_multiple_submissions',
-                          type: 'checkbox',
-                          label: 'Allow Multiple Submissions',
+                          name: "allow_multiple_submissions",
+                          type: "checkbox",
+                          label: "Allow Multiple Submissions",
                           defaultValue: false,
                         },
                       ],
                     },
                     {
-                      name: 'closed_message',
-                      type: 'richText',
-                      label: 'Closed Message',
+                      name: "closed_message",
+                      type: "richText",
+                      label: "Closed Message",
                       admin: {
-                        description: 'Message to show when the form is closed (either manually or past deadline).',
+                        description:
+                          "Message to show when the form is closed (either manually or past deadline).",
                       },
                     },
                   ],
                 },
               ],
             },
-          ].filter(Boolean) as any[]
+          ].filter(Boolean) as any[];
         },
       },
       beforeEmail: (emails, context) => {
         // @ts-ignore
         if (context?.form?.disableConfirmationEmail) {
-          return []
+          return [];
         }
-        return emails
+        return emails;
       },
       formSubmissionOverrides: {
         access: formSubmissionAccess,
         admin: {
-          group: 'Forms',
+          group: "Forms",
           components: {
-            beforeListTable: ['@/components/payload/CollectionImportLink#CollectionImportLink'],
+            beforeListTable: [
+              "@/components/payload/CollectionImportLink#CollectionImportLink",
+            ],
           },
         },
         fields: ({ defaultFields }) => [
           ...defaultFields,
           {
-            name: 'user',
-            type: 'relationship',
-            relationTo: 'users',
+            name: "user",
+            type: "relationship",
+            relationTo: "users",
             admin: { readOnly: true },
           },
-          { name: 'application_event', type: 'relationship', relationTo: 'events', admin: { readOnly: true } },
-          { name: 'selected_days', type: 'json', admin: { readOnly: true } },
           {
-            name: 'single_submission_key',
-            type: 'text',
+            name: "application_event",
+            type: "relationship",
+            relationTo: "events",
+            admin: { readOnly: true },
+          },
+          { name: "selected_days", type: "json", admin: { readOnly: true } },
+          {
+            name: "single_submission_key",
+            type: "text",
             unique: true,
             admin: { hidden: true },
           },
@@ -376,150 +476,222 @@ export default buildConfig({
         hooks: {
           beforeChange: [
             async ({ req, data, operation, originalDoc }) => {
-              if (operation === 'update' && originalDoc) { data.application_event = originalDoc.application_event; data.selected_days = originalDoc.selected_days; data.user = originalDoc.user; data.form = originalDoc.form }
+              if (operation === "update" && originalDoc) {
+                data.application_event = originalDoc.application_event;
+                data.selected_days = originalDoc.selected_days;
+                data.user = originalDoc.user;
+                data.form = originalDoc.form;
+              }
               // Automatically assign logged-in user to submission
-              if (req.user && operation === 'create') {
-                data.user = req.user.id
+              if (req.user && operation === "create") {
+                data.user = req.user.id;
               }
 
               // Enforce form openings and quotas
-              if (operation === 'create' && data.form) {
-                const formId = typeof data.form === 'object' ? data.form.id : data.form
+              if (operation === "create" && data.form) {
+                const formId =
+                  typeof data.form === "object" ? data.form.id : data.form;
                 const form = await req.payload.findByID({
-                  collection: 'forms',
+                  collection: "forms",
                   id: formId,
                   req,
-                })
+                });
 
                 if (form) {
-                  const respondent = req.user || (data.user ? await req.payload.findByID({ collection: 'users', id: typeof data.user === 'object' ? data.user.id : data.user, req }) : null)
-                  data.submissionData = validateFormAnswers(form, data.submissionData || [], respondent)
-                  if (req.user && !req.context?.eventApplication) { delete data.application_event; delete data.selected_days }
-                  const userId = typeof data.user === 'object' ? data.user.id : data.user
+                  const respondent =
+                    req.user ||
+                    (data.user
+                      ? await req.payload.findByID({
+                          collection: "users",
+                          id:
+                            typeof data.user === "object"
+                              ? data.user.id
+                              : data.user,
+                          req,
+                        })
+                      : null);
+                  data.submissionData = validateFormAnswers(
+                    form,
+                    data.submissionData || [],
+                    respondent,
+                  );
+                  if (req.user && !req.context?.eventApplication) {
+                    delete data.application_event;
+                    delete data.selected_days;
+                  }
+                  const userId =
+                    typeof data.user === "object" ? data.user.id : data.user;
                   // Session answers repeat per session, so one form may be reused by several sessions.
-                  if (userId && form.publish?.allow_multiple_submissions !== true && !req.context?.sessionAnswers) {
-                    data.single_submission_key = `${formId}:${userId}`
+                  if (
+                    userId &&
+                    form.publish?.allow_multiple_submissions !== true &&
+                    !req.context?.sessionAnswers
+                  ) {
+                    data.single_submission_key = `${formId}:${userId}`;
                     const existing = await req.payload.find({
-                      collection: 'form-submissions',
-                      where: { and: [{ form: { equals: formId } }, { user: { equals: userId } }] },
+                      collection: "form-submissions",
+                      where: {
+                        and: [
+                          { form: { equals: formId } },
+                          { user: { equals: userId } },
+                        ],
+                      },
                       limit: 1,
                       req,
-                    })
-                    if (existing.totalDocs > 0) throw new Error('You have already submitted this form.')
+                    });
+                    if (existing.totalDocs > 0)
+                      throw new Error("You have already submitted this form.");
                   } else {
-                    data.single_submission_key = null
+                    data.single_submission_key = null;
                   }
 
                   const assigned = await req.payload.find({
-                    collection: 'form-assignments',
-                    where: { and: [{ form: { equals: formId } }, { user: { equals: userId } }, { completed: { equals: false } }] },
-                    limit: 1, depth: 0, req,
-                  })
-                  if (assigned.docs.some((assignment: any) => assignmentState(assignment) === 'dormant')) {
-                    throw new Error('This assigned form is not available yet.')
+                    collection: "form-assignments",
+                    where: {
+                      and: [
+                        { form: { equals: formId } },
+                        { user: { equals: userId } },
+                        { completed: { equals: false } },
+                      ],
+                    },
+                    limit: 1,
+                    depth: 0,
+                    req,
+                  });
+                  if (
+                    assigned.docs.some(
+                      (assignment: any) =>
+                        assignmentState(assignment) === "dormant",
+                    )
+                  ) {
+                    throw new Error("This assigned form is not available yet.");
                   }
-                  const clearingOverdueAssignment = assigned.docs.some((assignment: any) => isBlockingAssignment(assignment))
+                  const clearingOverdueAssignment = assigned.docs.some(
+                    (assignment: any) => isBlockingAssignment(assignment),
+                  );
 
-                  if (!clearingOverdueAssignment && form.accept_responses === false) {
-                    throw new Error('This form is no longer accepting responses.')
+                  if (
+                    !clearingOverdueAssignment &&
+                    form.accept_responses === false
+                  ) {
+                    throw new Error(
+                      "This form is no longer accepting responses.",
+                    );
                   }
-                  if (!clearingOverdueAssignment && form.response_deadline && new Date() > new Date(form.response_deadline)) {
-                    throw new Error('The deadline for this form has passed.')
+                  if (
+                    !clearingOverdueAssignment &&
+                    form.response_deadline &&
+                    new Date() > new Date(form.response_deadline)
+                  ) {
+                    throw new Error("The deadline for this form has passed.");
                   }
 
                   // Quota check
-                  const payloadForm = form as any
-                  if (typeof payloadForm.response_limit === 'number' && payloadForm.response_limit > 0) {
+                  const payloadForm = form as any;
+                  if (
+                    typeof payloadForm.response_limit === "number" &&
+                    payloadForm.response_limit > 0
+                  ) {
                     const submissionCount = await req.payload.count({
-                      collection: 'form-submissions',
-                      where: {
-                        form: { equals: formId }
-                      }, req,
-                    })
+                      collection: "form-submissions",
+                      where: { form: { equals: formId } },
+                      req,
+                    });
 
-                    if (!clearingOverdueAssignment && submissionCount.totalDocs >= payloadForm.response_limit) {
-                      throw new Error('This form has reached its maximum number of responses.')
+                    if (
+                      !clearingOverdueAssignment &&
+                      submissionCount.totalDocs >= payloadForm.response_limit
+                    ) {
+                      throw new Error(
+                        "This form has reached its maximum number of responses.",
+                      );
                     }
                   }
                 }
               }
 
-              return data
+              return data;
             },
           ],
           afterChange: [
             async ({ req, doc, operation }) => {
-              if (operation === 'create' && doc.user && doc.form) {
-                const userId = typeof doc.user === 'object' ? doc.user.id : doc.user
-                const formId = typeof doc.form === 'object' ? doc.form.id : doc.form
+              if (operation === "create" && doc.user && doc.form) {
+                const userId =
+                  typeof doc.user === "object" ? doc.user.id : doc.user;
+                const formId =
+                  typeof doc.form === "object" ? doc.form.id : doc.form;
 
                 // Database uniqueness guarantees one assignment for this pair.
                 const assignments = await req.payload.find({
-                  collection: 'form-assignments',
+                  collection: "form-assignments",
                   req,
                   where: {
                     and: [
                       { user: { equals: userId } },
                       { form: { equals: formId } },
                       { completed: { equals: false } },
-                    ]
-                  }
-                })
+                    ],
+                  },
+                });
 
                 if (assignments.totalDocs > 0) {
                   await req.payload.update({
-                    collection: 'form-assignments',
+                    collection: "form-assignments",
                     id: assignments.docs[0].id,
                     data: { completed: true, submission: doc.id },
                     overrideAccess: true,
                     req,
-                  })
+                  });
                 }
 
                 // PHASE 2E: If this form is an event's LOA form, auto-decline the user
                 try {
                   const eventsWithLoa = await req.payload.find({
-                    collection: 'events',
+                    collection: "events",
                     req,
                     where: { loa_form: { equals: formId } },
                     limit: 10,
-                  })
+                  });
 
                   for (const event of eventsWithLoa.docs) {
                     const regs = await req.payload.find({
-                      collection: 'registrations',
+                      collection: "registrations",
                       req,
                       where: {
                         and: [
                           { event: { equals: event.id } },
                           { user: { equals: userId } },
-                          { status: { in: ['accepted', 'confirmed'] } },
+                          { status: { in: ["accepted", "confirmed"] } },
                         ],
                       },
-                    })
+                    });
                     for (const reg of regs.docs) {
                       await req.payload.update({
-                        collection: 'registrations',
+                        collection: "registrations",
                         id: reg.id,
                         req,
-                        data: { status: 'declined' },
-                      })
-                      req.payload.logger.info(`[LOA] Auto-declined registration ${reg.id} for user ${userId}`)
+                        data: { status: "declined" },
+                      });
+                      req.payload.logger.info(
+                        `[LOA] Auto-declined registration ${reg.id} for user ${userId}`,
+                      );
                     }
                   }
                 } catch (err) {
-                  req.payload.logger.error(`[LOA] Error processing auto-decline: ${err}`)
+                  req.payload.logger.error(
+                    `[LOA] Error processing auto-decline: ${err}`,
+                  );
                 }
               }
-            }
-          ]
+            },
+          ],
         },
       },
     }),
   ],
   email: resendAdapter({
-    defaultFromName: 'SurgSoc Mahidol',
-    defaultFromAddress: process.env.EMAIL_FROM || 'noreply@surgsoc.mahidol.edu',
-    apiKey: process.env.RESEND_API_KEY || '',
+    defaultFromName: "SurgSoc Mahidol",
+    defaultFromAddress: process.env.EMAIL_FROM || "noreply@surgsoc.mahidol.edu",
+    apiKey: process.env.RESEND_API_KEY || "",
   }),
-})
+});

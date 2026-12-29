@@ -1,70 +1,80 @@
-'use client'
+"use client";
 
-import { DatePicker } from '@/components/ui/date-time-picker'
-import React from 'react'
-import type { FormFieldBlock } from '@payloadcms/plugin-form-builder/types'
-import RadioGroupField from './FormFields/RadioGroupField'
-import CheckboxGroupField from './FormFields/CheckboxGroupField'
-import SliderField from './FormFields/SliderField'
-import RankingField from './FormFields/RankingField'
-import UserProfileField from './FormFields/UserProfileField'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import { DatePicker } from "@/components/ui/date-time-picker";
+import React from "react";
+import type { FormFieldBlock } from "@payloadcms/plugin-form-builder/types";
+import RadioGroupField from "./FormFields/RadioGroupField";
+import CheckboxGroupField from "./FormFields/CheckboxGroupField";
+import SliderField from "./FormFields/SliderField";
+import RankingField from "./FormFields/RankingField";
+import UserProfileField from "./FormFields/UserProfileField";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RichText } from "@payloadcms/richtext-lexical/react";
 
 /** Extended form field with all block-type-specific properties */
 type ExtendedFormField = {
-  name: string
-  label?: string
-  required?: boolean
-  blockType: string
+  name: string;
+  label?: string;
+  required?: boolean;
+  blockType: string;
   // Standard options (select, radio, checkboxGroup)
-  options?: { label: string; value: string }[]
+  options?: { label: string; value: string }[];
   // checkboxGroup
-  minSelect?: number
-  maxSelect?: number
+  minSelect?: number;
+  maxSelect?: number;
   // slider
-  variant?: 'rating' | 'stars' | 'slider'
-  min?: number
-  max?: number
-  step?: number
-  showLabels?: boolean
-  minLabel?: string
-  maxLabel?: string
+  variant?: "rating" | "stars" | "slider";
+  min?: number;
+  max?: number;
+  step?: number;
+  showLabels?: boolean;
+  minLabel?: string;
+  maxLabel?: string;
   // radio
-  layout?: 'vertical' | 'horizontal'
+  layout?: "vertical" | "horizontal";
   // userProfile
-  profileField?: string
-  readOnly?: boolean
+  profileField?: string;
+  readOnly?: boolean;
   // message (static richText, no input)
-  message?: unknown
+  message?: unknown;
   // legacy backward-compat marker on text/number/textarea blocks
-  fieldMetadata?: {
-    type?: string
-  }
-}
+  fieldMetadata?: { type?: string };
+};
 
 interface Props {
-  field: FormFieldBlock
-  value: any
-  onChange: (value: any) => void
-  user?: any
+  field: FormFieldBlock;
+  value: any;
+  onChange: (value: any) => void;
+  user?: any;
   /** Localised instruction for ranking fields; passed in so this stays hook-free. */
-  rankingHint?: string
+  rankingHint?: string;
 }
 
-export default function FormField({ field: fieldProp, value, onChange, user, rankingHint }: Props) {
-  const field = fieldProp as ExtendedFormField
-  const fieldName = field.name || ''
-  const label = field.label || fieldName
-  const required = field.required
+export default function FormField({
+  field: fieldProp,
+  value,
+  onChange,
+  user,
+  rankingHint,
+}: Props) {
+  const field = fieldProp as ExtendedFormField;
+  const fieldName = field.name || "";
+  const label = field.label || fieldName;
+  const required = field.required;
 
   switch (field.blockType) {
     // ── New first-class block types ─────────────────────────────────────
-    case 'radio':
+    case "radio":
       return (
         <RadioGroupField
           label={label}
@@ -74,9 +84,9 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
           onChange={onChange}
           required={required}
         />
-      )
+      );
 
-    case 'checkboxGroup':
+    case "checkboxGroup":
       return (
         <CheckboxGroupField
           label={label}
@@ -87,9 +97,9 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
           onChange={onChange}
           required={required}
         />
-      )
+      );
 
-    case 'slider':
+    case "slider":
       return (
         <SliderField
           label={label}
@@ -104,38 +114,40 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
           onChange={onChange}
           required={required}
         />
-      )
+      );
 
-    case 'ranking':
+    case "ranking":
       return (
         <RankingField
           label={label}
-          options={field.options?.map((o) => o.value) || []}
-          labels={Object.fromEntries((field.options || []).map(option => [option.value, option.label]))}
+          options={field.options?.map(o => o.value) || []}
+          labels={Object.fromEntries(
+            (field.options || []).map(option => [option.value, option.label]),
+          )}
           value={value}
           onChange={onChange}
           required={required}
           hint={rankingHint}
         />
-      )
+      );
 
-    case 'userProfile':
+    case "userProfile":
       return (
         <UserProfileField
           label={label}
-          profileField={field.profileField || ''}
+          profileField={field.profileField || ""}
           readOnly={field.readOnly}
           value={value}
           onChange={onChange}
           required={required}
           user={user}
         />
-      )
+      );
 
     // ── Standard block types ────────────────────────────────────────────
-    case 'number':
+    case "number":
       // Backward compat: old forms stored rating as number + fieldMetadata
-      if (field.fieldMetadata?.type === 'rating') {
+      if (field.fieldMetadata?.type === "rating") {
         return (
           <SliderField
             label={label}
@@ -146,7 +158,7 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             onChange={onChange}
             required={required}
           />
-        )
+        );
       }
       return (
         <div className="space-y-2">
@@ -158,13 +170,13 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value ?? ''}
-            onChange={(e) => onChange(e.target.value)}
+            value={value ?? ""}
+            onChange={e => onChange(e.target.value)}
           />
         </div>
-      )
+      );
 
-    case 'text':
+    case "text":
       return (
         <div className="space-y-2">
           <Label htmlFor={fieldName}>
@@ -175,15 +187,18 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
+            value={value || ""}
+            onChange={e => onChange(e.target.value)}
           />
         </div>
-      )
+      );
 
-    case 'textarea':
+    case "textarea":
       // Backward compat: ranking via heuristic
-      if (field.fieldMetadata?.type === 'ranking' || fieldName.includes('ranking')) {
+      if (
+        field.fieldMetadata?.type === "ranking" ||
+        fieldName.includes("ranking")
+      ) {
         return (
           <RankingField
             label={label}
@@ -193,7 +208,7 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             required={required}
             hint={rankingHint}
           />
-        )
+        );
       }
       return (
         <div className="space-y-2">
@@ -204,14 +219,14 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
+            value={value || ""}
+            onChange={e => onChange(e.target.value)}
             rows={4}
           />
         </div>
-      )
+      );
 
-    case 'email':
+    case "email":
       return (
         <div className="space-y-2">
           <Label htmlFor={fieldName}>
@@ -222,13 +237,13 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
+            value={value || ""}
+            onChange={e => onChange(e.target.value)}
           />
         </div>
-      )
+      );
 
-    case 'select':
+    case "select":
       return (
         <div className="space-y-2">
           <Label htmlFor={fieldName}>
@@ -236,25 +251,26 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
           </Label>
           <Select
             name={fieldName}
-            value={value || ''}
+            value={value || ""}
             onValueChange={onChange}
-            required={required}
-          >
+            required={required}>
             <SelectTrigger id={fieldName}>
               <SelectValue placeholder="Select an option" />
             </SelectTrigger>
             <SelectContent>
               {field.options?.map((opt: { label: string; value: string }) => (
-                <SelectItem key={opt.value} value={opt.value}>
+                <SelectItem
+                  key={opt.value}
+                  value={opt.value}>
                   {opt.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-      )
+      );
 
-    case 'checkbox':
+    case "checkbox":
       return (
         <div className="flex items-center space-x-2">
           <Checkbox
@@ -262,34 +278,42 @@ export default function FormField({ field: fieldProp, value, onChange, user, ran
             name={fieldName}
             required={required}
             checked={Boolean(value)}
-            onCheckedChange={(checked) => onChange(checked)}
+            onCheckedChange={checked => onChange(checked)}
           />
-          <Label htmlFor={fieldName} className="font-normal cursor-pointer">
+          <Label
+            htmlFor={fieldName}
+            className="font-normal cursor-pointer">
             {label} {required && <span className="text-destructive">*</span>}
           </Label>
         </div>
-      )
+      );
 
-    case 'date':
+    case "date":
       return (
         <div className="space-y-2">
           <Label htmlFor={fieldName}>
             {label} {required && <span className="text-destructive">*</span>}
           </Label>
-          <DatePicker id={fieldName} name={fieldName} required={required} value={value || ''} onChange={onChange} />
+          <DatePicker
+            id={fieldName}
+            name={fieldName}
+            required={required}
+            value={value || ""}
+            onChange={onChange}
+          />
         </div>
-      )
+      );
 
     // Static content, no input — the editor's richText renders as-is.
-    case 'message':
+    case "message":
       return field.message ? (
         <RichText
           className="text-muted-foreground"
-          data={field.message as React.ComponentProps<typeof RichText>['data']}
+          data={field.message as React.ComponentProps<typeof RichText>["data"]}
         />
-      ) : null
+      ) : null;
 
     default:
-      return null
+      return null;
   }
 }

@@ -1,1 +1,1 @@
-export { importMap } from '../importMap'
+export { importMap } from "../importMap";

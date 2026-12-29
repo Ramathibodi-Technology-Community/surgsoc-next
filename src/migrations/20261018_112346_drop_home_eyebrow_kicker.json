@@ -69,12 +69,8 @@
           "name": "users_roles_parent_fk",
           "tableFrom": "users_roles",
           "tableTo": "users",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -157,12 +153,8 @@
           "name": "users_social_media_parent_id_fk",
           "tableFrom": "users_social_media",
           "tableTo": "users",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -252,12 +244,8 @@
           "name": "users_portfolio_parent_id_fk",
           "tableFrom": "users_portfolio",
           "tableTo": "users",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -583,12 +571,8 @@
           "name": "users_department_id_tags_id_fk",
           "tableFrom": "users",
           "tableTo": "tags",
-          "columnsFrom": [
-            "department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["department_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -596,12 +580,8 @@
           "name": "users_academic_track_id_tags_id_fk",
           "tableFrom": "users",
           "tableTo": "tags",
-          "columnsFrom": [
-            "academic_track_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["academic_track_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -609,12 +589,8 @@
           "name": "users_academic_year_id_tags_id_fk",
           "tableFrom": "users",
           "tableTo": "tags",
-          "columnsFrom": [
-            "academic_year_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["academic_year_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -748,12 +724,8 @@
           "name": "users_rels_parent_fk",
           "tableFrom": "users_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -761,12 +733,8 @@
           "name": "users_rels_groups_fk",
           "tableFrom": "users_rels",
           "tableTo": "groups",
-          "columnsFrom": [
-            "groups_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["groups_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -774,12 +742,8 @@
           "name": "users_rels_tags_fk",
           "tableFrom": "users_rels",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -862,12 +826,8 @@
           "name": "events_gallery_links_parent_id_fk",
           "tableFrom": "events_gallery_links",
           "tableTo": "events",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1291,12 +1251,8 @@
           "name": "events_parent_event_id_events_id_fk",
           "tableFrom": "events",
           "tableTo": "events",
-          "columnsFrom": [
-            "parent_event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_event_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1304,12 +1260,8 @@
           "name": "events_event_type_id_tags_id_fk",
           "tableFrom": "events",
           "tableTo": "tags",
-          "columnsFrom": [
-            "event_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_type_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1317,12 +1269,8 @@
           "name": "events_department_id_tags_id_fk",
           "tableFrom": "events",
           "tableTo": "tags",
-          "columnsFrom": [
-            "department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["department_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1330,12 +1278,8 @@
           "name": "events_location_id_tags_id_fk",
           "tableFrom": "events",
           "tableTo": "tags",
-          "columnsFrom": [
-            "location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["location_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1343,12 +1287,8 @@
           "name": "events_subscription_form_id_forms_id_fk",
           "tableFrom": "events",
           "tableTo": "forms",
-          "columnsFrom": [
-            "subscription_form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["subscription_form_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1356,12 +1296,8 @@
           "name": "events_loa_form_id_forms_id_fk",
           "tableFrom": "events",
           "tableTo": "forms",
-          "columnsFrom": [
-            "loa_form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["loa_form_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1369,12 +1305,8 @@
           "name": "events_reflection_form_id_forms_id_fk",
           "tableFrom": "events",
           "tableTo": "forms",
-          "columnsFrom": [
-            "reflection_form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reflection_form_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1382,12 +1314,8 @@
           "name": "events_reflection_released_early_by_id_users_id_fk",
           "tableFrom": "events",
           "tableTo": "users",
-          "columnsFrom": [
-            "reflection_released_early_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reflection_released_early_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1395,12 +1323,8 @@
           "name": "events_owner_id_users_id_fk",
           "tableFrom": "events",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1408,12 +1332,8 @@
           "name": "events_coordinator_id_users_id_fk",
           "tableFrom": "events",
           "tableTo": "users",
-          "columnsFrom": [
-            "coordinator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["coordinator_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1526,12 +1446,8 @@
           "name": "events_rels_parent_fk",
           "tableFrom": "events_rels",
           "tableTo": "events",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1539,12 +1455,8 @@
           "name": "events_rels_groups_fk",
           "tableFrom": "events_rels",
           "tableTo": "groups",
-          "columnsFrom": [
-            "groups_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["groups_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1685,12 +1597,8 @@
           "name": "groups_tag_id_tags_id_fk",
           "tableFrom": "groups",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tag_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1803,12 +1711,8 @@
           "name": "groups_rels_parent_fk",
           "tableFrom": "groups_rels",
           "tableTo": "groups",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1816,12 +1720,8 @@
           "name": "groups_rels_users_fk",
           "tableFrom": "groups_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2040,12 +1940,8 @@
           "name": "registrations_event_id_events_id_fk",
           "tableFrom": "registrations",
           "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2053,12 +1949,8 @@
           "name": "registrations_user_id_users_id_fk",
           "tableFrom": "registrations",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2066,12 +1958,8 @@
           "name": "registrations_submission_id_form_submissions_id_fk",
           "tableFrom": "registrations",
           "tableTo": "form_submissions",
-          "columnsFrom": [
-            "submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submission_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2079,12 +1967,8 @@
           "name": "registrations_session_submission_id_form_submissions_id_fk",
           "tableFrom": "registrations",
           "tableTo": "form_submissions",
-          "columnsFrom": [
-            "session_submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_submission_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2092,12 +1976,8 @@
           "name": "registrations_selected_by_id_users_id_fk",
           "tableFrom": "registrations",
           "tableTo": "users",
-          "columnsFrom": [
-            "selected_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["selected_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2342,12 +2222,8 @@
           "name": "form_assignments_form_id_forms_id_fk",
           "tableFrom": "form_assignments",
           "tableTo": "forms",
-          "columnsFrom": [
-            "form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2355,12 +2231,8 @@
           "name": "form_assignments_user_id_users_id_fk",
           "tableFrom": "form_assignments",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2368,12 +2240,8 @@
           "name": "form_assignments_assigned_by_id_users_id_fk",
           "tableFrom": "form_assignments",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2381,12 +2249,8 @@
           "name": "form_assignments_source_event_id_events_id_fk",
           "tableFrom": "form_assignments",
           "tableTo": "events",
-          "columnsFrom": [
-            "source_event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_event_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2394,12 +2258,8 @@
           "name": "form_assignments_survey_academic_year_id_academic_terms_id_fk",
           "tableFrom": "form_assignments",
           "tableTo": "academic_terms",
-          "columnsFrom": [
-            "survey_academic_year_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["survey_academic_year_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2407,12 +2267,8 @@
           "name": "form_assignments_submission_id_form_submissions_id_fk",
           "tableFrom": "form_assignments",
           "tableTo": "form_submissions",
-          "columnsFrom": [
-            "submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submission_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2700,12 +2556,8 @@
           "name": "attendings_title_id_tags_id_fk",
           "tableFrom": "attendings",
           "tableTo": "tags",
-          "columnsFrom": [
-            "title_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["title_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2713,12 +2565,8 @@
           "name": "attendings_specialty_id_tags_id_fk",
           "tableFrom": "attendings",
           "tableTo": "tags",
-          "columnsFrom": [
-            "specialty_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["specialty_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2853,12 +2701,8 @@
           "name": "team_members_user_id_users_id_fk",
           "tableFrom": "team_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2866,12 +2710,8 @@
           "name": "team_members_academic_year_id_academic_terms_id_fk",
           "tableFrom": "team_members",
           "tableTo": "academic_terms",
-          "columnsFrom": [
-            "academic_year_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["academic_year_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3049,12 +2889,8 @@
           "name": "tags_parent_id_tags_id_fk",
           "tableFrom": "tags",
           "tableTo": "tags",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3182,12 +3018,8 @@
           "name": "feature_requests_submitted_by_id_users_id_fk",
           "tableFrom": "feature_requests",
           "tableTo": "users",
-          "columnsFrom": [
-            "submitted_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submitted_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3350,12 +3182,8 @@
           "name": "forms_blocks_checkbox_parent_id_fk",
           "tableFrom": "forms_blocks_checkbox",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3512,12 +3340,8 @@
           "name": "forms_blocks_email_parent_id_fk",
           "tableFrom": "forms_blocks_email",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3656,12 +3480,8 @@
           "name": "forms_blocks_message_parent_id_fk",
           "tableFrom": "forms_blocks_message",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3824,12 +3644,8 @@
           "name": "forms_blocks_number_parent_id_fk",
           "tableFrom": "forms_blocks_number",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3912,12 +3728,8 @@
           "name": "forms_blocks_select_options_parent_id_fk",
           "tableFrom": "forms_blocks_select_options",
           "tableTo": "forms_blocks_select",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4086,12 +3898,8 @@
           "name": "forms_blocks_select_parent_id_fk",
           "tableFrom": "forms_blocks_select",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4254,12 +4062,8 @@
           "name": "forms_blocks_text_parent_id_fk",
           "tableFrom": "forms_blocks_text",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4422,12 +4226,8 @@
           "name": "forms_blocks_textarea_parent_id_fk",
           "tableFrom": "forms_blocks_textarea",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4510,12 +4310,8 @@
           "name": "forms_blocks_radio_options_parent_id_fk",
           "tableFrom": "forms_blocks_radio_options",
           "tableTo": "forms_blocks_radio",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4678,12 +4474,8 @@
           "name": "forms_blocks_radio_parent_id_fk",
           "tableFrom": "forms_blocks_radio",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4846,12 +4638,8 @@
           "name": "forms_blocks_date_parent_id_fk",
           "tableFrom": "forms_blocks_date",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5056,12 +4844,8 @@
           "name": "forms_blocks_slider_parent_id_fk",
           "tableFrom": "forms_blocks_slider",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5144,12 +4928,8 @@
           "name": "forms_blocks_ranking_options_parent_id_fk",
           "tableFrom": "forms_blocks_ranking_options",
           "tableTo": "forms_blocks_ranking",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5306,12 +5086,8 @@
           "name": "forms_blocks_ranking_parent_id_fk",
           "tableFrom": "forms_blocks_ranking",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5394,12 +5170,8 @@
           "name": "forms_blocks_checkbox_group_options_parent_id_fk",
           "tableFrom": "forms_blocks_checkbox_group_options",
           "tableTo": "forms_blocks_checkbox_group",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5568,12 +5340,8 @@
           "name": "forms_blocks_checkbox_group_parent_id_fk",
           "tableFrom": "forms_blocks_checkbox_group",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5744,12 +5512,8 @@
           "name": "forms_blocks_user_profile_parent_id_fk",
           "tableFrom": "forms_blocks_user_profile",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5863,12 +5627,8 @@
           "name": "forms_emails_parent_id_fk",
           "tableFrom": "forms_emails",
           "tableTo": "forms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6065,12 +5825,8 @@
           "name": "forms_owner_id_users_id_fk",
           "tableFrom": "forms",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6078,12 +5834,8 @@
           "name": "forms_survey_academic_year_id_academic_terms_id_fk",
           "tableFrom": "forms",
           "tableTo": "academic_terms",
-          "columnsFrom": [
-            "survey_academic_year_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["survey_academic_year_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6166,12 +5918,8 @@
           "name": "form_submissions_submission_data_parent_id_fk",
           "tableFrom": "form_submissions_submission_data",
           "tableTo": "form_submissions",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6334,12 +6082,8 @@
           "name": "form_submissions_form_id_forms_id_fk",
           "tableFrom": "form_submissions",
           "tableTo": "forms",
-          "columnsFrom": [
-            "form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6347,12 +6091,8 @@
           "name": "form_submissions_user_id_users_id_fk",
           "tableFrom": "form_submissions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6360,12 +6100,8 @@
           "name": "form_submissions_application_event_id_events_id_fk",
           "tableFrom": "form_submissions",
           "tableTo": "events",
-          "columnsFrom": [
-            "application_event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["application_event_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6841,12 +6577,8 @@
           "name": "payload_locked_documents_rels_parent_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6854,12 +6586,8 @@
           "name": "payload_locked_documents_rels_users_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6867,12 +6595,8 @@
           "name": "payload_locked_documents_rels_events_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "events",
-          "columnsFrom": [
-            "events_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["events_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6880,12 +6604,8 @@
           "name": "payload_locked_documents_rels_groups_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "groups",
-          "columnsFrom": [
-            "groups_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["groups_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6893,12 +6613,8 @@
           "name": "payload_locked_documents_rels_registrations_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "registrations",
-          "columnsFrom": [
-            "registrations_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["registrations_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6906,12 +6622,8 @@
           "name": "payload_locked_documents_rels_form_assignments_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "form_assignments",
-          "columnsFrom": [
-            "form_assignments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_assignments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6919,12 +6631,8 @@
           "name": "payload_locked_documents_rels_academic_terms_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "academic_terms",
-          "columnsFrom": [
-            "academic_terms_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["academic_terms_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6932,12 +6640,8 @@
           "name": "payload_locked_documents_rels_attendings_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "attendings",
-          "columnsFrom": [
-            "attendings_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["attendings_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6945,12 +6649,8 @@
           "name": "payload_locked_documents_rels_team_members_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "team_members",
-          "columnsFrom": [
-            "team_members_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["team_members_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6958,12 +6658,8 @@
           "name": "payload_locked_documents_rels_tags_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6971,12 +6667,8 @@
           "name": "payload_locked_documents_rels_feature_requests_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "feature_requests",
-          "columnsFrom": [
-            "feature_requests_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["feature_requests_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6984,12 +6676,8 @@
           "name": "payload_locked_documents_rels_forms_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "forms",
-          "columnsFrom": [
-            "forms_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["forms_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6997,12 +6685,8 @@
           "name": "payload_locked_documents_rels_form_submissions_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "form_submissions",
-          "columnsFrom": [
-            "form_submissions_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_submissions_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7206,12 +6890,8 @@
           "name": "payload_preferences_rels_parent_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7219,12 +6899,8 @@
           "name": "payload_preferences_rels_users_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7383,12 +7059,8 @@
           "name": "home_content_hero_ctas_parent_id_fk",
           "tableFrom": "home_content_hero_ctas",
           "tableTo": "home_content",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7477,12 +7149,8 @@
           "name": "home_content_sections_parent_id_fk",
           "tableFrom": "home_content_sections",
           "tableTo": "home_content",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7662,12 +7330,8 @@
           "name": "terms_content_sections_parent_id_fk",
           "tableFrom": "terms_content_sections",
           "tableTo": "terms_content",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7820,50 +7484,27 @@
     "public.enum_users_portfolio_year": {
       "name": "enum_users_portfolio_year",
       "schema": "public",
-      "values": [
-        "2023",
-        "2024",
-        "2025",
-        "2026",
-        "2027"
-      ]
+      "values": ["2023", "2024", "2025", "2026", "2027"]
     },
     "public.enum_events_event_structure": {
       "name": "enum_events_event_structure",
       "schema": "public",
-      "values": [
-        "standalone",
-        "multi_day",
-        "day"
-      ]
+      "values": ["standalone", "multi_day", "day"]
     },
     "public.enum_events_status_override": {
       "name": "enum_events_status_override",
       "schema": "public",
-      "values": [
-        "auto",
-        "open",
-        "closed"
-      ]
+      "values": ["auto", "open", "closed"]
     },
     "public.enum_events_registration_selection_mode": {
       "name": "enum_events_registration_selection_mode",
       "schema": "public",
-      "values": [
-        "manual",
-        "accepted",
-        "confirmed"
-      ]
+      "values": ["manual", "accepted", "confirmed"]
     },
     "public.enum_groups_type": {
       "name": "enum_groups_type",
       "schema": "public",
-      "values": [
-        "system",
-        "role",
-        "department",
-        "access"
-      ]
+      "values": ["system", "role", "department", "access"]
     },
     "public.enum_registrations_status": {
       "name": "enum_registrations_status",
@@ -7882,10 +7523,7 @@
     "public.enum_form_assignments_kind": {
       "name": "enum_form_assignments_kind",
       "schema": "public",
-      "values": [
-        "event_reflection",
-        "annual_survey"
-      ]
+      "values": ["event_reflection", "annual_survey"]
     },
     "public.enum_form_assignments_source": {
       "name": "enum_form_assignments_source",
@@ -7913,29 +7551,17 @@
     "public.enum_feature_requests_type": {
       "name": "enum_feature_requests_type",
       "schema": "public",
-      "values": [
-        "bug",
-        "feature"
-      ]
+      "values": ["bug", "feature"]
     },
     "public.enum_feature_requests_status": {
       "name": "enum_feature_requests_status",
       "schema": "public",
-      "values": [
-        "open",
-        "planned",
-        "in_progress",
-        "done",
-        "closed"
-      ]
+      "values": ["open", "planned", "in_progress", "done", "closed"]
     },
     "public.enum_forms_blocks_checkbox_conditional_action": {
       "name": "enum_forms_blocks_checkbox_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_checkbox_conditional_operator": {
       "name": "enum_forms_blocks_checkbox_conditional_operator",
@@ -7951,10 +7577,7 @@
     "public.enum_forms_blocks_email_conditional_action": {
       "name": "enum_forms_blocks_email_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_email_conditional_operator": {
       "name": "enum_forms_blocks_email_conditional_operator",
@@ -7970,10 +7593,7 @@
     "public.enum_forms_blocks_message_conditional_action": {
       "name": "enum_forms_blocks_message_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_message_conditional_operator": {
       "name": "enum_forms_blocks_message_conditional_operator",
@@ -7989,10 +7609,7 @@
     "public.enum_forms_blocks_number_conditional_action": {
       "name": "enum_forms_blocks_number_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_number_conditional_operator": {
       "name": "enum_forms_blocks_number_conditional_operator",
@@ -8008,10 +7625,7 @@
     "public.enum_forms_blocks_select_conditional_action": {
       "name": "enum_forms_blocks_select_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_select_conditional_operator": {
       "name": "enum_forms_blocks_select_conditional_operator",
@@ -8027,10 +7641,7 @@
     "public.enum_forms_blocks_text_conditional_action": {
       "name": "enum_forms_blocks_text_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_text_conditional_operator": {
       "name": "enum_forms_blocks_text_conditional_operator",
@@ -8046,10 +7657,7 @@
     "public.enum_forms_blocks_textarea_conditional_action": {
       "name": "enum_forms_blocks_textarea_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_textarea_conditional_operator": {
       "name": "enum_forms_blocks_textarea_conditional_operator",
@@ -8065,10 +7673,7 @@
     "public.enum_forms_blocks_radio_conditional_action": {
       "name": "enum_forms_blocks_radio_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_radio_conditional_operator": {
       "name": "enum_forms_blocks_radio_conditional_operator",
@@ -8084,10 +7689,7 @@
     "public.enum_forms_blocks_date_conditional_action": {
       "name": "enum_forms_blocks_date_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_date_conditional_operator": {
       "name": "enum_forms_blocks_date_conditional_operator",
@@ -8103,19 +7705,12 @@
     "public.enum_forms_blocks_slider_variant": {
       "name": "enum_forms_blocks_slider_variant",
       "schema": "public",
-      "values": [
-        "rating",
-        "stars",
-        "slider"
-      ]
+      "values": ["rating", "stars", "slider"]
     },
     "public.enum_forms_blocks_slider_conditional_action": {
       "name": "enum_forms_blocks_slider_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_slider_conditional_operator": {
       "name": "enum_forms_blocks_slider_conditional_operator",
@@ -8131,10 +7726,7 @@
     "public.enum_forms_blocks_ranking_conditional_action": {
       "name": "enum_forms_blocks_ranking_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_ranking_conditional_operator": {
       "name": "enum_forms_blocks_ranking_conditional_operator",
@@ -8150,10 +7742,7 @@
     "public.enum_forms_blocks_checkbox_group_conditional_action": {
       "name": "enum_forms_blocks_checkbox_group_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_checkbox_group_conditional_operator": {
       "name": "enum_forms_blocks_checkbox_group_conditional_operator",
@@ -8187,10 +7776,7 @@
     "public.enum_forms_blocks_user_profile_conditional_action": {
       "name": "enum_forms_blocks_user_profile_conditional_action",
       "schema": "public",
-      "values": [
-        "show",
-        "hide"
-      ]
+      "values": ["show", "hide"]
     },
     "public.enum_forms_blocks_user_profile_conditional_operator": {
       "name": "enum_forms_blocks_user_profile_conditional_operator",
@@ -8206,28 +7792,17 @@
     "public.enum_forms_confirmation_type": {
       "name": "enum_forms_confirmation_type",
       "schema": "public",
-      "values": [
-        "message",
-        "redirect"
-      ]
+      "values": ["message", "redirect"]
     },
     "public.enum_site_settings_event_card_image_display": {
       "name": "enum_site_settings_event_card_image_display",
       "schema": "public",
-      "values": [
-        "expand-card",
-        "shrink-img-to-fit",
-        "crop-to-fit"
-      ]
+      "values": ["expand-card", "shrink-img-to-fit", "crop-to-fit"]
     },
     "public.enum_site_settings_event_detail_image_display": {
       "name": "enum_site_settings_event_detail_image_display",
       "schema": "public",
-      "values": [
-        "full-size",
-        "shrink-img-to-fit",
-        "crop-to-fit"
-      ]
+      "values": ["full-size", "shrink-img-to-fit", "crop-to-fit"]
     }
   },
   "schemas": {},
@@ -8235,11 +7810,7 @@
   "roles": {},
   "policies": {},
   "views": {},
-  "_meta": {
-    "schemas": {},
-    "tables": {},
-    "columns": {}
-  },
+  "_meta": { "schemas": {}, "tables": {}, "columns": {} },
   "id": "447dc569-c4c7-4332-b3cd-c94772bb2b07",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

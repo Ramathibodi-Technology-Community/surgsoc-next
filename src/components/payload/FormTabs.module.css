@@ -39,12 +39,20 @@
 }
 
 .badgeSuccess {
-  background-color: color-mix(in oklab, var(--theme-success-400) 18%, transparent);
+  background-color: color-mix(
+    in oklab,
+    var(--theme-success-400) 18%,
+    transparent
+  );
   color: var(--theme-success-400);
 }
 
 .badgeWarning {
-  background-color: color-mix(in oklab, var(--theme-warning-500) 18%, transparent);
+  background-color: color-mix(
+    in oklab,
+    var(--theme-warning-500) 18%,
+    transparent
+  );
   color: var(--theme-warning-500);
 }
 

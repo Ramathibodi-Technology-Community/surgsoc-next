@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import { defaultLocale } from '@/i18n/config'
+import Link from "next/link";
+import { defaultLocale } from "@/i18n/config";
 
 /**
  * Backstop for requests that never reach the `[locale]` segment at all (bare
@@ -14,12 +14,24 @@ export default function GlobalNotFound() {
   return (
     <html lang={defaultLocale}>
       <body>
-        <div style={{ display: 'flex', minHeight: '50vh', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', textAlign: 'center' }}>
+        <div
+          style={{
+            display: "flex",
+            minHeight: "50vh",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "1rem",
+            textAlign: "center",
+          }}>
           <h1>Page not found</h1>
-          <p>The page you&apos;re looking for doesn&apos;t exist or may have moved.</p>
+          <p>
+            The page you&apos;re looking for doesn&apos;t exist or may have
+            moved.
+          </p>
           <Link href={`/${defaultLocale}`}>Back to home</Link>
         </div>
       </body>
     </html>
-  )
+  );
 }

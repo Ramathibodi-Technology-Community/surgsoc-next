@@ -91,11 +91,7 @@
     "save_next": "Save and next applicant",
     "seats_left": "{n} left",
     "full": "full",
-    "decision": {
-      "accept": "Seat",
-      "wait": "Wait",
-      "reject": "Decline"
-    }
+    "decision": { "accept": "Seat", "wait": "Wait", "reject": "Decline" }
   },
   "choose_days": "Choose at least one day",
   "days": "Sessions",
@@ -168,11 +164,7 @@
     "accepted": "Automatically accept",
     "confirmed": "Automatically confirm"
   },
-  "override": {
-    "auto": "Automatic",
-    "open": "Open",
-    "closed": "Closed"
-  },
+  "override": { "auto": "Automatic", "open": "Open", "closed": "Closed" },
   "staff": {
     "search": "Search name, student ID or email",
     "joining": "Joining instructions",
@@ -310,11 +302,7 @@
     "draft_group": "Draft · Event group",
     "finish_later": "Finish later",
     "setup_steps": "Setup steps",
-    "setup": {
-      "basics": "Basics",
-      "sessions": "Sessions",
-      "review": "Review"
-    },
+    "setup": { "basics": "Basics", "sessions": "Sessions", "review": "Review" },
     "step_of": "{n} of 3",
     "setup_basics_title": "When and where is it?",
     "setup_sessions_title": "What sessions can members pick?",

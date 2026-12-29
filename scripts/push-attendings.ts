@@ -13,31 +13,31 @@
  * Usage: pnpm run db:seed:attendings
  */
 
-import { getPayloadInstance } from './shared.js'
-import { upsertTag, tagIdsBySlug } from './seed-tags.js'
-import { seedAttendings } from './seed-db.js'
+import { getPayloadInstance } from "./shared.js";
+import { upsertTag, tagIdsBySlug } from "./seed-tags.js";
+import { seedAttendings } from "./seed-db.js";
 
 async function main() {
-  const payload = await getPayloadInstance()
+  const payload = await getPayloadInstance();
 
   await upsertTag(payload, {
-    kind: 'specialty',
-    slug: 'spec-gen-cnmi',
-    label: 'General and Colorectal Surgery, CNMI',
-    label_th: 'ศัลยศาสตร์ทั่วไปและทางเดินอาหาร สถาบันการแพทย์จักรีนฤบดินทร์',
+    kind: "specialty",
+    slug: "spec-gen-cnmi",
+    label: "General and Colorectal Surgery, CNMI",
+    label_th: "ศัลยศาสตร์ทั่วไปและทางเดินอาหาร สถาบันการแพทย์จักรีนฤบดินทร์",
     sort_order: 2,
-  })
+  });
 
-  const tag = await tagIdsBySlug(payload)
-  await seedAttendings(payload, tag)
+  const tag = await tagIdsBySlug(payload);
+  await seedAttendings(payload, tag);
 }
 
 main()
   .then(() => {
-    console.log('\n✅ Attendings pushed.')
-    process.exit(0)
+    console.log("\n✅ Attendings pushed.");
+    process.exit(0);
   })
-  .catch((err) => {
-    console.error(err)
-    process.exit(1)
-  })
+  .catch(err => {
+    console.error(err);
+    process.exit(1);
+  });

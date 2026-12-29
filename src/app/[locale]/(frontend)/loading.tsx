@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Shaped like the homepage — hero panel, then a couple of card rails — so the
 // swap-in doesn't jump. Every other route falls back to this one too; it's
@@ -16,15 +16,21 @@ export default function Loading() {
 
       <div className="card-grid mb-wide">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="aspect-[4/5] w-full rounded-md" />
+          <Skeleton
+            key={i}
+            className="aspect-[4/5] w-full rounded-md"
+          />
         ))}
       </div>
 
       <div className="card-grid">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-[90px] w-full rounded-md" />
+          <Skeleton
+            key={i}
+            className="h-[90px] w-full rounded-md"
+          />
         ))}
       </div>
     </>
-  )
+  );
 }

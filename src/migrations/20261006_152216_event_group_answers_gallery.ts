@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -16,10 +16,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "events_gallery_links_order_idx" ON "events_gallery_links" USING btree ("_order");
   CREATE INDEX "events_gallery_links_parent_id_idx" ON "events_gallery_links" USING btree ("_parent_id");
   ALTER TABLE "registrations" ADD CONSTRAINT "registrations_session_submission_id_form_submissions_id_fk" FOREIGN KEY ("session_submission_id") REFERENCES "public"."form_submissions"("id") ON DELETE set null ON UPDATE no action;
-  CREATE INDEX "registrations_session_submission_idx" ON "registrations" USING btree ("session_submission_id");`)
+  CREATE INDEX "registrations_session_submission_idx" ON "registrations" USING btree ("session_submission_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "events_gallery_links" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "events_gallery_links" CASCADE;
@@ -27,5 +31,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   
   DROP INDEX "registrations_session_submission_idx";
   ALTER TABLE "events" ALTER COLUMN "event_type_id" SET NOT NULL;
-  ALTER TABLE "registrations" DROP COLUMN "session_submission_id";`)
+  ALTER TABLE "registrations" DROP COLUMN "session_submission_id";`);
 }

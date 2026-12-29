@@ -1,13 +1,17 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getPayload } from "payload";
+import config from "@payload-config";
+import { headers } from "next/headers";
+import {
+  hasPermission,
+  isPrivilegedGroup,
+  isSuperadmin,
+  isUserRole,
+} from "@/libs/permissions";
+import type { User } from "@/payload-types";
+import { findTags } from "@/libs/tags";
 
-import { NextRequest, NextResponse } from 'next/server'
-import { getPayload } from 'payload'
-import config from '@payload-config'
-import { headers } from 'next/headers'
-import { hasPermission, isPrivilegedGroup, isSuperadmin, isUserRole } from '@/libs/permissions'
-import type { User } from '@/payload-types'
-import { findTags } from '@/libs/tags'
-
-const BULK_ASSIGN_LIMIT = 1000
+const BULK_ASSIGN_LIMIT = 1000;
 
 /*
   The taxonomy filters this endpoint accepts: the request key, the tag kind its
@@ -15,79 +19,87 @@ const BULK_ASSIGN_LIMIT = 1000
   dot notation because the field lives inside the `academic` group.
 */
 const TAG_FILTERS = [
-  { key: 'department', kind: 'department', field: 'department' },
-  { key: 'year', kind: 'year', field: 'academic.year' },
-  { key: 'track', kind: 'track', field: 'academic.track' },
-] as const
+  { key: "department", kind: "department", field: "department" },
+  { key: "year", kind: "year", field: "academic.year" },
+  { key: "track", kind: "track", field: "academic.track" },
+] as const;
 
 export async function POST(req: NextRequest) {
-  const payload = await getPayload({ config })
-  const { user } = await payload.auth({ headers: await headers() })
+  const payload = await getPayload({ config });
+  const { user } = await payload.auth({ headers: await headers() });
 
-  if (!hasPermission(user as User, 'manage_users')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
+  if (!hasPermission(user as User, "manage_users")) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
   try {
-    const { mode, groupId, userIds, filters } = await req.json()
+    const { mode, groupId, userIds, filters } = await req.json();
 
-    if (mode !== 'selected' && mode !== 'all') {
-      return NextResponse.json({ error: 'Invalid mode' }, { status: 400 })
+    if (mode !== "selected" && mode !== "all") {
+      return NextResponse.json({ error: "Invalid mode" }, { status: 400 });
     }
 
     if (!groupId) {
-      return NextResponse.json({ error: 'Missing Group ID' }, { status: 400 })
+      return NextResponse.json({ error: "Missing Group ID" }, { status: 400 });
     }
 
     // The group must exist, and only superadmins may hand out privileged groups.
-    let group
+    let group;
     try {
-      group = await payload.findByID({ collection: 'groups', id: groupId, depth: 0 })
+      group = await payload.findByID({
+        collection: "groups",
+        id: groupId,
+        depth: 0,
+      });
     } catch (error) {
-      const status = typeof error === 'object' && error !== null && 'status' in error
-        ? (error as { status?: unknown }).status
-        : undefined
+      const status =
+        typeof error === "object" && error !== null && "status" in error
+          ? (error as { status?: unknown }).status
+          : undefined;
       if (
         status === 400 ||
         status === 404 ||
-        (error instanceof Error && error.message.toLowerCase() === 'not found')
+        (error instanceof Error && error.message.toLowerCase() === "not found")
       ) {
-        return NextResponse.json({ error: 'Unknown Group ID' }, { status: 400 })
+        return NextResponse.json(
+          { error: "Unknown Group ID" },
+          { status: 400 },
+        );
       }
-      throw error
+      throw error;
     }
 
     if (!group) {
-      return NextResponse.json({ error: 'Unknown Group ID' }, { status: 400 })
+      return NextResponse.json({ error: "Unknown Group ID" }, { status: 400 });
     }
 
     if (isPrivilegedGroup(group) && !isSuperadmin(user as User)) {
       return NextResponse.json(
-        { error: 'Only superadmins can assign privileged groups' },
+        { error: "Only superadmins can assign privileged groups" },
         { status: 403 },
-      )
+      );
     }
 
     // Fetch target user docs in ONE query instead of N+1 round-trips
-    let targetUsers: Array<{ id: string | number; groups?: unknown }> = []
+    let targetUsers: Array<{ id: string | number; groups?: unknown }> = [];
 
-    if (mode === 'selected' && Array.isArray(userIds) && userIds.length > 0) {
+    if (mode === "selected" && Array.isArray(userIds) && userIds.length > 0) {
       const result = await payload.find({
-        collection: 'users',
+        collection: "users",
         where: { id: { in: userIds } },
         limit: Math.min(userIds.length, BULK_ASSIGN_LIMIT),
         depth: 0,
-      })
-      targetUsers = result.docs
-    } else if (mode === 'all') {
+      });
+      targetUsers = result.docs;
+    } else if (mode === "all") {
       // Build query based on (validated) filters
-      const where: any = {}
+      const where: any = {};
       if (
         filters?.role &&
-        typeof filters.role === 'string' &&
+        typeof filters.role === "string" &&
         isUserRole(filters.role)
       ) {
-        where.roles = { contains: filters.role }
+        where.roles = { contains: filters.role };
       }
       /*
         Taxonomy filters. Each is a tag id, so the allowed set is rows rather
@@ -103,72 +115,83 @@ export async function POST(req: NextRequest) {
         Filtering the tag directly is the one that was already true.
       */
       for (const { field, key, kind } of TAG_FILTERS) {
-        if (filters?.[key] == null) continue
+        if (filters?.[key] == null) continue;
 
-        const id = Number(filters[key])
-        const allowed = await findTags(payload, kind)
+        const id = Number(filters[key]);
+        const allowed = await findTags(payload, kind);
 
-        if (!Number.isInteger(id) || !allowed.some((tag) => Number(tag.id) === id)) {
-          return NextResponse.json({ error: `Unknown ${key} filter` }, { status: 400 })
+        if (
+          !Number.isInteger(id) ||
+          !allowed.some(tag => Number(tag.id) === id)
+        ) {
+          return NextResponse.json(
+            { error: `Unknown ${key} filter` },
+            { status: 400 },
+          );
         }
-        where[field] = { equals: id }
+        where[field] = { equals: id };
       }
 
       const users = await payload.find({
-        collection: 'users',
+        collection: "users",
         where,
         limit: BULK_ASSIGN_LIMIT,
         depth: 0,
-      })
-      targetUsers = users.docs
+      });
+      targetUsers = users.docs;
     }
 
     if (targetUsers.length === 0) {
-      return NextResponse.json({ message: 'No users to update', count: 0 }, { status: 200 })
+      return NextResponse.json(
+        { message: "No users to update", count: 0 },
+        { status: 200 },
+      );
     }
 
     // Filter out users who already have this group (no DB calls needed — we have the docs)
-    const usersNeedingUpdate = targetUsers.filter((u) => {
-      const raw = Array.isArray(u.groups) ? u.groups : []
-      const currentGroups = raw.map((g) =>
-        typeof g === 'object' && g !== null ? String((g as { id: unknown }).id) : String(g),
-      )
-      return !currentGroups.includes(String(groupId))
-    })
+    const usersNeedingUpdate = targetUsers.filter(u => {
+      const raw = Array.isArray(u.groups) ? u.groups : [];
+      const currentGroups = raw.map(g =>
+        typeof g === "object" && g !== null
+          ? String((g as { id: unknown }).id)
+          : String(g),
+      );
+      return !currentGroups.includes(String(groupId));
+    });
 
     // Run updates in bounded parallel batches to respect Postgres connection pool
-    const BATCH_SIZE = 10
-    const failedIds: Array<{ id: string | number; error: string }> = []
-    let successCount = 0
+    const BATCH_SIZE = 10;
+    const failedIds: Array<{ id: string | number; error: string }> = [];
+    let successCount = 0;
 
     for (let i = 0; i < usersNeedingUpdate.length; i += BATCH_SIZE) {
-      const batch = usersNeedingUpdate.slice(i, i + BATCH_SIZE)
+      const batch = usersNeedingUpdate.slice(i, i + BATCH_SIZE);
       const results = await Promise.allSettled(
-        batch.map((u) => {
-          const raw = Array.isArray(u.groups) ? u.groups : []
-          const currentGroups = raw.map((g) =>
-            typeof g === 'object' && g !== null ? String((g as { id: unknown }).id) : String(g),
-          )
+        batch.map(u => {
+          const raw = Array.isArray(u.groups) ? u.groups : [];
+          const currentGroups = raw.map(g =>
+            typeof g === "object" && g !== null
+              ? String((g as { id: unknown }).id)
+              : String(g),
+          );
           return payload.update({
-            collection: 'users',
+            collection: "users",
             id: u.id,
-            data: {
-              groups: [...currentGroups, groupId],
-            } as any,
+            data: { groups: [...currentGroups, groupId] } as any,
             context: { skipGroupSync: true },
-          })
+          });
         }),
-      )
+      );
       results.forEach((r, idx) => {
-        if (r.status === 'fulfilled') {
-          successCount += 1
+        if (r.status === "fulfilled") {
+          successCount += 1;
         } else {
           failedIds.push({
             id: batch[idx].id,
-            error: r.reason?.message ?? 'Unknown error',
-          })
+            error: r.reason?.message ?? "Unknown error",
+          });
         }
-      })
+      });
     }
 
     return NextResponse.json({
@@ -177,9 +200,12 @@ export async function POST(req: NextRequest) {
       count: successCount,
       skipped: targetUsers.length - usersNeedingUpdate.length,
       failedIds,
-    })
+    });
   } catch (error) {
-    payload.logger.error(error)
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    payload.logger.error(error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }

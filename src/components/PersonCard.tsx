@@ -1,7 +1,7 @@
-import React from 'react'
-import Record from './Record'
+import React from "react";
+import Record from "./Record";
 
-export type PersonSpec = { label: string; value: string }
+export type PersonSpec = { label: string; value: string };
 
 /**
  * A person, as a Chart record. See design.md § Components.
@@ -39,19 +39,19 @@ export default function PersonCard({
   meta,
   className,
 }: {
-  imageUrl?: string | null
-  role?: string
-  name: string
-  nameThai?: string
-  nickname?: string
+  imageUrl?: string | null;
+  role?: string;
+  name: string;
+  nameThai?: string;
+  nickname?: string;
   /** First spec becomes the trailing meta; the rest belong on a detail page. */
-  specs?: PersonSpec[]
+  specs?: PersonSpec[];
   /** Richer trailing line than `specs` allows — contact links, for instance. */
-  meta?: React.ReactNode
+  meta?: React.ReactNode;
   /** For the one variant that differs: the secretary's darker fill. */
-  className?: string
+  className?: string;
 }) {
-  const heading = nickname ? `${name} (${nickname})` : name
+  const heading = nickname ? `${name} (${nickname})` : name;
 
   return (
     <Record
@@ -70,5 +70,5 @@ export default function PersonCard({
       portrait
       className={className}
     />
-  )
+  );
 }

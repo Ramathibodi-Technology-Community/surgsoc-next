@@ -1,8 +1,12 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import PersonCard from './PersonCard'
-import { getTeamMemberUser, type TeamMemberDoc, type YearRoster } from '@/libs/team-roster'
+import { useState } from "react";
+import PersonCard from "./PersonCard";
+import {
+  getTeamMemberUser,
+  type TeamMemberDoc,
+  type YearRoster,
+} from "@/libs/team-roster";
 
 export default function TeamRoster({
   years,
@@ -14,33 +18,39 @@ export default function TeamRoster({
   noMembersText,
   adminDashboardText,
 }: {
-  years: string[]
-  rosters: Record<string, YearRoster>
-  defaultYear: string
+  years: string[];
+  rosters: Record<string, YearRoster>;
+  defaultYear: string;
   /** Heading for members whose user record has no department. */
-  otherDepartmentLabel: string
-  leadershipLabel: string
+  otherDepartmentLabel: string;
+  leadershipLabel: string;
   /** e.g. "Academic Year {{year}}" — {{year}} is swapped for the selected year. */
-  academicYearLabel: string
-  noMembersText: string
-  adminDashboardText: string
+  academicYearLabel: string;
+  noMembersText: string;
+  adminDashboardText: string;
 }) {
-  const [year, setYear] = useState(defaultYear)
-  const roster = rosters[year]
-  const isEmpty = !roster || (roster.leadership.length === 0 && roster.departments.length === 0)
+  const [year, setYear] = useState(defaultYear);
+  const roster = rosters[year];
+  const isEmpty =
+    !roster ||
+    (roster.leadership.length === 0 && roster.departments.length === 0);
 
   return (
     <>
       <div className="mb-std flex flex-wrap items-center justify-between gap-3">
-        <p className="text-body text-muted-foreground">{academicYearLabel.replace('{{year}}', year)}</p>
+        <p className="text-body text-muted-foreground">
+          {academicYearLabel.replace("{{year}}", year)}
+        </p>
         {years.length > 1 && (
           <select
             value={year}
-            onChange={(e) => setYear(e.target.value)}
-            className="rounded-full border border-border-strong bg-transparent px-[17px] py-2.5 text-meta font-medium leading-none text-secondary-foreground"
-          >
-            {years.map((y) => (
-              <option key={y} value={y} className="bg-surface text-foreground">
+            onChange={e => setYear(e.target.value)}
+            className="rounded-full border border-border-strong bg-transparent px-[17px] py-2.5 text-meta font-medium leading-none text-secondary-foreground">
+            {years.map(y => (
+              <option
+                key={y}
+                value={y}
+                className="bg-surface text-foreground">
                 {y}
               </option>
             ))}
@@ -56,9 +66,12 @@ export default function TeamRoster({
       ) : (
         <>
           {roster.leadership.length > 0 && (
-            <TeamSection title={leadershipLabel} members={roster.leadership} />
+            <TeamSection
+              title={leadershipLabel}
+              members={roster.leadership}
+            />
           )}
-          {roster.departments.map((dept) => (
+          {roster.departments.map(dept => (
             <TeamSection
               key={dept.key}
               title={dept.label ?? otherDepartmentLabel}
@@ -68,10 +81,16 @@ export default function TeamRoster({
         </>
       )}
     </>
-  )
+  );
 }
 
-function TeamSection({ title, members }: { title: string; members: TeamMemberDoc[] }) {
+function TeamSection({
+  title,
+  members,
+}: {
+  title: string;
+  members: TeamMemberDoc[];
+}) {
   return (
     <section className="mb-std">
       <div className="rail">
@@ -84,23 +103,29 @@ function TeamSection({ title, members }: { title: string; members: TeamMemberDoc
         nine now read as the same system rather than two broken grids.
       */}
       <div className="card-grid">
-        {members.map((m) => {
-          const user = getTeamMemberUser(m)
+        {members.map(m => {
+          const user = getTeamMemberUser(m);
           return (
             <PersonCard
               key={m.id}
               imageUrl={user?.image_url}
               role={m.position}
               name={
-                [user?.name_english?.first_name, user?.name_english?.last_name].filter(Boolean).join(' ') ||
-                'Unknown'
+                [user?.name_english?.first_name, user?.name_english?.last_name]
+                  .filter(Boolean)
+                  .join(" ") || "Unknown"
               }
-              nameThai={[user?.name_thai?.first_name, user?.name_thai?.last_name].filter(Boolean).join(' ')}
+              nameThai={[
+                user?.name_thai?.first_name,
+                user?.name_thai?.last_name,
+              ]
+                .filter(Boolean)
+                .join(" ")}
               nickname={user?.nickname}
             />
-          )
+          );
         })}
       </div>
     </section>
-  )
+  );
 }

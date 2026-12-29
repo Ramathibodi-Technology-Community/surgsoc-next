@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -17,7 +17,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX form_submissions_application_member_idx ON form_submissions (application_event_id, user_id) WHERE application_event_id IS NOT NULL;
   CREATE UNIQUE INDEX events_distinct_reflection_form_idx ON events (reflection_form_id) WHERE reflection_form_id IS NOT NULL;
   ALTER TABLE events ADD CONSTRAINT events_structure_parent_check CHECK ((event_structure = 'day') = (parent_event_id IS NOT NULL));
-  `)
+  `);
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
@@ -37,5 +37,5 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   ALTER TABLE "form_submissions" DROP COLUMN "application_event_id";
   ALTER TABLE "form_submissions" DROP COLUMN "selected_days";
   DROP TYPE "public"."enum_events_event_structure";
-  `)
+  `);
 }

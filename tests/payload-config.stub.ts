@@ -1,3 +1,3 @@
-const payloadConfigStub = {}
+const payloadConfigStub = {};
 
-export default payloadConfigStub
+export default payloadConfigStub;

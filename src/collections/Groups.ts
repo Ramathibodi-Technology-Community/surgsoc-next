@@ -1,14 +1,15 @@
-import { CollectionConfig } from 'payload'
-import { hasPermission, isPrivilegedGroup, isSuperadmin } from '../libs/permissions'
-import type { User } from '../payload-types'
-import { syncGroupMembers } from '../hooks/sync-group-members'
+import { CollectionConfig } from "payload";
+import {
+  hasPermission,
+  isPrivilegedGroup,
+  isSuperadmin,
+} from "../libs/permissions";
+import type { User } from "../payload-types";
+import { syncGroupMembers } from "../hooks/sync-group-members";
 
 export const Groups: CollectionConfig = {
-  slug: 'groups',
-  admin: {
-    useAsTitle: 'name',
-    group: 'Admin',
-  },
+  slug: "groups",
+  admin: { useAsTitle: "name", group: "Admin" },
   access: {
     // Groups must remain readable to every authenticated user because
     // `hasPermission` resolves user → groups → permissions on every auth'd
@@ -16,36 +17,33 @@ export const Groups: CollectionConfig = {
     // capability model for non-staff users who rely on group-based perms.
     // Tracked as informational: the bitmask model is visible to any logged-in user.
     read: ({ req: { user } }) => !!user,
-    create: ({ req: { user } }) => hasPermission(user as User, 'manage_users'),
-    update: ({ req: { user } }) => hasPermission(user as User, 'manage_users'),
-    delete: ({ req: { user } }) => hasPermission(user as User, 'manage_users'),
+    create: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
+    update: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
+    delete: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
   },
   fields: [
+    { name: "name", type: "text", required: true },
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-    },
-    {
-      name: 'slug',
-      type: 'text',
+      name: "slug",
+      type: "text",
       unique: true,
       required: true,
       admin: {
-        description: 'Unique identifier for code references (e.g. "admin", "od", "year-1")',
+        description:
+          'Unique identifier for code references (e.g. "admin", "od", "year-1")',
       },
     },
     {
-      name: 'type',
-      type: 'select',
+      name: "type",
+      type: "select",
       required: true,
       options: [
-        { label: 'System Role', value: 'system' },
-        { label: 'Staff Role', value: 'role' },
-        { label: 'Department', value: 'department' },
-        { label: 'Access', value: 'access' },
+        { label: "System Role", value: "system" },
+        { label: "Staff Role", value: "role" },
+        { label: "Department", value: "department" },
+        { label: "Access", value: "access" },
       ],
-      defaultValue: 'role',
+      defaultValue: "role",
     },
     {
       /*
@@ -66,81 +64,83 @@ export const Groups: CollectionConfig = {
         (`admin`, `superadmin`), not taxonomy, and deliberately stay driven by
         ROLE_GROUP_SLUGS in code.
       */
-      name: 'tag',
-      type: 'relationship',
-      relationTo: 'tags',
+      name: "tag",
+      type: "relationship",
+      relationTo: "tags",
       unique: true,
       admin: {
-        position: 'sidebar',
-        description: 'Links this group to a Department tag.',
+        position: "sidebar",
+        description: "Links this group to a Department tag.",
       },
     },
+    { name: "description", type: "textarea" },
     {
-      name: 'description',
-      type: 'textarea',
-    },
-    {
-      name: 'permissions',
-      type: 'json',
+      name: "permissions",
+      type: "json",
       admin: {
-        description: 'Granular permissions configuration',
+        description: "Granular permissions configuration",
         components: {
-          Field: '@/components/payload/PermissionsField#PermissionsField',
+          Field: "@/components/payload/PermissionsField#PermissionsField",
         },
       },
     },
     {
-      name: 'members',
-      type: 'relationship',
-      relationTo: 'users',
+      name: "members",
+      type: "relationship",
+      relationTo: "users",
       hasMany: true,
       admin: {
-        description: 'Use this field to add or remove members from the group.',
-        components: {
-          Cell: '@/components/MembersCell#MembersCell'
-        }
+        description: "Use this field to add or remove members from the group.",
+        components: { Cell: "@/components/MembersCell#MembersCell" },
       },
     },
     {
-      name: 'members_table',
-      type: 'join',
-      collection: 'users',
-      on: 'groups',
+      name: "members_table",
+      type: "join",
+      collection: "users",
+      on: "groups",
       admin: {
         allowCreate: false,
-        defaultColumns: ['email', 'roles', 'department'],
-        description: 'Read-only table of all users belonging to this group. Click a row to view the user.',
+        defaultColumns: ["email", "roles", "department"],
+        description:
+          "Read-only table of all users belonging to this group. Click a row to view the user.",
       },
       defaultLimit: 25,
-      defaultSort: 'email',
+      defaultSort: "email",
     },
   ],
   hooks: {
     beforeChange: [
       ({ data, originalDoc, req: { user } }) => {
-        if (!user || isSuperadmin(user as User)) return data
+        if (!user || isSuperadmin(user as User)) return data;
 
-        const next = { ...(originalDoc || {}), ...data }
+        const next = { ...(originalDoc || {}), ...data };
         if (
           (originalDoc && isPrivilegedGroup(originalDoc)) ||
           isPrivilegedGroup(next)
         ) {
-          throw new Error('Only superadmins can create or change privileged groups.')
+          throw new Error(
+            "Only superadmins can create or change privileged groups.",
+          );
         }
 
-        return data
+        return data;
       },
     ],
     beforeDelete: [
       async ({ id, req }) => {
-        if (!req.user || isSuperadmin(req.user as User)) return
+        if (!req.user || isSuperadmin(req.user as User)) return;
 
-        const group = await req.payload.findByID({ collection: 'groups', id, depth: 0 })
+        const group = await req.payload.findByID({
+          collection: "groups",
+          id,
+          depth: 0,
+        });
         if (isPrivilegedGroup(group)) {
-          throw new Error('Only superadmins can delete privileged groups.')
+          throw new Error("Only superadmins can delete privileged groups.");
         }
       },
     ],
     afterChange: [syncGroupMembers],
   },
-}
+};

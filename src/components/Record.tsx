@@ -1,8 +1,8 @@
-import React from 'react'
-import Link from 'next/link'
-import { cn } from '@/libs/utils'
-import FillImage from './FillImage'
-import StatusMark, { type StatusKey } from './StatusMark'
+import React from "react";
+import Link from "next/link";
+import { cn } from "@/libs/utils";
+import FillImage from "./FillImage";
+import StatusMark, { type StatusKey } from "./StatusMark";
 
 /**
  * The mini record — the component most of the site is made of.
@@ -17,16 +17,16 @@ import StatusMark, { type StatusKey } from './StatusMark'
  * CTA would either compete with the card or nest a second target inside it.
  */
 export type RecordProps = {
-  href: string
-  title: string
+  href: string;
+  title: string;
   /** English-name records put the Thai name here; events use it for a venue. */
-  sub?: string | null
+  sub?: string | null;
   /** Sub is Thai — needed so the browser can break a spaceless Thai string. */
-  subLang?: 'th'
+  subLang?: "th";
   /** Leading word on the meta line: session type, role, specialty, source. */
-  tag?: string | null
+  tag?: string | null;
   /** Accent the tag. Used where the tag is the identifying fact — a role, a specialty. */
-  tagAccent?: boolean
+  tagAccent?: boolean;
   /**
    * Lift the tag out of the meta row and onto its own line above the title.
    *
@@ -37,20 +37,20 @@ export type RecordProps = {
    * frees the meta row, which is why an attending's email can sit there without
    * sharing a line with their title and wrapping.
    */
-  tagFirst?: boolean
+  tagFirst?: boolean;
   /** Trailing fact: a date, a department, a campus, a deadline. */
-  meta?: React.ReactNode
+  meta?: React.ReactNode;
   /** Right slot, image form. */
-  imageUrl?: string | null
+  imageUrl?: string | null;
   /** Portraits crop 4:5 — faces sit badly in a square, and the ratio marks the kind. */
-  portrait?: boolean
+  portrait?: boolean;
   /** Right slot, status form. Used when the record has no image and never will. */
-  status?: StatusKey
-  statusLabel?: string
-  className?: string
+  status?: StatusKey;
+  statusLabel?: string;
+  className?: string;
   /** No page to go to — renders as a plain div with no chevron, e.g. person cards. */
-  noLink?: boolean
-}
+  noLink?: boolean;
+};
 
 /**
  * Constant speed, not constant duration: a fixed duration makes a long title
@@ -59,7 +59,7 @@ export type RecordProps = {
  * that already fit never animate — their travel computes to zero.
  */
 function marqueeDuration(title: string): string {
-  return `${Math.min(14, Math.max(4, title.length * 0.11)).toFixed(1)}s`
+  return `${Math.min(14, Math.max(4, title.length * 0.11)).toFixed(1)}s`;
 }
 
 export default function Record({
@@ -78,17 +78,21 @@ export default function Record({
   className,
   noLink,
 }: RecordProps) {
-  const hasSlot = Boolean(imageUrl !== undefined || status)
-  const leadTag = Boolean(tagFirst && tag)
+  const hasSlot = Boolean(imageUrl !== undefined || status);
+  const leadTag = Boolean(tagFirst && tag);
   // Once the tag has led, the meta row carries only the meta — so there is no
   // separator to strand when a long value wraps.
-  const rowTag = tagFirst ? null : tag
+  const rowTag = tagFirst ? null : tag;
 
   const content = (
     <>
       <span className="record-info">
         {leadTag ? (
-          <span className={cn('record-tag', tagAccent ? 'text-accent' : 'text-muted-foreground')}>
+          <span
+            className={cn(
+              "record-tag",
+              tagAccent ? "text-accent" : "text-muted-foreground",
+            )}>
             {tag}
           </span>
         ) : null}
@@ -99,7 +103,9 @@ export default function Record({
 
         {/* Missing lines close up — no reserved gap, no dangling separator. */}
         {sub ? (
-          <span className="record-sub" lang={subLang}>
+          <span
+            className="record-sub"
+            lang={subLang}>
             {sub}
           </span>
         ) : null}
@@ -107,7 +113,12 @@ export default function Record({
         {(rowTag || meta) && (
           <span className="record-meta">
             {rowTag ? (
-              <span className={tagAccent ? 'text-accent font-medium' : 'font-medium'}>{rowTag}</span>
+              <span
+                className={
+                  tagAccent ? "text-accent font-medium" : "font-medium"
+                }>
+                {rowTag}
+              </span>
             ) : null}
             {rowTag && meta ? <span className="sep" /> : null}
             {meta}
@@ -116,43 +127,51 @@ export default function Record({
       </span>
 
       {status ? (
-        <StatusMark status={status} label={statusLabel} />
+        <StatusMark
+          status={status}
+          label={statusLabel}
+        />
       ) : hasSlot ? (
         <span
-          className={cn('placeholder-hatch record-slot', portrait && 'record-slot-portrait')}
-        >
+          className={cn(
+            "placeholder-hatch record-slot",
+            portrait && "record-slot-portrait",
+          )}>
           {imageUrl ? (
-            <FillImage src={imageUrl} sizes="80px" />
+            <FillImage
+              src={imageUrl}
+              sizes="80px"
+            />
           ) : null}
         </span>
       ) : null}
 
       {!noLink && (
-        <span aria-hidden="true" className="record-chevron group-hover:text-foreground">
+        <span
+          aria-hidden="true"
+          className="record-chevron group-hover:text-foreground">
           ›
         </span>
       )}
     </>
-  )
+  );
 
   if (noLink) {
     return (
       <div
-        className={cn('record', className)}
-        style={{ '--mq-dur': marqueeDuration(title) } as React.CSSProperties}
-      >
+        className={cn("record", className)}
+        style={{ "--mq-dur": marqueeDuration(title) } as React.CSSProperties}>
         {content}
       </div>
-    )
+    );
   }
 
   return (
     <Link
       href={href}
-      className={cn('record group', className)}
-      style={{ '--mq-dur': marqueeDuration(title) } as React.CSSProperties}
-    >
+      className={cn("record group", className)}
+      style={{ "--mq-dur": marqueeDuration(title) } as React.CSSProperties}>
       {content}
     </Link>
-  )
+  );
 }

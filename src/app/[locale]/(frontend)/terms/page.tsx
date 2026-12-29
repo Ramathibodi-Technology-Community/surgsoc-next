@@ -1,15 +1,15 @@
-import React from 'react'
-import type { Metadata } from 'next'
-import { getTermsContent } from '@/libs/site-content'
+import React from "react";
+import type { Metadata } from "next";
+import { getTermsContent } from "@/libs/site-content";
 
 export const metadata: Metadata = {
-  title: 'Terms & Privacy Policy | RASS',
+  title: "Terms & Privacy Policy | RASS",
   description:
-    'Terms of service and privacy policy for the Ramathibodi Surgical Society platform, compliant with Thailand PDPA.',
-}
+    "Terms of service and privacy policy for the Ramathibodi Surgical Society platform, compliant with Thailand PDPA.",
+};
 
 export default async function TermsPage() {
-  const termsContent = await getTermsContent()
+  const termsContent = await getTermsContent();
 
   return (
     // Policy text is read, not scanned: one column at a 66ch measure, no cards.
@@ -29,5 +29,5 @@ export default async function TermsPage() {
         </section>
       ))}
     </article>
-  )
+  );
 }

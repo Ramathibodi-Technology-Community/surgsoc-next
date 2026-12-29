@@ -1,5 +1,5 @@
-import type { CollectionBeforeChangeHook } from 'payload'
-import { tagId, type TagRef } from '../libs/tags'
+import type { CollectionBeforeChangeHook } from "payload";
+import { tagId, type TagRef } from "../libs/tags";
 
 // ── Role → group slug mapping ────────────────────────
 // A single user role may map to multiple group slugs.
@@ -10,14 +10,14 @@ import { tagId, type TagRef } from '../libs/tags'
 // and track maps that used to sit beside this one were taxonomy, not security,
 // and are now resolved through `groups.tag`.
 const ROLE_GROUP_SLUGS: Record<string, string[]> = {
-  visitor:         ['visitor'],
-  member:          ['member'],
-  staff_probation: ['staff'],
-  staff:           ['staff'],
-  vp:              ['staff'],
-  admin:           ['admin'],
-  superadmin:      ['superadmin'],
-}
+  visitor: ["visitor"],
+  member: ["member"],
+  staff_probation: ["staff"],
+  staff: ["staff"],
+  vp: ["staff"],
+  admin: ["admin"],
+  superadmin: ["superadmin"],
+};
 
 /*
   All auto-managed group types (everything except 'access').
@@ -33,70 +33,78 @@ const ROLE_GROUP_SLUGS: Record<string, string[]> = {
   capability bitmask. That is the line: a group exists when membership grants
   something, not merely when it describes something.
 */
-const AUTO_GROUP_TYPES = ['system', 'role', 'department']
+const AUTO_GROUP_TYPES = ["system", "role", "department"];
 
 export const syncUserGroups: CollectionBeforeChangeHook = async ({
-  data, originalDoc, req: { payload, context }, operation,
+  data,
+  originalDoc,
+  req: { payload, context },
+  operation,
 }) => {
-  if (operation !== 'update' && operation !== 'create') return data
-  if (context?.skipGroupSync) return data
+  if (operation !== "update" && operation !== "create") return data;
+  if (context?.skipGroupSync) return data;
 
   // For partial updates, merge data with originalDoc
-  const roles = data.roles !== undefined ? data.roles : (originalDoc?.roles || [])
-  const department = data.department !== undefined ? data.department : originalDoc?.department
+  const roles =
+    data.roles !== undefined ? data.roles : originalDoc?.roles || [];
+  const department =
+    data.department !== undefined ? data.department : originalDoc?.department;
 
-  const inputGroups = data.groups !== undefined ? data.groups : (originalDoc?.groups || [])
+  const inputGroups =
+    data.groups !== undefined ? data.groups : originalDoc?.groups || [];
 
   // 1. Current group IDs on the user
-  const currentGroupIds: number[] = (inputGroups || []).map(
-    (g: any) => typeof g === 'object' ? g.id : g
-  )
+  const currentGroupIds: number[] = (inputGroups || []).map((g: any) =>
+    typeof g === "object" ? g.id : g,
+  );
 
   // 2. Fetch ALL auto-managed groups (system, role, department, year, track).
   //    depth 0 keeps `tag` a bare id, which is all the comparison below needs.
   const autoGroups = await payload.find({
-    collection: 'groups',
+    collection: "groups",
     where: { type: { in: AUTO_GROUP_TYPES } },
     limit: 100,
     depth: 0,
-  })
+  });
 
   // 3. Keep only "manual" groups (type: 'access' or any future custom type)
   const manualGroupIds = currentGroupIds.filter(
-    id => !autoGroups.docs.some(g => g.id === id)
-  )
+    id => !autoGroups.docs.some(g => g.id === id),
+  );
 
   // 4a. Role-driven groups, matched by slug.
-  const targetSlugs: string[] = []
+  const targetSlugs: string[] = [];
   if (roles && Array.isArray(roles)) {
     for (const role of roles) {
-      const slugs = ROLE_GROUP_SLUGS[role]
-      if (slugs) targetSlugs.push(...slugs)
+      const slugs = ROLE_GROUP_SLUGS[role];
+      if (slugs) targetSlugs.push(...slugs);
     }
   }
-  const uniqueSlugs = new Set(targetSlugs)
+  const uniqueSlugs = new Set(targetSlugs);
 
   // 4b. Taxonomy-driven groups, matched by the tag the group points at.
   //     `tagId` accepts either a populated tag or a bare id, because a partial
   //     update carries the raw request value while `originalDoc` carries a
   //     populated one.
   const targetTagIds = new Set(
-    [department].map((value) => tagId(value)).filter((id): id is number => id !== null),
-  )
+    [department]
+      .map(value => tagId(value))
+      .filter((id): id is number => id !== null),
+  );
 
   // 5. Resolve to group IDs
   const newAutoGroupIds = autoGroups.docs
-    .filter((g) => {
-      if (uniqueSlugs.has(g.slug)) return true
-      const linked = tagId((g as { tag?: TagRef }).tag)
-      return linked !== null && targetTagIds.has(linked)
+    .filter(g => {
+      if (uniqueSlugs.has(g.slug)) return true;
+      const linked = tagId((g as { tag?: TagRef }).tag);
+      return linked !== null && targetTagIds.has(linked);
     })
-    .map((g) => g.id)
+    .map(g => g.id);
 
-  const finalGroupIds = [...new Set([...manualGroupIds, ...newAutoGroupIds])]
+  const finalGroupIds = [...new Set([...manualGroupIds, ...newAutoGroupIds])];
 
   // Add the synced groups to the document data before it is saved
-  data.groups = finalGroupIds
+  data.groups = finalGroupIds;
 
-  return data
-}
+  return data;
+};

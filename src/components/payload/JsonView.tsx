@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import React from 'react'
-import { FieldLabel, useField } from '@payloadcms/ui'
+import React from "react";
+import { FieldLabel, useField } from "@payloadcms/ui";
 
 /*
   Read-only replacement for Payload's default `json` field UI.
@@ -16,31 +16,33 @@ import { FieldLabel, useField } from '@payloadcms/ui'
   so a <pre> is both sufficient and easier to scan than an editor.
 */
 export const JsonView: React.FC<{
-  path?: string
-  field?: { label?: unknown }
+  path?: string;
+  field?: { label?: unknown };
 }> = ({ path, field }) => {
-  const { value } = useField<unknown>({ path })
+  const { value } = useField<unknown>({ path });
 
   return (
     <div className="field-type">
-      <FieldLabel label={field?.label as string | undefined} path={path} />
+      <FieldLabel
+        label={field?.label as string | undefined}
+        path={path}
+      />
       <pre
         style={{
-          background: 'var(--theme-elevation-50)',
-          border: '1px solid var(--theme-elevation-150)',
-          borderRadius: '4px',
-          padding: '0.75rem',
+          background: "var(--theme-elevation-50)",
+          border: "1px solid var(--theme-elevation-150)",
+          borderRadius: "4px",
+          padding: "0.75rem",
           margin: 0,
-          maxHeight: '24rem',
-          overflow: 'auto',
-          fontSize: '0.8rem',
+          maxHeight: "24rem",
+          overflow: "auto",
+          fontSize: "0.8rem",
           lineHeight: 1.5,
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-        }}
-      >
-        {value == null ? '—' : JSON.stringify(value, null, 2)}
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-word",
+        }}>
+        {value == null ? "—" : JSON.stringify(value, null, 2)}
       </pre>
     </div>
-  )
-}
+  );
+};

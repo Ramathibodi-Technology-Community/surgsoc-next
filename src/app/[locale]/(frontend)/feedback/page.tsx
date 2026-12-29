@@ -1,28 +1,30 @@
-import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { getPayload } from 'payload'
-import config from '@payload-config'
-import { getCurrentUser } from '@/libs/auth/current-user'
-import { submitFeedbackRequest } from './actions'
-import PageHeader from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getPayload } from "payload";
+import config from "@payload-config";
+import { getCurrentUser } from "@/libs/auth/current-user";
+import { submitFeedbackRequest } from "./actions";
+import PageHeader from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: 'Feedback | RASS',
-  description: 'Report a bug or request a feature.',
+  title: "Feedback | RASS",
+  description: "Report a bug or request a feature.",
   robots: { index: false },
-}
+};
 
 export default async function FeedbackPage() {
-  const payload = await getPayload({ config })
-  const user = await getCurrentUser(payload)
+  const payload = await getPayload({ config });
+  const user = await getCurrentUser(payload);
 
   if (!user) {
-    redirect('/login')
+    redirect("/login");
   }
 
   const senderName =
-    [user.name_english?.first_name, user.name_english?.last_name].filter(Boolean).join(' ') || user.email
+    [user.name_english?.first_name, user.name_english?.last_name]
+      .filter(Boolean)
+      .join(" ") || user.email;
 
   return (
     <>
@@ -38,11 +40,17 @@ export default async function FeedbackPage() {
         line, so nothing below it moves while someone is part-way through
         typing. A slot that appears only on error is a slot that jumps the form.
       */}
-      <form action={submitFeedbackRequest} className="panel max-w-[680px] p-5 sm:p-[30px]">
+      <form
+        action={submitFeedbackRequest}
+        className="panel max-w-[680px] p-5 sm:p-[30px]">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5">
           <label htmlFor="type">
             <span className="field-label">What is this about?</span>
-            <select id="type" name="type" defaultValue="feature" className="field cursor-pointer">
+            <select
+              id="type"
+              name="type"
+              defaultValue="feature"
+              className="field cursor-pointer">
               <option value="feature">Feature request</option>
               <option value="bug">Bug report</option>
             </select>
@@ -51,11 +59,22 @@ export default async function FeedbackPage() {
 
           <label htmlFor="title">
             <span className="field-label">Title</span>
-            <input id="title" name="title" type="text" required maxLength={120} className="field" />
-            <span className="field-help">One line. 120 characters at most.</span>
+            <input
+              id="title"
+              name="title"
+              type="text"
+              required
+              maxLength={120}
+              className="field"
+            />
+            <span className="field-help">
+              One line. 120 characters at most.
+            </span>
           </label>
 
-          <label htmlFor="description" className="col-span-full">
+          <label
+            htmlFor="description"
+            className="col-span-full">
             <span className="field-label">Your message</span>
             <textarea
               id="description"
@@ -83,5 +102,5 @@ export default async function FeedbackPage() {
         </div>
       </form>
     </>
-  )
+  );
 }

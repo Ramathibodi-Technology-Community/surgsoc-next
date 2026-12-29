@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig } from "payload";
 
 /**
  * One row per club term ("2026-2027"). Deliberately separate from `Tags` —
@@ -16,12 +16,13 @@ import type { CollectionConfig } from 'payload'
  * reconciliation or on adding this year's first team member.
  */
 export const AcademicTerms: CollectionConfig = {
-  slug: 'academic-terms',
-  labels: { singular: 'Academic Term', plural: 'Academic Terms' },
+  slug: "academic-terms",
+  labels: { singular: "Academic Term", plural: "Academic Terms" },
   admin: {
-    useAsTitle: 'label',
-    group: 'Utilities',
-    description: 'System-managed — created automatically as each term begins. Read-only here.',
+    useAsTitle: "label",
+    group: "Utilities",
+    description:
+      "System-managed — created automatically as each term begins. Read-only here.",
   },
   access: {
     read: ({ req: { user } }) => Boolean(user),
@@ -30,7 +31,13 @@ export const AcademicTerms: CollectionConfig = {
     delete: () => false,
   },
   fields: [
-    { name: 'label', type: 'text', required: true, admin: { readOnly: true } },
-    { name: 'slug', type: 'text', required: true, unique: true, admin: { readOnly: true } },
+    { name: "label", type: "text", required: true, admin: { readOnly: true } },
+    {
+      name: "slug",
+      type: "text",
+      required: true,
+      unique: true,
+      admin: { readOnly: true },
+    },
   ],
-}
+};

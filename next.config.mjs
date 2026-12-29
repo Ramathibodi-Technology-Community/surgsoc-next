@@ -1,6 +1,6 @@
-import { withPayload } from '@payloadcms/next/withPayload'
+import { withPayload } from "@payloadcms/next/withPayload";
 
-const isDev = process.env.NODE_ENV !== 'production'
+const isDev = process.env.NODE_ENV !== "production";
 
 const cspDirectives = [
   "default-src 'self'",
@@ -11,21 +11,21 @@ const cspDirectives = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  `script-src 'self' 'unsafe-inline' https://vercel.live${isDev ? " 'unsafe-eval'" : ''}`,
-  `connect-src 'self' https://vercel.live wss://ws-us3.pusher.com${isDev ? ' ws: wss:' : ''}`,
+  `script-src 'self' 'unsafe-inline' https://vercel.live${isDev ? " 'unsafe-eval'" : ""}`,
+  `connect-src 'self' https://vercel.live wss://ws-us3.pusher.com${isDev ? " ws: wss:" : ""}`,
   "frame-src 'self' https://accounts.google.com https://vercel.live",
-]
+];
 
 if (!isDev) {
-  cspDirectives.push('upgrade-insecure-requests')
+  cspDirectives.push("upgrade-insecure-requests");
 }
 
-const contentSecurityPolicy = cspDirectives.join('; ')
+const contentSecurityPolicy = cspDirectives.join("; ");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // A second dev server (verification against its own database) needs its own build dir.
-  distDir: process.env.NEXT_DIST_DIR || '.next',
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Partial Prerendering. Without it, a headers() call ANYWHERE in a route's
   // tree opts the WHOLE route out of static generation — which is why the
   // HeaderAuth <Suspense> split alone left all 31 routes dynamic. Suspense is
@@ -39,73 +39,41 @@ const nextConfig = {
     // every Page/Default segment and warns on exactly that; 'manual-warning'
     // makes validation opt-in via `instant`, instead of a false-positive dev
     // warning on nearly every route.
-    instantInsights: {
-      validationLevel: 'manual-warning',
-    },
+    instantInsights: { validationLevel: "manual-warning" },
   },
-  serverExternalPackages: ['@payloadcms/db-postgres'],
+  serverExternalPackages: ["@payloadcms/db-postgres"],
   images: {
     // Google account avatars (OAuth users have a lh3.googleusercontent.com photo).
-    remotePatterns: [{ protocol: 'https', hostname: 'lh3.googleusercontent.com' }],
+    remotePatterns: [
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+    ],
   },
   async headers() {
     const baseHeaders = [
+      { key: "Content-Security-Policy", value: contentSecurityPolicy },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       {
-        key: 'Content-Security-Policy',
-        value: contentSecurityPolicy,
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
       },
-      {
-        key: 'X-Frame-Options',
-        value: 'DENY',
-      },
-      {
-        key: 'X-Content-Type-Options',
-        value: 'nosniff',
-      },
-      {
-        key: 'Referrer-Policy',
-        value: 'strict-origin-when-cross-origin',
-      },
-      {
-        key: 'Permissions-Policy',
-        value: 'camera=(), microphone=(), geolocation=()'
-      },
-      {
-        key: 'X-DNS-Prefetch-Control',
-        value: 'off',
-      },
-      {
-        key: 'X-Permitted-Cross-Domain-Policies',
-        value: 'none',
-      },
-      {
-        key: 'Cross-Origin-Opener-Policy',
-        value: 'same-origin',
-      },
-      {
-        key: 'Cross-Origin-Resource-Policy',
-        value: 'same-origin',
-      },
-      {
-        key: 'Origin-Agent-Cluster',
-        value: '?1',
-      },
-    ]
+      { key: "X-DNS-Prefetch-Control", value: "off" },
+      { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+      { key: "Origin-Agent-Cluster", value: "?1" },
+    ];
 
     if (!isDev) {
       baseHeaders.push({
-        key: 'Strict-Transport-Security',
-        value: 'max-age=31536000; includeSubDomains',
-      })
+        key: "Strict-Transport-Security",
+        value: "max-age=31536000; includeSubDomains",
+      });
     }
 
-    return [
-      {
-        source: '/(.*)',
-        headers: baseHeaders,
-      },
-    ]
+    return [{ source: "/(.*)", headers: baseHeaders }];
   },
-}
+};
 
-export default withPayload(nextConfig)
+export default withPayload(nextConfig);

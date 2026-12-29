@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
   This repo is public, so the seeded superadmin address must never be a
@@ -6,18 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
   case. seedAdminEmail() throws instead of falling back, so the fail-closed
   case matters more than the happy path.
 */
-describe('seedAdminEmail', () => {
-  const originalEmail = process.env.SEED_ADMIN_EMAIL
+describe("seedAdminEmail", () => {
+  const originalEmail = process.env.SEED_ADMIN_EMAIL;
 
   beforeEach(() => {
-    vi.resetModules()
-    delete process.env.SEED_ADMIN_EMAIL
-  })
+    vi.resetModules();
+    delete process.env.SEED_ADMIN_EMAIL;
+  });
 
   afterEach(() => {
-    if (originalEmail === undefined) delete process.env.SEED_ADMIN_EMAIL
-    else process.env.SEED_ADMIN_EMAIL = originalEmail
-  })
+    if (originalEmail === undefined) delete process.env.SEED_ADMIN_EMAIL;
+    else process.env.SEED_ADMIN_EMAIL = originalEmail;
+  });
 
   /*
     Importing the module is what loads .env (shared.ts calls
@@ -26,15 +26,15 @@ describe('seedAdminEmail', () => {
     Written the other way this test passes or fails depending on whether the
     developer running it happens to have SEED_ADMIN_EMAIL in their own .env.
   */
-  it('throws when SEED_ADMIN_EMAIL is unset', async () => {
-    const { seedAdminEmail } = await import('../../../scripts/shared')
-    delete process.env.SEED_ADMIN_EMAIL
-    expect(() => seedAdminEmail()).toThrow(/SEED_ADMIN_EMAIL/)
-  })
+  it("throws when SEED_ADMIN_EMAIL is unset", async () => {
+    const { seedAdminEmail } = await import("../../../scripts/shared");
+    delete process.env.SEED_ADMIN_EMAIL;
+    expect(() => seedAdminEmail()).toThrow(/SEED_ADMIN_EMAIL/);
+  });
 
-  it('returns the configured value when set', async () => {
-    const { seedAdminEmail } = await import('../../../scripts/shared')
-    process.env.SEED_ADMIN_EMAIL = 'admin@example.test'
-    expect(seedAdminEmail()).toBe('admin@example.test')
-  })
-})
+  it("returns the configured value when set", async () => {
+    const { seedAdminEmail } = await import("../../../scripts/shared");
+    process.env.SEED_ADMIN_EMAIL = "admin@example.test";
+    expect(seedAdminEmail()).toBe("admin@example.test");
+  });
+});

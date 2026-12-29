@@ -7,11 +7,11 @@
  *
  * Usage: pnpm run db:seed:groups
  */
-import { seedGroups } from './seed-db.js'
+import { seedGroups } from "./seed-db.js";
 
 seedGroups()
   .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('❌ Unhandled error:', err)
-    process.exit(1)
-  })
+  .catch(err => {
+    console.error("❌ Unhandled error:", err);
+    process.exit(1);
+  });

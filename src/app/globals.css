@@ -60,18 +60,18 @@
   --color-base-0: oklch(23.4% 0.009 255.6);
   --color-base-1: oklch(21.3% 0.008 264.4);
   --color-base-2: oklch(25.9% 0.013 258.4);
-  --color-base-3: oklch(31.0% 0.015 252.3);
+  --color-base-3: oklch(31% 0.015 252.3);
   --color-base-4: oklch(37.5% 0.019 251.4);
   /* Dim, but still ≥4.5:1 on base-0 — this rung carries body text in places. */
   --color-base-5: oklch(65.9% 0.017 248.1);
   --color-base-6: oklch(71.1% 0.018 250.9);
-  --color-base-7: oklch(83.6% 0.012 248.0);
+  --color-base-7: oklch(83.6% 0.012 248);
   --color-base-8: oklch(91.6% 0.008 241.7);
   --color-base-9: oklch(99.4% 0.006 84.6);
-  --color-primary-1: oklch(54.0% 0.087 179.5);
+  --color-primary-1: oklch(54% 0.087 179.5);
   --color-primary-2: oklch(71.3% 0.116 179.1);
   /* Logo purple, sRGB #823993. Token only: the UI stays teal. */
-  --color-brand-purple: oklch(48.0% 0.155 319.7);
+  --color-brand-purple: oklch(48% 0.155 319.7);
 
   /* ShadCN mappings */
   --color-background: var(--background);
@@ -151,12 +151,20 @@
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
   @keyframes accordion-down {
-    from { height: 0; }
-    to { height: var(--radix-accordion-content-height); }
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
   }
   @keyframes accordion-up {
-    from { height: var(--radix-accordion-content-height); }
-    to { height: 0; }
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
   }
 }
 
@@ -187,7 +195,7 @@
 
   --accent: var(--color-primary-2);
   --brand-purple: var(--color-brand-purple);
-  --accent-foreground: oklch(18.7% 0.009 224.0);
+  --accent-foreground: oklch(18.7% 0.009 224);
 
   /* Menu-row and ghost-button fill. See the note in @theme above. */
   --highlight: var(--color-base-3);
@@ -262,7 +270,8 @@
       descendant; without it each heading silently falls back to the sans stack.
     */
     --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
-    --font-display: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
+    --font-display:
+      var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
   }
 
   ::selection {
@@ -381,7 +390,6 @@
     colour carry the hierarchy now, and the mono family is gone from the project
     entirely. Sentence case, zero tracking, everywhere.
   */
-
 
   /* Field caption, table header, status word. Inherits its colour. */
   .type-caption {
@@ -649,7 +657,7 @@
     color: var(--muted-foreground);
   }
   /* Errors name the number — "Needs 10 digits, this has 5" — never "Invalid". */
-  .field-help[data-state='error'] {
+  .field-help[data-state="error"] {
     color: var(--destructive);
     font-weight: 500;
   }
@@ -673,7 +681,11 @@
     it, so a slow or broken load degrades to the placeholder rather than a hole.
   */
   .placeholder-hatch {
-    background-color: color-mix(in oklab, var(--color-base-2) 70%, var(--color-base-3));
+    background-color: color-mix(
+      in oklab,
+      var(--color-base-2) 70%,
+      var(--color-base-3)
+    );
     background-image: repeating-linear-gradient(
       135deg,
       color-mix(in oklab, var(--color-base-6) 13%, transparent) 0 8px,
@@ -817,8 +829,14 @@
     white-space: nowrap;
   }
   @keyframes chart-marquee {
-    0%, 14% { transform: translateX(0); }
-    86%, 100% { transform: translateX(min(0px, calc(100cqw - 100%))); }
+    0%,
+    14% {
+      transform: translateX(0);
+    }
+    86%,
+    100% {
+      transform: translateX(min(0px, calc(100cqw - 100%)));
+    }
   }
   .record:hover .marquee > span,
   .record:focus-within .marquee > span {
@@ -839,8 +857,10 @@
   .event-card[data-group] {
     margin-bottom: 14px;
     box-shadow:
-      0 5px 0 -2px var(--card), 0 6px 0 -2px var(--border),
-      0 10px 0 -4px var(--card), 0 11px 0 -4px var(--border);
+      0 5px 0 -2px var(--card),
+      0 6px 0 -2px var(--border),
+      0 10px 0 -4px var(--card),
+      0 11px 0 -4px var(--border);
   }
   .event-poster {
     aspect-ratio: 21 / 10;

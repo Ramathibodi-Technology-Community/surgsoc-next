@@ -6,7 +6,7 @@
   things that are settled. No pills, no uppercase labels: those are in the
   module CSS next to each admin component.
 */
-html[data-theme='dark'] {
+html[data-theme="dark"] {
   --theme-bg: oklch(23.4% 0.009 255.6);
   --theme-input-bg: oklch(25.9% 0.013 258.4);
   --theme-text: oklch(99.4% 0.006 84.6);

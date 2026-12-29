@@ -1,4 +1,4 @@
-import type { CheckboxField, Where } from 'payload'
+import type { CheckboxField, Where } from "payload";
 
 /**
  * The `is_sample` flag and the query fragment that honours it.
@@ -14,16 +14,16 @@ import type { CheckboxField, Where } from 'payload'
  * a join table to store one bit.
  */
 export const isSampleField: CheckboxField = {
-  name: 'is_sample',
-  type: 'checkbox',
-  label: 'Sample Data',
+  name: "is_sample",
+  type: "checkbox",
+  label: "Sample Data",
   defaultValue: false,
   admin: {
-    position: 'sidebar',
+    position: "sidebar",
     description:
-      'Demo or test record. Hidden from the public site and left out of the home page counts, unless Site Settings → Show Sample Data is on.',
+      "Demo or test record. Hidden from the public site and left out of the home page counts, unless Site Settings → Show Sample Data is on.",
   },
-}
+};
 
 /**
  * Where-clause fragment that hides sample records, or `{}` when they are shown.
@@ -37,5 +37,5 @@ export const isSampleField: CheckboxField = {
  * Spread it into a query: `where: { ...mine, ...sampleWhere(show) }`.
  */
 export function sampleWhere(showSampleData: boolean): Where {
-  return showSampleData ? {} : { is_sample: { not_equals: true } }
+  return showSampleData ? {} : { is_sample: { not_equals: true } };
 }

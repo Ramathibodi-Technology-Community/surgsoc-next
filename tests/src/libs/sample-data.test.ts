@@ -1,18 +1,18 @@
-import { describe, expect, it } from 'vitest'
-import { isSampleField, sampleWhere } from '@/libs/sample-data'
+import { describe, expect, it } from "vitest";
+import { isSampleField, sampleWhere } from "@/libs/sample-data";
 
-describe('sampleWhere', () => {
-  it('hides sample records when the toggle is off', () => {
-    expect(sampleWhere(false)).toEqual({ is_sample: { not_equals: true } })
-  })
+describe("sampleWhere", () => {
+  it("hides sample records when the toggle is off", () => {
+    expect(sampleWhere(false)).toEqual({ is_sample: { not_equals: true } });
+  });
 
-  it('adds no constraint when the toggle is on', () => {
+  it("adds no constraint when the toggle is on", () => {
     // Spread into a query, so it has to be an empty object rather than
     // undefined — `{ ...undefined }` works, but `where: undefined` does not.
-    expect(sampleWhere(true)).toEqual({})
-  })
+    expect(sampleWhere(true)).toEqual({});
+  });
 
-  it('uses not_equals so rows predating the column still show', () => {
+  it("uses not_equals so rows predating the column still show", () => {
     /*
       The whole point of this assertion. Payload compiles `not_equals` to
       `col IS NULL OR col <> value`; `equals: false` compiles to `col = false`,
@@ -21,11 +21,11 @@ describe('sampleWhere', () => {
       event and attending — while still passing a test that only checked
       "samples are excluded".
     */
-    expect(sampleWhere(false)).not.toHaveProperty('is_sample.equals')
-  })
+    expect(sampleWhere(false)).not.toHaveProperty("is_sample.equals");
+  });
 
-  it('filters the column the field actually declares', () => {
+  it("filters the column the field actually declares", () => {
     // A rename on one side and not the other silently stops hiding anything.
-    expect(Object.keys(sampleWhere(false))).toEqual([isSampleField.name])
-  })
-})
+    expect(Object.keys(sampleWhere(false))).toEqual([isSampleField.name]);
+  });
+});

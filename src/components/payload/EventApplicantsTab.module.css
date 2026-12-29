@@ -12,11 +12,29 @@
   border-radius: 0.375rem;
   cursor: pointer;
 }
-.container :global(button:disabled) { opacity: 0.5; cursor: default; }
-.container :global(table) { width: 100%; border-collapse: collapse; }
-.container :global(th), .container :global(td) { text-align: left; vertical-align: top; padding: 0.75rem; border-bottom: 1px solid var(--theme-elevation-150); }
-.container :global(textarea) { display: block; width: 100%; min-height: 5rem; }
-.container :global(fieldset) { margin: 1rem 0; }
+.container :global(button:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.container :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+.container :global(th),
+.container :global(td) {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--theme-elevation-150);
+}
+.container :global(textarea) {
+  display: block;
+  width: 100%;
+  min-height: 5rem;
+}
+.container :global(fieldset) {
+  margin: 1rem 0;
+}
 
 .toolbar {
   display: flex;
@@ -50,7 +68,7 @@
 }
 
 .tab::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0 0 auto;
   height: 3px;

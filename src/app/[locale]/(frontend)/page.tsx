@@ -1,92 +1,117 @@
-import { eventListPeriod, topLevelEventWhere } from '@/libs/event-workflow'
-import React from 'react'
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { getPayload } from 'payload'
-import config from '@payload-config'
-import EventCard from '@/components/EventCard'
-import Record from '@/components/Record'
-import { mapPayloadEvent, getUserEventStatuses } from '@/libs/event'
-import { Button } from '@/components/ui/button'
-import { getHomeContent } from '@/libs/site-content'
-import { getCurrentUser } from '@/libs/auth/current-user'
+import { eventListPeriod, topLevelEventWhere } from "@/libs/event-workflow";
+import React from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getPayload } from "payload";
+import config from "@payload-config";
+import EventCard from "@/components/EventCard";
+import Record from "@/components/Record";
+import { mapPayloadEvent, getUserEventStatuses } from "@/libs/event";
+import { Button } from "@/components/ui/button";
+import { getHomeContent } from "@/libs/site-content";
+import { getCurrentUser } from "@/libs/auth/current-user";
 
-import { getDictionary } from '@/i18n/server'
-import { Locale } from '@/i18n/config'
-import { sampleWhere } from '@/libs/sample-data'
-import { getSiteSettings } from '@/libs/site-settings'
-import { assignmentState } from '@/libs/form-assignment-lifecycle'
+import { getDictionary } from "@/i18n/server";
+import { Locale } from "@/i18n/config";
+import { sampleWhere } from "@/libs/sample-data";
+import { getSiteSettings } from "@/libs/site-settings";
+import { assignmentState } from "@/libs/form-assignment-lifecycle";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { hero } = await getHomeContent()
-  return { title: hero.heading, description: hero.lead }
+  const { hero } = await getHomeContent();
+  return { title: hero.heading, description: hero.lead };
 }
 
 export default async function Page({
   params,
 }: {
-  params: Promise<{ locale: string }>
+  params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params as { locale: Locale }
-  const t = (await getDictionary(locale)).events
-  const payload = await getPayload({ config })
-  const homeContent = await getHomeContent()
-  const hero = homeContent.hero
-  const labels = homeContent.labels
-  const user = await getCurrentUser(payload)
+  const { locale } = (await params) as { locale: Locale };
+  const t = (await getDictionary(locale)).events;
+  const payload = await getPayload({ config });
+  const homeContent = await getHomeContent();
+  const hero = homeContent.hero;
+  const labels = homeContent.labels;
+  const user = await getCurrentUser(payload);
 
-  const now = new Date().toISOString()
+  const now = new Date().toISOString();
 
   /*
     Demo records are left out of both the lists and the headline numbers.
     Counting them is the worse failure: a wrong list is obvious, a membership
     figure inflated by four test accounts reads as a real claim.
   */
-  const siteSettings = await getSiteSettings()
-  const notSample = sampleWhere(siteSettings.showSampleData)
+  const siteSettings = await getSiteSettings();
+  const notSample = sampleWhere(siteSettings.showSampleData);
 
   const [upcoming, past, memberCount, sessionCount] = await Promise.all([
     payload.find({
-      collection: 'events',
-      where: { is_visible: { equals: true }, ...eventListPeriod(now), ...topLevelEventWhere, ...notSample },
-      sort: 'date_begin',
+      collection: "events",
+      where: {
+        is_visible: { equals: true },
+        ...eventListPeriod(now),
+        ...topLevelEventWhere,
+        ...notSample,
+      },
+      sort: "date_begin",
       limit: 6,
       depth: 2,
     }),
     payload.find({
-      collection: 'events',
-      where: { is_visible: { equals: true }, ...eventListPeriod(now, true), ...topLevelEventWhere, ...notSample },
-      sort: '-date_begin',
+      collection: "events",
+      where: {
+        is_visible: { equals: true },
+        ...eventListPeriod(now, true),
+        ...topLevelEventWhere,
+        ...notSample,
+      },
+      sort: "-date_begin",
       limit: 3,
       depth: 2,
     }),
-    payload.count({ collection: 'users', where: notSample }),
-    payload.count({ collection: 'events', where: { is_visible: { equals: true }, ...topLevelEventWhere, ...notSample } }),
-  ])
+    payload.count({ collection: "users", where: notSample }),
+    payload.count({
+      collection: "events",
+      where: {
+        is_visible: { equals: true },
+        ...topLevelEventWhere,
+        ...notSample,
+      },
+    }),
+  ]);
 
   // Forms the signed-in student still owes. Drives the "needs your attention"
   // block, which is omitted entirely when there is nothing outstanding.
   const pendingAssignments = user
     ? (
         await payload.find({
-          collection: 'form-assignments',
+          collection: "form-assignments",
           where: { user: { equals: user.id }, completed: { not_equals: true } },
           depth: 2,
-          sort: '-createdAt',
+          sort: "-createdAt",
           limit: 5,
         })
-      ).docs.filter((assignment: any) => ['pending', 'overdue'].includes(assignmentState(assignment)))
-    : []
+      ).docs.filter((assignment: any) =>
+        ["pending", "overdue"].includes(assignmentState(assignment)),
+      )
+    : [];
 
   const statuses = user
-    ? await getUserEventStatuses(payload, user.id, upcoming.docs.map((e) => e.id))
-    : {}
-  const upcomingEvents = upcoming.docs.map((doc) => mapPayloadEvent(doc, statuses[String(doc.id)]))
+    ? await getUserEventStatuses(
+        payload,
+        user.id,
+        upcoming.docs.map(e => e.id),
+      )
+    : {};
+  const upcomingEvents = upcoming.docs.map(doc =>
+    mapPayloadEvent(doc, statuses[String(doc.id)]),
+  );
 
   // The headline number carries the claim; the rest are supporting detail.
   const secondaryStats = [
     { value: sessionCount.totalDocs, label: labels.sessionStat },
-  ]
+  ];
 
   return (
     <>
@@ -101,11 +126,16 @@ export default async function Page({
             <p className="font-display mb-6 text-[clamp(1.3rem,2.2vw,1.7rem)] leading-[1.35] text-secondary-foreground">
               {hero.subheading}
             </p>
-            <p className="type-lead mb-std max-w-[46ch] whitespace-pre-line">{hero.lead}</p>
+            <p className="type-lead mb-std max-w-[46ch] whitespace-pre-line">
+              {hero.lead}
+            </p>
             {/* First button solid, the rest outlined — the hero has one primary action. */}
             <div className="flex flex-wrap gap-3">
               {hero.ctas.map((cta, index) => (
-                <Button key={cta.href + cta.label} asChild variant={index === 0 ? 'default' : 'outline'}>
+                <Button
+                  key={cta.href + cta.label}
+                  asChild
+                  variant={index === 0 ? "default" : "outline"}>
                   <Link href={cta.href}>{cta.label}</Link>
                 </Button>
               ))}
@@ -139,13 +169,19 @@ export default async function Page({
             <dd className="font-display text-[clamp(2.8rem,5vw,3.8rem)] font-semibold leading-[0.95] tabular-nums">
               {memberCount.totalDocs}
             </dd>
-            <dt className="type-caption mt-2.5 text-accent">{labels.memberStat}</dt>
+            <dt className="type-caption mt-2.5 text-accent">
+              {labels.memberStat}
+            </dt>
           </div>
           <span className="min-w-0 flex-1" />
           {secondaryStats.map((stat, index) => (
             <div key={index}>
-              <dd className="font-display text-[26px] font-semibold leading-none tabular-nums">{stat.value}</dd>
-              <dt className="mt-1.5 text-meta leading-normal text-muted-foreground">{stat.label}</dt>
+              <dd className="font-display text-[26px] font-semibold leading-none tabular-nums">
+                {stat.value}
+              </dd>
+              <dt className="mt-1.5 text-meta leading-normal text-muted-foreground">
+                {stat.label}
+              </dt>
             </div>
           ))}
         </dl>
@@ -160,25 +196,31 @@ export default async function Page({
           </div>
           <div className="card-grid">
             {pendingAssignments.map((assignment: any) => {
-              const due = assignment.deadline ? new Date(assignment.deadline) : null
-              const overdue = due ? due.getTime() < Date.now() : false
+              const due = assignment.deadline
+                ? new Date(assignment.deadline)
+                : null;
+              const overdue = due ? due.getTime() < Date.now() : false;
               return (
                 <Record
                   key={assignment.id}
                   href={`/forms/${assignment.form?.id ?? assignment.id}`}
-                  title={assignment.form?.title || assignment.title || 'Assigned form'}
+                  title={
+                    assignment.form?.title ||
+                    assignment.title ||
+                    "Assigned form"
+                  }
                   tag="Assigned"
                   meta={
                     due
-                      ? `${overdue ? 'closed' : 'closes'} ${due.toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}`
-                      : 'no closing date'
+                      ? `${overdue ? "closed" : "closes"} ${due.toLocaleDateString(
+                          "en-GB",
+                          { day: "numeric", month: "short" },
+                        )}`
+                      : "no closing date"
                   }
-                  status={overdue ? 'overdue' : due ? 'pending' : 'no-deadline'}
+                  status={overdue ? "overdue" : due ? "pending" : "no-deadline"}
                 />
-              )
+              );
             })}
           </div>
         </section>
@@ -192,20 +234,18 @@ export default async function Page({
         {homeContent.sections.map((section, index) => (
           <article
             key={`${section.heading}-${index}`}
-            className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] items-center gap-10 border-t border-border py-9 last:border-b"
-          >
+            className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] items-center gap-10 border-t border-border py-9 last:border-b">
             <div
               className={`placeholder-hatch relative aspect-[4/3] overflow-hidden rounded-md border border-border ${
-                index % 2 === 1 ? 'md:order-2' : ''
-              }`}
-            >
+                index % 2 === 1 ? "md:order-2" : ""
+              }`}>
               <img
                 className="absolute inset-0 h-full w-full object-cover"
-                src={section.imageUrl?.trim() || '/assets/beta.jpg'}
+                src={section.imageUrl?.trim() || "/assets/beta.jpg"}
                 alt={section.heading}
               />
             </div>
-            <div className={index % 2 === 1 ? 'md:order-1' : ''}>
+            <div className={index % 2 === 1 ? "md:order-1" : ""}>
               <h2 className="type-story mb-3.5">{section.heading}</h2>
               <p className="max-w-[52ch] whitespace-pre-line text-base leading-[1.7] text-muted-foreground text-pretty">
                 {section.body}
@@ -218,19 +258,27 @@ export default async function Page({
       <div className="rail">
         <h2 className="type-h2">{labels.upcomingHeading}</h2>
         <span className="rail-bar" />
-        <Link href="/events" className="hit-area text-meta font-medium text-accent hover:underline">
+        <Link
+          href="/events"
+          className="hit-area text-meta font-medium text-accent hover:underline">
           {t.see_more}
         </Link>
       </div>
       {upcomingEvents.length > 0 ? (
         <div className="card-grid mb-wide">
-          {upcomingEvents.map((event) => (
-            <EventCard key={event.id} event={event} imageDisplay={siteSettings.eventCardImageDisplay} />
+          {upcomingEvents.map(event => (
+            <EventCard
+              key={event.id}
+              event={event}
+              imageDisplay={siteSettings.eventCardImageDisplay}
+            />
           ))}
         </div>
       ) : (
         <div className="empty-note mb-wide">
-          <p className="font-medium text-secondary-foreground">{t.no_upcoming}</p>
+          <p className="font-medium text-secondary-foreground">
+            {t.no_upcoming}
+          </p>
         </div>
       )}
 
@@ -243,13 +291,15 @@ export default async function Page({
           <div className="rail">
             <h2 className="type-h2">{labels.pastHeading}</h2>
             <span className="rail-bar" />
-            <Link href="/events" className="hit-area text-meta font-medium text-accent hover:underline">
+            <Link
+              href="/events"
+              className="hit-area text-meta font-medium text-accent hover:underline">
               {labels.pastLink}
             </Link>
           </div>
           <div className="card-grid mb-wide">
-            {past.docs.map((doc) => {
-              const event = mapPayloadEvent(doc)
+            {past.docs.map(doc => {
+              const event = mapPayloadEvent(doc);
               return (
                 <Record
                   key={event.id}
@@ -258,20 +308,22 @@ export default async function Page({
                   tag={event.eventType || null}
                   meta={
                     <time dateTime={event.date_begin || event.date}>
-                      {new Date(event.date_begin || event.date).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
+                      {new Date(
+                        event.date_begin || event.date,
+                      ).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
                       })}
                     </time>
                   }
                   imageUrl={event.posterUri || null}
                 />
-              )
+              );
             })}
           </div>
         </>
       )}
     </>
-  )
+  );
 }

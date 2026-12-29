@@ -5,11 +5,11 @@
  * Provides a connected Payload instance for seed/reset scripts.
  */
 
-import path from 'path'
-import { randomBytes } from 'crypto'
-import { fileURLToPath } from 'url'
+import path from "path";
+import { randomBytes } from "crypto";
+import { fileURLToPath } from "url";
 
-const _dirname = path.dirname(fileURLToPath(import.meta.url))
+const _dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Node 22 ships .env parsing; `engines` already pins 22.x. Unlike dotenv it
 // throws on a missing file — swallow that, since CI supplies env via the shell.
@@ -20,16 +20,21 @@ const _dirname = path.dirname(fileURLToPath(import.meta.url))
 // different host port in .env.development.local (working around a stray
 // system Postgres on the default port), and without this order these scripts
 // silently fell back to .env's port instead.
-const NODE_ENV = process.env.NODE_ENV || 'development'
-for (const file of [`.env.${NODE_ENV}.local`, '.env.local', `.env.${NODE_ENV}`, '.env']) {
+const NODE_ENV = process.env.NODE_ENV || "development";
+for (const file of [
+  `.env.${NODE_ENV}.local`,
+  ".env.local",
+  `.env.${NODE_ENV}`,
+  ".env",
+]) {
   try {
-    process.loadEnvFile(path.resolve(_dirname, '../', file))
+    process.loadEnvFile(path.resolve(_dirname, "../", file));
   } catch {
     // file not on disk; rely on the ambient environment / next file in the chain
   }
 }
 
-let _seedPassword: string | undefined
+let _seedPassword: string | undefined;
 
 /**
  * The password every seeded account is created with.
@@ -45,15 +50,18 @@ let _seedPassword: string | undefined
  */
 export function seedPassword(): string {
   if (!_seedPassword) {
-    _seedPassword = process.env.SEED_PASSWORD || randomBytes(32).toString('hex')
+    _seedPassword =
+      process.env.SEED_PASSWORD || randomBytes(32).toString("hex");
     if (!process.env.SEED_PASSWORD) {
-      console.warn('⚠️  SEED_PASSWORD unset — seeded accounts get a random password (Google sign-in only).')
+      console.warn(
+        "⚠️  SEED_PASSWORD unset — seeded accounts get a random password (Google sign-in only).",
+      );
     }
   }
-  return _seedPassword
+  return _seedPassword;
 }
 
-let _seedAdminEmail: string | undefined
+let _seedAdminEmail: string | undefined;
 
 /**
  * The email address seeded as the superadmin account.
@@ -66,20 +74,26 @@ let _seedAdminEmail: string | undefined
  */
 export function seedAdminEmail(): string {
   if (!_seedAdminEmail) {
-    const email = process.env.SEED_ADMIN_EMAIL
+    const email = process.env.SEED_ADMIN_EMAIL;
     if (!email) {
       throw new Error(
-        'SEED_ADMIN_EMAIL is not set. Set it in .env to the address that should become the ' +
+        "SEED_ADMIN_EMAIL is not set. Set it in .env to the address that should become the " +
           "seeded superadmin account (e.g. SEED_ADMIN_EMAIL=you@example.com) — there's no " +
-          'default, since this is a public repo and baking in a real address would ship it to every clone.',
-      )
+          "default, since this is a public repo and baking in a real address would ship it to every clone.",
+      );
     }
-    _seedAdminEmail = email
+    _seedAdminEmail = email;
   }
-  return _seedAdminEmail
+  return _seedAdminEmail;
 }
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0', 'payload-db'])
+const LOCAL_HOSTS = new Set([
+  "localhost",
+  "127.0.0.1",
+  "::1",
+  "0.0.0.0",
+  "payload-db",
+]);
 
 /**
  * Refuses to run a destructive script against a database that is not obviously
@@ -95,22 +109,24 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0', 'payloa
  * production wipe should have to say out loud.
  */
 export function assertLocalDatabase(action: string): void {
-  if (process.env.ALLOW_REMOTE_DB_RESET === '1') {
-    console.warn(`\n\u26a0\ufe0f  ALLOW_REMOTE_DB_RESET=1 — running ${action} against a REMOTE database.\n`)
-    return
+  if (process.env.ALLOW_REMOTE_DB_RESET === "1") {
+    console.warn(
+      `\n\u26a0\ufe0f  ALLOW_REMOTE_DB_RESET=1 — running ${action} against a REMOTE database.\n`,
+    );
+    return;
   }
 
-  const url = process.env.DATABASE_URL
+  const url = process.env.DATABASE_URL;
   if (!url) {
-    throw new Error(`${action} aborted: DATABASE_URL is not set.`)
+    throw new Error(`${action} aborted: DATABASE_URL is not set.`);
   }
 
-  let host: string
+  let host: string;
   try {
-    host = new URL(url).hostname
+    host = new URL(url).hostname;
   } catch {
     // An unparseable URL is not something to be optimistic about.
-    throw new Error(`${action} aborted: DATABASE_URL could not be parsed.`)
+    throw new Error(`${action} aborted: DATABASE_URL could not be parsed.`);
   }
 
   if (!LOCAL_HOSTS.has(host)) {
@@ -118,7 +134,7 @@ export function assertLocalDatabase(action: string): void {
       `${action} aborted: DATABASE_URL points at "${host}", which is not a local database.\n` +
         `   This script deletes every row in every collection.\n` +
         `   If you really mean to do this, re-run with ALLOW_REMOTE_DB_RESET=1.`,
-    )
+    );
   }
 }
 
@@ -127,7 +143,7 @@ export function assertLocalDatabase(action: string): void {
  * Uses dynamic import so the env above is loaded before the config is evaluated.
  */
 export async function getPayloadInstance() {
-  const { getPayload } = await import('payload')
-  const { default: config } = await import('../src/payload.config')
-  return getPayload({ config })
+  const { getPayload } = await import("payload");
+  const { default: config } = await import("../src/payload.config");
+  return getPayload({ config });
 }

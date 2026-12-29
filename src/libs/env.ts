@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from "zod";
 
 /**
  * Environment preflight.
@@ -25,25 +25,28 @@ import { z } from 'zod'
 // Present but still unset — the shapes in .env.example. An unedited copy of
 // that file is the common case and it reads as "configured".
 const PLACEHOLDERS = new Set([
-  'YOUR_SECRET_HERE',
-  'your-super-secret-key-here',
-  'your-google-client-id',
-  'your-google-client-secret',
-])
+  "YOUR_SECRET_HERE",
+  "your-super-secret-key-here",
+  "your-google-client-id",
+  "your-google-client-secret",
+]);
 
 const REQUIRED = [
-  'PAYLOAD_SECRET',
-  'DATABASE_URL',
-  'NEXT_PUBLIC_SERVER_URL',
-  'GOOGLE_CLIENT_ID',
-  'GOOGLE_CLIENT_SECRET',
-] as const
+  "PAYLOAD_SECRET",
+  "DATABASE_URL",
+  "NEXT_PUBLIC_SERVER_URL",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+] as const;
 
 const value = (name: string, isDev: boolean = false) =>
   z
     .string({ error: `${name} is not set.` })
     .min(1, `${name} is empty.`)
-    .refine((v) => isDev || !PLACEHOLDERS.has(v), `${name} is still the placeholder from .env.example.`)
+    .refine(
+      v => isDev || !PLACEHOLDERS.has(v),
+      `${name} is still the placeholder from .env.example.`,
+    );
 
 /**
  * Throws on any missing/placeholder required variable, warns on the silent
@@ -51,37 +54,37 @@ const value = (name: string, isDev: boolean = false) =>
  * already vouched for instead of re-reading it.
  */
 export function assertAppEnv(env: NodeJS.ProcessEnv = process.env): string {
-  const errors = REQUIRED.flatMap((name) => {
-    const r = value(name, env.NODE_ENV !== 'production').safeParse(env[name])
-    return r.success ? [] : r.error.issues.map((i) => i.message)
-  })
+  const errors = REQUIRED.flatMap(name => {
+    const r = value(name, env.NODE_ENV !== "production").safeParse(env[name]);
+    return r.success ? [] : r.error.issues.map(i => i.message);
+  });
 
   // Production-only: SEED_PASSWORD makes every seeded account — superadmin
   // included — reachable through the local email+password strategy, which is
   // deliberately still enabled. Harmless locally, a standing login in prod.
-  if (env.NODE_ENV === 'production' && env.SEED_PASSWORD) {
+  if (env.NODE_ENV === "production" && env.SEED_PASSWORD) {
     errors.push(
-      'SEED_PASSWORD must not be set in production — it is a known password for every seeded account.',
-    )
+      "SEED_PASSWORD must not be set in production — it is a known password for every seeded account.",
+    );
   }
 
   if (errors.length) {
     throw new Error(
-      `\n❌ Environment preflight failed:\n${errors.map((e) => `   • ${e}`).join('\n')}\n` +
+      `\n❌ Environment preflight failed:\n${errors.map(e => `   • ${e}`).join("\n")}\n` +
         `   See .env.example for the expected values.\n`,
-    )
+    );
   }
 
   if (!env.RESEND_API_KEY) {
     console.warn(
-      '⚠️  RESEND_API_KEY unset — email silently no-ops. Password reset will report success and send nothing.',
-    )
+      "⚠️  RESEND_API_KEY unset — email silently no-ops. Password reset will report success and send nothing.",
+    );
   }
   if (!env.EMAIL_FROM) {
     console.warn(
-      '⚠️  EMAIL_FROM unset — falling back to noreply@surgsoc.mahidol.edu, which Resend rejects unless that domain is verified.',
-    )
+      "⚠️  EMAIL_FROM unset — falling back to noreply@surgsoc.mahidol.edu, which Resend rejects unless that domain is verified.",
+    );
   }
 
-  return env.PAYLOAD_SECRET as string
+  return env.PAYLOAD_SECRET as string;
 }

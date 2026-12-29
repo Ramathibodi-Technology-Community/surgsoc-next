@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   // Fail with a readable list instead of a bare "could not create unique index";
@@ -15,14 +15,14 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
         RAISE EXCEPTION 'Resolve duplicate registrations before migrating: %', dupes;
       END IF;
     END $$;
-  `)
+  `);
 
   await db.execute(sql`
    CREATE TYPE "public"."enum_events_registration_selection_mode" AS ENUM('manual', 'accepted', 'confirmed');
   ALTER TABLE "users" ADD COLUMN "student_email_verified" boolean DEFAULT false;
   ALTER TABLE "events" ADD COLUMN "registration_selection_mode" "enum_events_registration_selection_mode" DEFAULT 'manual' NOT NULL;
   CREATE UNIQUE INDEX "event_user_idx" ON "registrations" USING btree ("event_id","user_id");
-  ALTER TABLE "events" DROP COLUMN "auto_promote";`)
+  ALTER TABLE "events" DROP COLUMN "auto_promote";`);
 
   // Capacity guard: Payload has no concept of it, so it lives in the DB where
   // concurrent auto-accepts serialize on the event row lock.
@@ -55,7 +55,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     CREATE TRIGGER registrations_capacity_guard
       BEFORE INSERT OR UPDATE OF event_id, status ON registrations
       FOR EACH ROW EXECUTE FUNCTION check_event_capacity();
-  `)
+  `);
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
@@ -66,5 +66,5 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   ALTER TABLE "events" ADD COLUMN "auto_promote" boolean;
   ALTER TABLE "users" DROP COLUMN "student_email_verified";
   ALTER TABLE "events" DROP COLUMN "registration_selection_mode";
-  DROP TYPE "public"."enum_events_registration_selection_mode";`)
+  DROP TYPE "public"."enum_events_registration_selection_mode";`);
 }

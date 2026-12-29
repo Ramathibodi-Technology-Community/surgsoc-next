@@ -1,23 +1,33 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { navLinks, isActiveSection } from './HeaderNav'
-import { LanguageToggle } from './LanguageToggle'
-import { cn } from '@/libs/utils'
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { navLinks, isActiveSection } from "./HeaderNav";
+import { LanguageToggle } from "./LanguageToggle";
+import { cn } from "@/libs/utils";
 
-export default function MobileMenu({ enableI18n = false }: { enableI18n?: boolean }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const pathname = usePathname()
+export default function MobileMenu({
+  enableI18n = false,
+}: {
+  enableI18n?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet
+      open={isOpen}
+      onOpenChange={setIsOpen}>
       <SheetTrigger
         aria-label="Open menu"
-        className="flex cursor-pointer flex-col gap-1 rounded-md border border-border-strong p-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center lg:hidden"
-      >
+        className="flex cursor-pointer flex-col gap-1 rounded-md border border-border-strong p-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center lg:hidden">
         <span className="h-[1.5px] w-4 bg-secondary-foreground" />
         <span className="h-[1.5px] w-4 bg-secondary-foreground" />
         <span className="h-[1.5px] w-4 bg-secondary-foreground" />
@@ -27,28 +37,36 @@ export default function MobileMenu({ enableI18n = false }: { enableI18n?: boolea
       <SheetContent
         side="left"
         aria-describedby={undefined}
-        className="w-[300px] gap-0 border-border bg-surface p-0"
-      >
+        className="w-[300px] gap-0 border-border bg-surface p-0">
         <div className="flex h-[60px] items-center justify-between gap-3 border-b border-border-strong px-4">
-          <SheetTitle className="type-caption text-muted-foreground">Menu</SheetTitle>
+          <SheetTitle className="type-caption text-muted-foreground">
+            Menu
+          </SheetTitle>
         </div>
         <nav className="flex flex-col">
-          {navLinks.map((link) => {
-            const active = isActiveSection(pathname, link.href)
+          {navLinks.map(link => {
+            const active = isActiveSection(pathname, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
                 className={cn(
-                  'flex items-center justify-between border-b border-border px-4 py-[18px] text-lg leading-none transition-colors',
-                  active ? 'bg-accent/10 text-foreground' : 'text-secondary-foreground active:bg-secondary/50',
-                )}
-              >
+                  "flex items-center justify-between border-b border-border px-4 py-[18px] text-lg leading-none transition-colors",
+                  active
+                    ? "bg-accent/10 text-foreground"
+                    : "text-secondary-foreground active:bg-secondary/50",
+                )}>
                 {link.label}
-                <span className={cn('text-lg', active ? 'text-accent' : 'text-muted-foreground')}>›</span>
+                <span
+                  className={cn(
+                    "text-lg",
+                    active ? "text-accent" : "text-muted-foreground",
+                  )}>
+                  ›
+                </span>
               </Link>
-            )
+            );
           })}
         </nav>
 
@@ -67,5 +85,5 @@ export default function MobileMenu({ enableI18n = false }: { enableI18n?: boolea
         )}
       </SheetContent>
     </Sheet>
-  )
+  );
 }
