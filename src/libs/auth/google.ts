@@ -2,8 +2,8 @@ import * as client from "openid-client";
 
 let _config: client.Configuration;
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
+function requireEnv(name: string, fallback: string | null = null): string {
+  const value = process.env[name] ?? fallback;
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
@@ -20,7 +20,7 @@ function getGoogleRedirectUri(): string {
 
 async function getConfig() {
   if (!_config) {
-    const url = new URL(requireEnv("GOOGLE_ISSUER"));
+    const url = new URL(requireEnv("GOOGLE_ISSUER", "https://accounts.google.com"));
     _config = await client.discovery(
       url,
       requireEnv("GOOGLE_CLIENT_ID"),
