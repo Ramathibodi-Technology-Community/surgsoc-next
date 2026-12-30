@@ -15,7 +15,7 @@ import type { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/libs/utils";
 
-export type EventViewSession = {
+export interface EventViewSession {
   id: number;
   name: string;
   date_begin: string;
@@ -25,7 +25,7 @@ export type EventViewSession = {
   sub?: string;
   mark?: StatusKey;
   markLabel?: string;
-};
+}
 
 /*
   The event page body, shared by the public route and the staff edit route so

@@ -31,7 +31,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { Pencil } from "lucide-react";
 
-export type Option = { value: string; label: string; hint?: string };
+export interface Option {
+  value: string;
+  label: string;
+  hint?: string;
+}
 const NONE = "__none";
 
 /*

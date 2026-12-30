@@ -3,10 +3,9 @@
 import { getPayload } from "payload";
 import config from "@payload-config";
 
-export type ResetPasswordState = {
-  success: boolean;
-  error?: "missing_token" | "mismatch" | "error";
-};
+export type ResetPasswordErrorState = "missing_token" | "mismatch" | "error";
+export type ResetPasswordState =
+  { success: true } | { success: false; error: ResetPasswordErrorState };
 
 export async function resetPassword(
   _prevState: ResetPasswordState | null,

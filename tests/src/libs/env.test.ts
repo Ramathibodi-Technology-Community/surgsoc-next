@@ -36,7 +36,11 @@ describe("assertAppEnv", () => {
   // "present" to a plain truthiness check, which is how it ships to prod.
   it("rejects an unedited .env.example placeholder in production", () => {
     expect(() =>
-      assertAppEnv({ ...ok, NODE_ENV: "production", PAYLOAD_SECRET: "your-super-secret-key-here" }),
+      assertAppEnv({
+        ...ok,
+        NODE_ENV: "production",
+        PAYLOAD_SECRET: "your-super-secret-key-here",
+      }),
     ).toThrow(/placeholder/);
   });
 

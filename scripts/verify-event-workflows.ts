@@ -6,6 +6,7 @@ import { applyToEvent } from "../src/libs/event-application";
 import { inEventTransaction, lockEvent } from "../src/libs/event-workflow";
 import { idOf } from "../src/libs/form-assignment-lifecycle";
 import { reconcileEventReflection } from "../src/libs/form-assignment-lifecycle";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 // This verifier owns a disposable database, never the normal development database.
 const url = new URL(process.env.DATABASE_URL || "");
@@ -232,7 +233,7 @@ await inEventTransaction(payload, async req => {
   await payload.update({
     collection: "registrations",
     id: occupant.id,
-    data: { status: "declined" },
+    data: { status: RegistrationStatus.DECLINED },
     req,
   });
 });
@@ -283,7 +284,7 @@ await inEventTransaction(payload, async req => {
   await payload.update({
     collection: "registrations",
     id: otherDay.id,
-    data: { status: "declined" },
+    data: { status: RegistrationStatus.DECLINED },
     req,
   });
 });

@@ -7,6 +7,7 @@ import { SEATED_STATUSES } from "./applicant-status";
 import { NotificationService } from "./notifications";
 import { tagPath } from "./tags";
 import { isCanonicalApplication } from "./event-applicants";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 export const publicEventWhere: Where = {
   and: [
@@ -169,7 +170,7 @@ export async function initialRegistrationStatus(
     event.registration_selection_mode === "manual" ||
     !event.registration_selection_mode
   )
-    return "applicant" as const;
+    return RegistrationStatus.APPLICANT;
   const seated = await payload.count({
     collection: "registrations",
     where: {
@@ -181,7 +182,8 @@ export async function initialRegistrationStatus(
     req,
   });
   if (!event.participant_limit || seated.totalDocs < event.participant_limit)
-    return event.registration_selection_mode;
+    return event.registration_selection_mode as
+      RegistrationStatus.ACCEPTED | RegistrationStatus.CONFIRMED;
   const waiting = await payload.count({
     collection: "registrations",
     where: {
@@ -194,7 +196,7 @@ export async function initialRegistrationStatus(
   });
   if (event.max_waiting_list && waiting.totalDocs >= event.max_waiting_list)
     throw new Error(`${event.name}: the waiting list is full.`);
-  return "subscribed" as const;
+  return RegistrationStatus.SUBSCRIBED;
 }
 
 export async function promoteWaitingList(
@@ -267,7 +269,10 @@ export async function promoteWaitingList(
     await payload.update({
       collection: "registrations",
       id: next.id,
-      data: { status: event.registration_selection_mode },
+      data: {
+        status: event.registration_selection_mode as
+          RegistrationStatus.ACCEPTED | RegistrationStatus.CONFIRMED,
+      },
       req,
     });
   }

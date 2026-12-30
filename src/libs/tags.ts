@@ -12,7 +12,7 @@
 
 import type { Payload, Where } from "payload";
 
-export type TagLike = {
+export interface TagLike {
   id: number | string;
   kind?: string | null;
   label?: string | null;
@@ -21,8 +21,9 @@ export type TagLike = {
   sort_order?: number | null;
   active?: boolean | null;
   parent?: TagRef;
-};
+}
 
+// FIXME: remove none values
 export type TagRef = TagLike | number | string | null | undefined;
 
 /** The populated tag, or null when the field holds a bare id or nothing. */

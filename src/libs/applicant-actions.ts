@@ -11,9 +11,16 @@ export function describeBatchError(body: any): string {
     .join(" · ");
 }
 
+export enum Decision {
+  ACCEPT = "accept",
+  REJECT = "reject",
+  WAIT = "wait",
+  REMOVE = "remove",
+}
+
 export async function requestApplicantAction(
   eventId: string,
-  action: "accept" | "reject" | "wait" | "remove",
+  action: Decision,
   registrationIds: string[],
   rejectionReason = "",
 ) {

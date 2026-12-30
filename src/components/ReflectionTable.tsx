@@ -11,20 +11,22 @@ import {
   type AnswerField,
   type AnswerRow,
 } from "@/libs/forms/answers";
+import { AssignmentState } from "@/libs/form-assignment-lifecycle";
 
-export type ReflectionRow = {
+export interface ReflectionRow {
   id: number;
   name: string;
   email?: string;
-  state: "overdue" | "pending" | "dormant" | "complete";
+  state: AssignmentState;
   answers: AnswerRow[] | null;
-};
+}
 
-const MARK: Record<ReflectionRow["state"], StatusKey> = {
-  overdue: "overdue",
-  pending: "pending",
-  dormant: "no-deadline",
-  complete: "complete",
+const MARK: Record<AssignmentState, StatusKey> = {
+  [AssignmentState.OVERDUE]: "overdue",
+  [AssignmentState.PENDING]: "pending",
+  [AssignmentState.DORMANT]: "no-deadline",
+  [AssignmentState.COMPLETE]: "complete",
+  [AssignmentState.CANCELLED]: "cancelled",
 };
 
 /* Who owes a reflection, what they said, one row each. The same table language as Applicants. */

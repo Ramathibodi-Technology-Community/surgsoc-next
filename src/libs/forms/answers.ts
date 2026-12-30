@@ -1,5 +1,11 @@
-export type AnswerField = { name: string; label: string };
-export type AnswerRow = { field: string; value?: unknown };
+export interface AnswerField {
+  name: string;
+  label: string;
+}
+export interface AnswerRow {
+  field: string;
+  value?: unknown;
+}
 
 /** Stored answers are strings; multi-choice and ranking arrive as JSON arrays. */
 export function formatAnswer(value: unknown): string {

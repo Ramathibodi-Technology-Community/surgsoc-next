@@ -13,6 +13,7 @@ import {
   cancelDormantEventReflection,
   reconcileEventReflection,
   idOf,
+  AssignmentSource,
 } from "../libs/form-assignment-lifecycle";
 
 export const Registrations: CollectionConfig = {
@@ -159,7 +160,7 @@ export const Registrations: CollectionConfig = {
             payload,
             event,
             undefined,
-            "automatic_event",
+            AssignmentSource.AUTOMATIC_EVENT,
             req,
           );
         else if (previousDoc?.status === "confirmed")
@@ -181,7 +182,7 @@ export const Registrations: CollectionConfig = {
             payload,
             parent,
             undefined,
-            "automatic_event",
+            AssignmentSource.AUTOMATIC_EVENT,
             req,
           );
           if (

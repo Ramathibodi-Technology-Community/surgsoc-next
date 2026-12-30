@@ -8,7 +8,7 @@
  * Used via: --import ./scripts/css-stub.mjs
  */
 
-import { register } from "node:module";
+import { register, registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
@@ -17,22 +17,21 @@ import path from "node:path";
 const SENTINEL =
   pathToFileURL(path.resolve("scripts/css-stub.mjs")).href + "?css-stub=1";
 
-const loaderCode = `
-const SENTINEL = ${JSON.stringify(SENTINEL)};
-
-export function resolve(specifier, context, nextResolve) {
-  if (specifier.endsWith('.css') || specifier.endsWith('.scss')) {
-    return { url: SENTINEL, shortCircuit: true };
-  }
-  return nextResolve(specifier, context);
-}
-
-export function load(url, context, nextLoad) {
-  if (url === SENTINEL || url.startsWith(SENTINEL)) {
-    return { format: 'module', source: "export default '';", shortCircuit: true };
-  }
-  return nextLoad(url, context);
-}
-`;
-
-register("data:text/javascript," + encodeURIComponent(loaderCode));
+registerHooks({
+  resolve: function (specifier, context, nextResolve) {
+    if (specifier.endsWith(".css") || specifier.endsWith(".scss")) {
+      return { url: SENTINEL, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+  load: function (url, context, nextLoad) {
+    if (url === SENTINEL || url.startsWith(SENTINEL)) {
+      return {
+        format: "module",
+        source: "export default '';",
+        shortCircuit: true,
+      };
+    }
+    return nextLoad(url, context);
+  },
+});

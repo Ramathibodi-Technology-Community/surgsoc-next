@@ -2,17 +2,20 @@ import { cacheTag } from "next/cache";
 import config from "@payload-config";
 import { getPayload } from "payload";
 
-type HeroCTA = { label: string; href: string };
+interface HeroCTA {
+  label: string;
+  href: string;
+}
 
-type Hero = {
+interface Hero {
   heading: string;
   subheading: string;
   lead: string;
   imageUrl: string;
   ctas: HeroCTA[];
-};
+}
 
-type HomeLabels = {
+interface HomeLabels {
   memberStat: string;
   sessionStat: string;
   advisorStat: string;
@@ -20,11 +23,18 @@ type HomeLabels = {
   upcomingHeading: string;
   pastHeading: string;
   pastLink: string;
-};
+}
 
-type HomeSection = { heading: string; body: string; imageUrl?: string };
+interface HomeSection {
+  heading: string;
+  body: string;
+  imageUrl?: string;
+}
 
-type TermsSection = { title: string; content: string };
+interface TermsSection {
+  title: string;
+  content: string;
+}
 
 const DEFAULT_HERO: Hero = {
   heading: "Ramathibodi Surgical Society",

@@ -2,35 +2,29 @@ import type { ReactElement } from "react";
 import { getErrorMessage } from "@/libs/utils";
 import { createResendClient, getEmailFromAddress } from "./config";
 
-export type EmailPayload = {
+export interface EmailPayload {
+  from?: string;
   to: string | string[];
   subject: string;
   react?: ReactElement;
   html?: string;
-  from?: string;
-};
+}
 
 export type SendEmailResult =
   { success: true; data: unknown } | { success: false; error: string };
 
-type SenderClient = {
+interface SenderClient {
   emails: {
-    send: (payload: {
-      from: string;
-      to: string | string[];
-      subject: string;
-      react?: ReactElement;
-      html?: string;
-    }) => Promise<unknown>;
+    send: (payload: EmailPayload & { from: string }) => Promise<unknown>;
   };
-};
+}
 
 type Logger = Pick<Console, "warn" | "info" | "error">;
 
-export type SendEmailDependencies = {
+export interface SendEmailDependencies {
   client?: SenderClient | null;
   logger?: Logger;
-};
+}
 
 export async function sendEmail(
   payload: EmailPayload,

@@ -9,24 +9,34 @@ import { formatStamp } from "@/libs/utils";
 import type { Event } from "@/payload-types";
 import type { getDictionary } from "@/i18n/server";
 
-export type MemberSession = {
+export enum RegistrationStatus {
+  CONFIRMED = "confirmed",
+  PARTICIPANT = "participant",
+  ACCEPTED = "accepted",
+  APPLICANT = "applicant",
+  SUBSCRIBED = "subscribed",
+  REJECTED = "rejected",
+  DECLINED = "declined",
+  WITHDRAWN = "withdrawn",
+}
+export interface MemberSession {
   day: Event;
-  status?: string;
+  status?: RegistrationStatus;
   open: boolean;
   opensAt?: string | null;
   reflection?: { id: number; formId: number; deadline?: string | null } | null;
-};
+}
 type T = Awaited<ReturnType<typeof getDictionary>>["events"];
 
-const MARK: Record<string, StatusKey> = {
-  confirmed: "complete",
-  participant: "complete",
-  accepted: "pending",
-  applicant: "pending",
-  subscribed: "waitlist",
-  rejected: "cancelled",
-  declined: "cancelled",
-  withdrawn: "closed",
+const MARK: Record<RegistrationStatus, StatusKey> = {
+  [RegistrationStatus.CONFIRMED]: "complete",
+  [RegistrationStatus.PARTICIPANT]: "complete",
+  [RegistrationStatus.ACCEPTED]: "pending",
+  [RegistrationStatus.APPLICANT]: "pending",
+  [RegistrationStatus.SUBSCRIBED]: "waitlist",
+  [RegistrationStatus.REJECTED]: "cancelled",
+  [RegistrationStatus.DECLINED]: "cancelled",
+  [RegistrationStatus.WITHDRAWN]: "closed",
 };
 const HELD = [
   "applicant",

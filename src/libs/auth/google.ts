@@ -20,7 +20,9 @@ function getGoogleRedirectUri(): string {
 
 async function getConfig() {
   if (!_config) {
-    const url = new URL(requireEnv("GOOGLE_ISSUER", "https://accounts.google.com"));
+    const url = new URL(
+      requireEnv("GOOGLE_ISSUER", "https://accounts.google.com"),
+    );
     _config = await client.discovery(
       url,
       requireEnv("GOOGLE_CLIENT_ID"),

@@ -16,17 +16,15 @@ import { eventStatus, mapPayloadEvent } from "@/libs/event";
 import { findTags, tagLabel, tagPath } from "@/libs/tags";
 import { formatStamp } from "@/libs/utils";
 import { getSiteSettings } from "@/libs/site-settings";
-import {
-  type EventSection,
-  type EventStructure,
-  sectionFields,
-} from "@/libs/event-sections";
+import { type EventSection, sectionFields } from "@/libs/event-sections";
+import { type EventStructure } from "@/libs/event";
 import { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
 import type { Event as EventDoc, User } from "@/payload-types";
 import ReflectionTable, {
   type ReflectionRow,
 } from "@/components/ReflectionTable";
+import { AssignmentState } from "@/libs/form-assignment-lifecycle";
 import { answerFields } from "@/libs/forms/answers";
 import GalleryLinks from "@/components/events/GalleryLinks";
 import {
@@ -401,7 +399,7 @@ export default async function EditEvent({
           id: row.id,
           name: person ? personName(person) || person.email : String(row.user),
           email: person?.email,
-          state: assignmentState(row) as ReflectionRow["state"],
+          state: assignmentState(row) as AssignmentState,
           answers: submission?.submissionData ?? null,
         };
       });

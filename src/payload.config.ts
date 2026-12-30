@@ -49,6 +49,7 @@ import { TermsContent } from "./globals/TermsContent";
 import { SiteSettings } from "./globals/SiteSettings";
 import { FeatureRequests } from "./collections/FeatureRequests";
 import { assertAppEnv } from "./libs/env";
+import { RegistrationStatus } from "./components/events/MemberSessions";
 
 // The plugin deep-merges our per-field config over its default block with
 // `arrayMerge: (_, source) => source`, so a bare `{ fields: [conditionalGroup] }`
@@ -670,7 +671,7 @@ export default buildConfig({
                         collection: "registrations",
                         id: reg.id,
                         req,
-                        data: { status: "declined" },
+                        data: { status: RegistrationStatus.DECLINED },
                       });
                       req.payload.logger.info(
                         `[LOA] Auto-declined registration ${reg.id} for user ${userId}`,

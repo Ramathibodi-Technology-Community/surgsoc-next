@@ -41,9 +41,14 @@ export async function generateStaticParams() {
   return locales.map(locale => ({ locale }));
 }
 
-type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
+interface Props {
+  params: Promise<{ locale: string }>;
+}
 
-export default async function RootLayout({ children, params }: Props) {
+export default async function RootLayout({
+  children,
+  params,
+}: React.PropsWithChildren<Props>) {
   const { locale } = (await params) as { locale: Locale };
   const dictionary = await getDictionary(locale);
 

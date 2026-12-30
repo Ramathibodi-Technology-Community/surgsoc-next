@@ -6,11 +6,11 @@ import { cn } from "@/libs/utils";
   Same 3px-bar language as SectionTabs, but not links: finished steps keep a lit bar,
   the current one is accent, the rest are rules. Each step says what it is and when.
 */
-export type ProgressStep = {
+export interface ProgressStep {
   label: string;
   note?: string;
   state: "done" | "current" | "todo";
-};
+}
 
 export function ProgressSteps({
   steps,

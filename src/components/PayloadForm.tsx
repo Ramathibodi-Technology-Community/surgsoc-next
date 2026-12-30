@@ -13,7 +13,7 @@ import { useTranslation } from "@/i18n/client";
 
 interface Props {
   form: FormType;
-  onSubmit: (data: Record<string, unknown>) => Promise<void>;
+  onSubmit?: (data: Record<string, unknown>) => Promise<void>;
   preview?: boolean;
   children?: React.ReactNode;
   user?: any;
@@ -45,7 +45,7 @@ export default function PayloadForm({
       setIsSubmitting(true);
       setError(null);
       try {
-        await onSubmit(formData);
+        await onSubmit?.(formData);
         // "Go to a link" on the After sending tab: members leave for the link instead of seeing the message.
         const redirectUrl =
           (form as { confirmationType?: string; redirect?: { url?: string } })

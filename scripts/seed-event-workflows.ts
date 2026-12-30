@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { getPayload } from "payload";
 import config from "../src/payload.config";
 import { applyToEvent } from "../src/libs/event-application";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 // Synthetic, disposable preview only. Never seed real accounts or send mail.
 const url = new URL(process.env.DATABASE_URL || "");
@@ -204,7 +205,7 @@ const registration = (
 await payload.update({
   collection: "registrations",
   id: registration.id,
-  data: { status: "accepted" },
+  data: { status: RegistrationStatus.ACCEPTED },
   context: { skipNotifications: true },
 });
 for (const event of [parent, ...days]) {

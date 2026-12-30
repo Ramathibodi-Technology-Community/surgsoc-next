@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { BATCHABLE_STATUSES, SEATED_STATUSES } from "@/libs/applicant-status";
-import { requestApplicantAction } from "@/libs/applicant-actions";
+import { Decision, requestApplicantAction } from "@/libs/applicant-actions";
 import StatusMark, { type StatusKey } from "@/components/StatusMark";
 import { Button } from "@/components/ui/button";
 import { Eye, MoreHorizontal } from "lucide-react";
@@ -60,7 +60,7 @@ export default function ApplicantPoolManager({
   const { t, locale } = useTranslation();
   const label = (status: string) => t(`events.applicants.status.${status}`);
   const filtered = applicants;
-  const run = async (action: "accept" | "reject", ids: string[]) => {
+  const run = async (action: Decision, ids: string[]) => {
     if (pending.length) return;
     setPending(ids);
     setError("");
@@ -110,7 +110,7 @@ export default function ApplicantPoolManager({
           <span className="flex-1" />
           <Button
             pending={busy}
-            onClick={() => run("accept", selected)}>
+            onClick={() => run(Decision.ACCEPT, selected)}>
             {t("events.accept")}
           </Button>
           <Button
@@ -142,7 +142,7 @@ export default function ApplicantPoolManager({
           </label>
           <Button
             pending={busy}
-            onClick={() => run("reject", rejectIds)}>
+            onClick={() => run(Decision.REJECT, rejectIds)}>
             {t("events.reject")}
           </Button>
           <Button
@@ -296,7 +296,7 @@ export default function ApplicantPoolManager({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onSelect={() => run("accept", [row.id])}>
+                              onSelect={() => run(Decision.ACCEPT, [row.id])}>
                               {t("events.accept")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -399,7 +399,7 @@ export default function ApplicantPoolManager({
                     disabled={busy}
                     aria-busy={pending.includes(row.id)}
                     onClick={async () => {
-                      await run("accept", [row.id]);
+                      await run(Decision.ACCEPT, [row.id]);
                       setViewing(nextWaiting?.id ?? null);
                     }}>
                     {nextWaiting

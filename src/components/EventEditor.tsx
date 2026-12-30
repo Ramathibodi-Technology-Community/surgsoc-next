@@ -375,7 +375,6 @@ export default function EventEditor({
             form={forms.find(
               form => form.id === Number(id(draft.subscription_form)),
             )}
-            onSubmit={async () => {}}
           />
         )}
         {event?.id && (

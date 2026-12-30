@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Fetch target user docs in ONE query instead of N+1 round-trips
-    let targetUsers: Array<{ id: string | number; groups?: unknown }> = [];
+    let targetUsers: { id: string | number; groups?: unknown }[] = [];
 
     if (mode === "selected" && Array.isArray(userIds) && userIds.length > 0) {
       const result = await payload.find({
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
 
     // Run updates in bounded parallel batches to respect Postgres connection pool
     const BATCH_SIZE = 10;
-    const failedIds: Array<{ id: string | number; error: string }> = [];
+    const failedIds: { id: string | number; error: string }[] = [];
     let successCount = 0;
 
     for (let i = 0; i < usersNeedingUpdate.length; i += BATCH_SIZE) {

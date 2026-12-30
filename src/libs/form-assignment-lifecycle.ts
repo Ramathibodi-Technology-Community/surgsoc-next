@@ -4,9 +4,23 @@ import { ensureAcademicTermTag } from "./academic-term";
 type Id = string | number;
 type Relation = Id | { id: Id } | null | undefined;
 
-export type AssignmentKind = "event_reflection" | "annual_survey";
-export type AssignmentSource =
-  "automatic_event" | "annual_policy" | "early_release" | "manual_reconcile";
+export const enum AssignmentKind {
+  EVENT_REFLECTION = "event_reflection",
+  ANNUAL_SURVEY = "annual_survey",
+}
+export const enum AssignmentSource {
+  AUTOMATIC_EVENT = "automatic_event",
+  ANNUAL_POLICY = "annual_policy",
+  EARLY_RELEASE = "early_release",
+  MANUAL_RECONCILE = "manual_reconcile",
+}
+export const enum AssignmentState {
+  OVERDUE = "overdue",
+  PENDING = "pending",
+  DORMANT = "dormant",
+  COMPLETE = "complete",
+  CANCELLED = "cancelled",
+}
 
 export const MEMBER_ROLES = [
   "member",
@@ -31,14 +45,14 @@ export function assignmentState(
     deadline?: string | null;
   },
   now = new Date(),
-) {
-  if (assignment.completed) return "complete";
-  if (assignment.cancelled_at) return "cancelled";
+): AssignmentState {
+  if (assignment.completed) return AssignmentState.COMPLETE;
+  if (assignment.cancelled_at) return AssignmentState.CANCELLED;
   if (assignment.active_at && new Date(assignment.active_at) > now)
-    return "dormant";
+    return AssignmentState.DORMANT;
   if (assignment.deadline && new Date(assignment.deadline) <= now)
-    return "overdue";
-  return "pending";
+    return AssignmentState.OVERDUE;
+  return AssignmentState.PENDING;
 }
 
 export function isBlockingAssignment(
@@ -71,7 +85,7 @@ async function mapWithConcurrency<T>(
   );
 }
 
-type EnsureInput = {
+interface EnsureInput {
   form: Id;
   users: Id[];
   kind: AssignmentKind;
@@ -82,7 +96,7 @@ type EnsureInput = {
   surveyAcademicYear?: Id | null;
   assignedBy?: Id | null;
   req?: any;
-};
+}
 
 export async function ensureFormAssignments(
   payload: Payload,
@@ -182,7 +196,7 @@ export async function reconcileEventReflection(
   payload: Payload,
   event: any,
   assignedBy?: Id | null,
-  source: AssignmentSource = "automatic_event",
+  source: AssignmentSource = AssignmentSource.AUTOMATIC_EVENT,
   req?: any,
 ) {
   const form = idOf(event.reflection_form);
@@ -208,7 +222,7 @@ export async function reconcileEventReflection(
     users: confirmed.docs
       .map((registration: any) => idOf(registration.user))
       .filter((id): id is Id => id !== null),
-    kind: "event_reflection",
+    kind: AssignmentKind.EVENT_REFLECTION,
     source,
     deadline: event.reflection_deadline,
     activeAt: event.reflection_release_at || event.date_end || event.date_begin,
@@ -323,8 +337,8 @@ export async function reconcileAnnualSurvey(
   return ensureFormAssignments(payload, {
     form: form.id,
     users: memberIds,
-    kind: "annual_survey",
-    source: "annual_policy",
+    kind: AssignmentKind.ANNUAL_SURVEY,
+    source: AssignmentSource.ANNUAL_POLICY,
     deadline: form.survey_deadline,
     activeAt: form.survey_activation_at || null,
     surveyAcademicYear: year.id,

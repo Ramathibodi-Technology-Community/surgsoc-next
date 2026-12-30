@@ -39,7 +39,7 @@ const REQUIRED = [
   "GOOGLE_CLIENT_SECRET",
 ] as const;
 
-const value = (name: string, isDev: boolean = false) =>
+const value = (name: string, isDev = false) =>
   z
     .string({ error: `${name} is not set.` })
     .min(1, `${name} is empty.`)

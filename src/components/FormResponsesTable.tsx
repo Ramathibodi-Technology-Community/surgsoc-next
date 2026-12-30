@@ -11,12 +11,12 @@ import {
   type AnswerRow,
 } from "@/libs/forms/answers";
 
-export type ResponseRow = {
+export interface ResponseRow {
   id: number;
   email: string;
   sent: string;
   answers: AnswerRow[] | null;
-};
+}
 
 /* Answers only (board 3f): the form doesn't know about events, so acceptance stays in the event's Applicants tab. The eye opens the whole response. */
 export default function FormResponsesTable({

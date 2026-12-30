@@ -9,6 +9,7 @@ import {
 import { idOf } from "@/libs/form-assignment-lifecycle";
 import { BATCHABLE_STATUSES } from "@/libs/applicant-status";
 import { mutationErrorMessage } from "@/libs/utils";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 export async function POST(
   request: Request,
@@ -119,14 +120,14 @@ export async function POST(
           data: {
             status:
               action === "accept"
-                ? "accepted"
+                ? RegistrationStatus.ACCEPTED
                 : action === "reject"
-                  ? "rejected"
+                  ? RegistrationStatus.REJECTED
                   : action === "wait"
-                    ? "subscribed"
+                    ? RegistrationStatus.SUBSCRIBED
                     : ["accepted", "confirmed"].includes(row.status || "")
-                      ? "declined"
-                      : "withdrawn",
+                      ? RegistrationStatus.DECLINED
+                      : RegistrationStatus.WITHDRAWN,
             selected_at: new Date().toISOString(),
             selected_by: user.id,
             ...(action === "reject"

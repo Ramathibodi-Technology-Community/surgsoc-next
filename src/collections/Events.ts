@@ -4,6 +4,7 @@ import { validateEvent, preventEventDeletion } from "../libs/event-validation";
 import { CollectionConfig, Where } from "payload";
 import { canAssignForms, hasPermission } from "../libs/permissions";
 import {
+  AssignmentSource,
   idOf,
   reconcileEventReflection,
 } from "../libs/form-assignment-lifecycle";
@@ -99,8 +100,9 @@ export const Events: CollectionConfig = {
             req.payload,
             doc,
             req.user?.id,
-            (req.context?.assignmentSource as "early_release" | undefined) ||
-              "manual_reconcile",
+            (req.context?.assignmentSource as
+              AssignmentSource.EARLY_RELEASE | undefined) ||
+              AssignmentSource.MANUAL_RECONCILE,
             req,
           );
         }

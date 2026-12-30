@@ -22,8 +22,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 
 /** Extended form field with all block-type-specific properties */
-type ExtendedFormField = {
-  name: string;
+interface ExtendedFormField {
+  name?: string;
   label?: string;
   required?: boolean;
   blockType: string;
@@ -49,7 +49,7 @@ type ExtendedFormField = {
   message?: unknown;
   // legacy backward-compat marker on text/number/textarea blocks
   fieldMetadata?: { type?: string };
-};
+}
 
 interface Props {
   field: FormFieldBlock;
@@ -67,7 +67,7 @@ export default function FormField({
   user,
   rankingHint,
 }: Props) {
-  const field = fieldProp as ExtendedFormField;
+  const field: ExtendedFormField = fieldProp satisfies ExtendedFormField;
   const fieldName = field.name || "";
   const label = field.label || fieldName;
   const required = field.required;

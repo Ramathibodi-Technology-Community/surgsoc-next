@@ -2,7 +2,7 @@
 
 import crypto from "crypto";
 import { headers } from "next/headers";
-import { getPayload } from "payload";
+import { BasePayload, getPayload } from "payload";
 import config from "@payload-config";
 import {
   hasPermission,
@@ -13,24 +13,34 @@ import {
 import type { User } from "@/payload-types";
 import { getMissingProfileFields } from "@/libs/profile-completion";
 import { buildTagLookup, findTags } from "@/libs/tags";
+import { isEnumValue } from "@/libs/utils";
+import { DefaultTypedEditorState } from "@payloadcms/richtext-lexical";
 
-type CollectionStats = {
+export interface CollectionStats {
   created: number;
   updated: number;
   skipped: number;
   failed: number;
-};
+}
 
-type ImportState = {
+export interface ImportState {
   ok: boolean;
   message: string;
   details: string[];
   stats: Record<string, CollectionStats>;
-};
+}
 
-type ImportEntity =
-  "users" | "events" | "forms" | "form-submissions" | "registrations";
-type InputFormat = "json" | "csv";
+export enum ImportEntity {
+  Users = "users",
+  Events = "events",
+  Forms = "forms",
+  FormSubmissions = "form-submissions",
+  Registrations = "registrations",
+}
+export enum InputFormat {
+  JSON = "json",
+  CSV = "csv",
+}
 type RowRecord = Record<string, string>;
 
 const INITIAL_STATS: CollectionStats = {
@@ -73,141 +83,109 @@ const ALLOWED_STATUS_OVERRIDE = new Set(["auto", "open", "closed"]);
 const ALLOWED_CONFIRMATION_TYPES = new Set(["message", "redirect"]);
 
 const IMPORT_PERMISSION: Record<ImportEntity, Permission> = {
-  users: "manage_users",
-  events: "manage_events",
-  forms: "manage_forms",
-  "form-submissions": "manage_forms",
-  registrations: "manage_events",
+  [ImportEntity.Users]: "manage_users",
+  [ImportEntity.Events]: "manage_events",
+  [ImportEntity.Forms]: "manage_forms",
+  [ImportEntity.FormSubmissions]: "manage_forms",
+  [ImportEntity.Registrations]: "manage_events",
 };
 
-function createInitialState(
-  message = "Provide JSON and submit import.",
-): ImportState {
-  return { ok: true, message, details: [], stats: {} };
-}
+// function createInitialState(
+//   message = "Provide JSON and submit import.",
+// ): ImportState {
+//   return { ok: true, message, details: [], stats: {} };
+// }
 
 function addStat(
-  stats: Record<string, CollectionStats>,
+  stats: Partial<Record<string, CollectionStats>>,
   collection: string,
   patch: Partial<CollectionStats>,
 ) {
-  const current = stats[collection] || { ...INITIAL_STATS };
+  const current = stats[collection] ?? { ...INITIAL_STATS };
   stats[collection] = {
-    created: current.created + (patch.created || 0),
-    updated: current.updated + (patch.updated || 0),
-    skipped: current.skipped + (patch.skipped || 0),
-    failed: current.failed + (patch.failed || 0),
+    created: current.created + (patch.created ?? 0),
+    updated: current.updated + (patch.updated ?? 0),
+    skipped: current.skipped + (patch.skipped ?? 0),
+    failed: current.failed + (patch.failed ?? 0),
   };
 }
 
 async function ensureImportPermission(
-  payload: any,
+  payload: BasePayload,
   permission: Permission,
 ): Promise<User | null> {
   const headerList = await headers();
   const { user } = await payload.auth({ headers: headerList });
 
-  if (!user || !hasPermission(user as User, permission)) {
+  if (!user || !hasPermission(user, permission)) {
     return null;
   }
 
-  return user as User;
+  return user;
 }
 
 function getImportEntity(formData: FormData): ImportEntity {
-  const value = String(formData.get("entityType") || "").trim();
-  if (
-    value === "users" ||
-    value === "events" ||
-    value === "forms" ||
-    value === "form-submissions" ||
-    value === "registrations"
-  ) {
-    return value;
-  }
+  const value = String(formData.get("entityType") ?? "").trim();
+  if (isEnumValue(value, ImportEntity)) return value;
 
   throw new Error("Invalid import type selected.");
 }
 
 function getInputFormat(formData: FormData): InputFormat {
-  const value = String(formData.get("inputFormat") || "").trim();
-  if (value === "json" || value === "csv") return value;
+  const value = String(formData.get("inputFormat") ?? "").trim();
+  if (isEnumValue(value, InputFormat)) return value;
   throw new Error("Invalid input format selected.");
 }
 
 async function getRawTextFromFormData(formData: FormData): Promise<string> {
-  const inlineText = String(formData.get("payloadText") || "").trim();
-  const file = formData.get("payloadFile");
-
+  const inlineText = String(formData.get("payloadText") ?? "").trim();
   if (Buffer.byteLength(inlineText, "utf8") > MAX_IMPORT_BYTES) {
     throw new Error("Import payload exceeds the 5 MB limit.");
   }
+  if (inlineText) return inlineText;
 
-  let rawText = inlineText;
-
-  if (!rawText && file instanceof File && file.size > 0) {
+  const file = formData.get("payloadFile");
+  if (file instanceof File && file.size > 0) {
     if (file.size > MAX_IMPORT_BYTES) {
       throw new Error("Import file exceeds the 5 MB limit.");
     }
-    rawText = await file.text();
+    return await file.text();
   }
 
-  return rawText;
+  return "";
 }
 
-function cleanDoc(input: Record<string, unknown>): Record<string, unknown> {
-  const {
-    id,
-    _id,
-    createdAt,
-    updatedAt,
-    __v,
-    passwordResetToken,
-    passwordResetExpiration,
-    resetPasswordToken,
-    resetPasswordExpiration,
-    ...rest
-  } = input;
-
-  void id;
-  void _id;
-  void createdAt;
-  void updatedAt;
-  void __v;
-  void passwordResetToken;
-  void passwordResetExpiration;
-  void resetPasswordToken;
-  void resetPasswordExpiration;
-
-  return rest;
+function excludeKeys<E extends readonly string[]>(
+  keys: E,
+): <T extends Record<string, unknown>>(object: T) => Omit<T, E[number]> {
+  return <T extends Record<string, unknown>>(object: T) =>
+    Object.fromEntries(
+      Object.entries(object).filter(([k]) => !(k in keys)),
+    ) as Omit<T, E[number]>;
 }
 
-function cleanUserDoc(input: Record<string, unknown>): Record<string, unknown> {
-  const {
-    password,
-    salt,
-    hash,
-    loginAttempts,
-    lockUntil,
-    resetPasswordToken,
-    resetPasswordExpiration,
-    google_id,
-    groups,
-    ...rest
-  } = input;
-
-  void password;
-  void salt;
-  void hash;
-  void loginAttempts;
-  void lockUntil;
-  void resetPasswordToken;
-  void resetPasswordExpiration;
-  void google_id;
-  void groups;
-
-  return rest;
-}
+const cleanDoc = excludeKeys([
+  "id",
+  "_id",
+  "createdAt",
+  "updatedAt",
+  "__v",
+  "passwordResetToken",
+  "passwordResetExpiration",
+  "resetPasswordToken",
+  "resetPasswordExpiration",
+] as const);
+const cleanUserDoc = excludeKeys([
+  "password",
+  "salt",
+  "hash",
+  "loginAttempts",
+  "lockUntil",
+  "resetPasswordToken",
+  "resetPasswordExpiration",
+  "google_id",
+  "groups",
+] as const);
 
 function parseBoolean(value: unknown): boolean | undefined {
   if (typeof value === "boolean") return value;
@@ -239,7 +217,7 @@ function parseList(value: unknown): string[] {
     .filter(Boolean);
 }
 
-function parseJSONValue(value: unknown): unknown {
+function parseJSONValue<T>(value: T | string): T | undefined {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
   if (!trimmed) return undefined;
@@ -252,7 +230,7 @@ function parseJSONValue(value: unknown): unknown {
   }
 }
 
-function textToLexical(text: string) {
+function textToLexical(text: string): DefaultTypedEditorState {
   return {
     root: {
       type: "root",
@@ -345,7 +323,7 @@ function parseCSV(text: string): string[][] {
   return rows;
 }
 
-function csvRowsToObjects(text: string): RowRecord[] {
+function csvRowsToObjects(text: string): Record<string, string>[] {
   const rows = parseCSV(text);
   if (rows.length < 2) return [];
 
@@ -355,10 +333,10 @@ function csvRowsToObjects(text: string): RowRecord[] {
     return header || `column_${idx + 1}`;
   });
 
-  const docs: RowRecord[] = [];
+  const docs: Record<string, string>[] = [];
   for (let i = 1; i < rows.length; i += 1) {
     const values = rows[i];
-    const record: RowRecord = {};
+    const record: Record<string, string> = {};
 
     headers.forEach((header, idx) => {
       record[header] = (values[idx] || "").trim();
@@ -562,8 +540,7 @@ function normalizeFormSubmissionsFromCSV(
 
     if (existing) {
       const submissionData =
-        (existing.submissionData as Array<{ field: string; value: string }>) ||
-        [];
+        (existing.submissionData as { field: string; value: string }[]) || [];
       if (!Array.isArray(parsedSubmissionData) && row.field) {
         submissionData.push({ field: row.field, value: row.value || "" });
       }

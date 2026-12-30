@@ -65,17 +65,25 @@ export function eventReturnPath(value: unknown): string | undefined {
 /** "3 Oct 2026, 13:00" — staff-facing stamp, pinned to Bangkok like eventWhen(). */
 export function formatStamp(
   value: string | Date | null | undefined,
-  locale: string = "en",
+  locale: Intl.UnicodeBCP47LocaleIdentifier = "en",
 ): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(locale === "th" ? "th-TH" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Bangkok",
-  });
+  return date.toLocaleString(
+    locale === "th" ? "th-TH" : locale === "en" ? "en-GB" : locale,
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Bangkok",
+    },
+  );
 }
+
+export const isEnumValue = <T extends object>(
+  something: any,
+  enumObject: T,
+): something is T[keyof T] => Object.values(enumObject).includes(something);

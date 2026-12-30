@@ -4,12 +4,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useConfig, useDocumentInfo } from "@payloadcms/ui";
 import styles from "./FormTabs.module.css";
 
-type Submission = {
+interface Submission {
   id: string;
   submissionData: { field: string; value: unknown }[];
   createdAt: string;
   user?: { email: string } | string;
-};
+}
 
 export const FormResponsesTab: React.FC = () => {
   const { id } = useDocumentInfo();

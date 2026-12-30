@@ -12,21 +12,21 @@ import {
   getRegistrationDecisionUrls,
 } from "./notifications/shared";
 
-type NotificationUser = {
+interface NotificationUser {
   email?: string | null;
   name_english?: { first_name?: string | null } | null;
-};
+}
 
-type NotificationEvent = {
+interface NotificationEvent {
   id: string | number;
   name: string;
   date_begin: string | number | Date;
   loa_form?: unknown;
   custom_acceptance_email?: string | null;
   location?: string | null;
-};
+}
 
-type RegistrationNotificationPayload = {
+interface RegistrationNotificationPayload {
   registration: {
     id: string | number;
     rejection_reason?: string | null;
@@ -34,14 +34,14 @@ type RegistrationNotificationPayload = {
   };
   event: NotificationEvent;
   user: NotificationUser;
-};
+}
 
-type FormAssignmentNotificationPayload = {
+interface FormAssignmentNotificationPayload {
   form: { id: string | number; title: string };
   user: NotificationUser;
   deadline?: string | number | Date | null;
   message?: string | null;
-};
+}
 
 export const NotificationService = {
   async sendRegistrationAccepted({

@@ -23,9 +23,15 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
-type GroupOption = { id: string; name: string };
+interface GroupOption {
+  id: string;
+  name: string;
+}
 
-type TagOption = { id: number; label: string };
+interface TagOption {
+  id: number;
+  label: string;
+}
 
 /*
   The taxonomies this sheet can filter on. Mirrors TAG_FILTERS in the

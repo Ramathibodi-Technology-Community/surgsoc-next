@@ -2,6 +2,8 @@
 // create flow both read this, so a field lives in exactly one section and a
 // sheet only ever sends its own keys (saveEvent ignores absent keys).
 
+import { EventStructure } from "./event";
+
 // choice = a few options shown as full-width rows (design.md: choices are rows);
 // search = a long list you type into; poster = a URL with its image beside it.
 export type FieldKind =
@@ -15,13 +17,12 @@ export type FieldKind =
   | "multiselect"
   | "richtext"
   | "poster";
-export type SectionField = {
+export interface SectionField {
   name: string;
   kind: FieldKind;
   required?: boolean;
   labelKey?: string;
-};
-export type EventStructure = "standalone" | "multi_day" | "day";
+}
 export type EventSection =
   "basics" | "details" | "joining" | "registration" | "reflection" | "people";
 
@@ -66,7 +67,7 @@ export function sectionFields(
                 name: "event_type",
                 kind: "select",
                 required: true,
-              } as SectionField,
+              } satisfies SectionField,
             ]),
         { name: "department", kind: "select" },
         { name: "date_begin", kind: "datetime", required: true },

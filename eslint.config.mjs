@@ -1,11 +1,16 @@
-import coreWebVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
-import eslintConfigPrettier from "eslint-config-prettier/flat";
+import { defineConfig, globalIgnores } from "eslint/config";
 
-const eslintConfig = [
-  ...coreWebVitals,
-  ...nextTypescript,
-  eslintConfigPrettier,
+import tseslint from "typescript-eslint";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
+
+// TODO: scan for usage of deprecated features (would require type-linting I can't bother setting up yet)
+export default defineConfig([
+  tseslint.configs.stylistic,
+  ...nextVitals,
+  ...nextTs,
+  prettier,
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
@@ -20,18 +25,16 @@ const eslintConfig = [
       "@next/next/no-html-link-for-pages": "off",
       "@next/next/no-img-element": "off",
       "react/no-unescaped-entities": "off",
+
+      "@typescript-eslint/no-empty-function": "off",
     },
   },
-  {
-    ignores: [
-      "node_modules/**",
-      ".next/**",
-      ".next-*/**",
-      "out/**",
-      "build/**",
-      "next-env.d.ts",
-    ],
-  },
-];
-
-export default eslintConfig;
+  globalIgnores([
+    "node_modules/**",
+    ".next/**",
+    ".next-*/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
