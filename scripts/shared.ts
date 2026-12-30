@@ -11,7 +11,7 @@ import { fileURLToPath } from "url";
 
 const _dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Node 22 ships .env parsing; `engines` already pins 22.x. Unlike dotenv it
+// Node ships .env parsing and `engines` already pins a version that has it. Unlike dotenv it
 // throws on a missing file — swallow that, since CI supplies env via the shell.
 // `loadEnvFile` never overwrites a var already in process.env, so loading
 // highest-precedence first and falling back down mirrors Next.js's own

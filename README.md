@@ -4,11 +4,10 @@ Next.js + Payload CMS application for Ramathibodi Surgical Society.
 
 ## Local Development
 
-0. Use Node.js 22 (`.nvmrc` is provided):
-   - `nvm use` (or install Node 22 manually)
-1. Use `pnpm` 10 (project package manager: `pnpm@10.17.1`):
-   - `corepack enable`
-   - `corepack prepare pnpm@10.17.1 --activate`
+0. Use Node.js 26 (`.nvmrc` is provided):
+   - `nvm use` (or install Node 26 manually)
+1. Use `pnpm` 12 (pinned in `package.json` `packageManager`):
+   - `npm install -g pnpm@12.31.0` (Node 26 no longer ships Corepack)
 
 2. Install dependencies:
    - `pnpm install`
