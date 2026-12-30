@@ -1,4 +1,4 @@
-import { render } from "@react-email/components";
+import { render } from "react-email";
 import { RegistrationAcceptedEmail } from "@/libs/email/templates/registration-accepted";
 import { RegistrationConfirmedEmail } from "@/libs/email/templates/registration-confirmed";
 import { RegistrationRejectedEmail } from "@/libs/email/templates/registration-rejected";

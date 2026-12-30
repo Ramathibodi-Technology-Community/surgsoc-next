@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Text, Section, Heading, Img } from "@react-email/components";
+import { Text, Section, Heading, Img } from "react-email";
 import { BaseTemplate } from "../components/BaseTemplate";
 import QRCode from "qrcode"; // We'll need to install this or generate on the fly
 

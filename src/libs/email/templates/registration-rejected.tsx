@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Text, Heading, Section } from "@react-email/components";
+import { Text, Heading, Section } from "react-email";
 import { BaseTemplate } from "../components/BaseTemplate";
 
 interface RegistrationRejectedEmailProps {

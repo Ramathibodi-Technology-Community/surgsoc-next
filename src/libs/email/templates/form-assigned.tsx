@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Text, Button, Section, Heading } from "@react-email/components";
+import { Text, Button, Section, Heading } from "react-email";
 import { BaseTemplate } from "../components/BaseTemplate";
 
 interface FormAssignedEmailProps {
