@@ -373,6 +373,9 @@ importers:
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
+      husky:
+        specifier: ^9.1.7
+        version: 9.1.7
       postcss:
         specifier: ^8.5.28
         version: 8.5.35
@@ -5664,6 +5667,14 @@ packages:
         integrity: sha512-O5kPr7AW7wYd/BBiOezTwnVAnmSNFY+J7hlZD2X5IOxVBetjcHAiTXhzj0gMrnojQlwy+UT1/Y3H3vJ3UlmvLA==,
       }
     engines: { node: ">= 0.4.0" }
+
+  husky@9.1.7:
+    resolution:
+      {
+        integrity: sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA==,
+      }
+    engines: { node: ">=18" }
+    hasBin: true
 
   ieee754@1.2.1:
     resolution:
@@ -12200,6 +12211,8 @@ snapshots:
       entities: 7.0.1
 
   http-status@2.1.0: {}
+
+  husky@9.1.7: {}
 
   ieee754@1.2.1: {}
 
