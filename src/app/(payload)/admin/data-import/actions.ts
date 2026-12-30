@@ -160,7 +160,7 @@ function excludeKeys<E extends readonly string[]>(
 ): <T extends Record<string, unknown>>(object: T) => Omit<T, E[number]> {
   return <T extends Record<string, unknown>>(object: T) =>
     Object.fromEntries(
-      Object.entries(object).filter(([k]) => !(k in keys)),
+      Object.entries(object).filter(([k]) => !keys.includes(k)),
     ) as Omit<T, E[number]>;
 }
 
