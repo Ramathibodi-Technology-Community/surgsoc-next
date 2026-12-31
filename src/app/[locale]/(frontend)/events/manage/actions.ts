@@ -207,7 +207,7 @@ export async function addApplicationDay(
           submission: submissionId,
           status,
           selected_at: new Date().toISOString(),
-          selected_by: user!.id,
+          selected_by: user.id,
         },
         req,
       });

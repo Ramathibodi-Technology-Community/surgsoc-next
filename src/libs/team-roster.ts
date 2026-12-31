@@ -23,7 +23,7 @@ export function getTeamMemberUser(member: TeamMemberDoc): TeamUser | null {
 
 /** Sorts "2567", "AY 2024", "2024-25" newest-first off the first 4-digit run. */
 export function yearSortValue(year: string): number {
-  return Number(year.match(/\d{4}/)?.[0] ?? year) || 0;
+  return Number(/\d{4}/.exec(year)?.[0] ?? year) || 0;
 }
 
 export function groupByYear(members: TeamMemberDoc[]): {

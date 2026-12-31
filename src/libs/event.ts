@@ -1,7 +1,7 @@
 import { ResourceScheduling, registrationCutoff } from "./resource-scheduling";
 import { tagLabel, tagPath, tagRootLabel } from "./tags";
 import type { Payload } from "payload";
-import type { Event as PayloadEvent } from "@/payload-types";
+import type { Event as PayloadEvent } from "@/__generated__/payload-types";
 import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 // Lexical serialized editor state — the runtime shape of Payload's richText fields.
@@ -25,17 +25,11 @@ export type EventAction =
 
 export type EventUserStatus =
   | "waiting_list"
-  | "participant"
-  | "rejected"
-  | "subscribed"
   | "registered"
-  | "accepted"
-  | "confirmed"
-  | "declined"
-  | "withdrawn"
+  | "applicant"
+  | RegistrationStatus
   | null
-  | undefined
-  | string;
+  | undefined;
 
 export type EventStructure = "standalone" | "multi_day" | "day";
 export type EventPhase = "upcoming" | "live" | "ended";
@@ -127,7 +121,7 @@ export function deriveEventCta(
     scheduleStatus.isOpen;
   const reflectionOpen = event.reflectionOpen ?? false;
   const reflectionPending =
-    userStatus === "participant" &&
+    userStatus === RegistrationStatus.PARTICIPANT &&
     reflectionOpen &&
     event.reflection_submitted !== true;
 
@@ -135,9 +129,7 @@ export function deriveEventCta(
     form: string | { id: string } | undefined,
   ): string | null => {
     if (!form) return null;
-    return typeof form === "object" && form !== null
-      ? form.id
-      : (form as string);
+    return typeof form === "object" && form !== null ? form.id : form;
   };
 
   if (reflectionPending && event.reflection_form) {
@@ -152,11 +144,11 @@ export function deriveEventCta(
     }
   }
 
-  if (userStatus === "participant") {
+  if (userStatus === RegistrationStatus.PARTICIPANT) {
     return { kind: "participant", label: "Participant", disabled: true };
   }
 
-  if (userStatus === "accepted") {
+  if (userStatus === RegistrationStatus.ACCEPTED) {
     const loaFormId = getFormId(event.loa_form);
     return {
       kind: "confirm",
@@ -176,7 +168,7 @@ export function deriveEventCta(
     };
   }
 
-  if (userStatus === "confirmed") {
+  if (userStatus === RegistrationStatus.CONFIRMED) {
     const loaFormId = getFormId(event.loa_form);
     return {
       kind: "participant",
@@ -191,7 +183,10 @@ export function deriveEventCta(
     };
   }
 
-  if (userStatus === "waiting_list" || userStatus === "subscribed") {
+  if (
+    userStatus === "waiting_list" ||
+    userStatus === RegistrationStatus.SUBSCRIBED
+  ) {
     return {
       kind: "waiting_list",
       label: "Waiting List",
@@ -204,17 +199,23 @@ export function deriveEventCta(
     };
   }
 
-  if ((userStatus === "rejected" || userStatus === "declined") && !isPast) {
+  if (
+    (userStatus === RegistrationStatus.REJECTED ||
+      userStatus === RegistrationStatus.DECLINED) &&
+    !isPast
+  ) {
     return {
-      kind: userStatus === "rejected" ? "rejected" : "declined",
-      label: userStatus === "rejected" ? "Rejected" : "Declined",
+      kind:
+        userStatus === RegistrationStatus.REJECTED ? "rejected" : "declined",
+      label:
+        userStatus === RegistrationStatus.REJECTED ? "Rejected" : "Declined",
       disabled: true,
     };
   }
 
   // Applicants who already applied must never see "Register" again, even if
   // registration is still open. Keep this check ABOVE the registrationOpen branch.
-  if (userStatus === "applicant") {
+  if (userStatus === RegistrationStatus.APPLICANT) {
     return {
       kind: "waiting_list",
       label: "Pending Selection",
@@ -244,7 +245,7 @@ export function deriveEventCta(
  * `events` has no `user_status` field — this is the real source for it.
  */
 export async function getUserEventStatuses(
-  payload: Payload,
+  payload: Pick<Payload, "find">,
   userId: string | number | null | undefined,
   eventIds: (string | number)[],
 ): Promise<Record<string, RegistrationStatus>> {
@@ -273,7 +274,8 @@ export async function getUserEventStatuses(
       typeof doc.event === "object" && doc.event !== null
         ? doc.event.id
         : doc.event;
-    if (doc.status) statuses[String(eventId)] = doc.status;
+    if (doc.status)
+      statuses[String(eventId)] = doc.status as RegistrationStatus;
     const parent = typeof doc.event === "object" && doc.event?.parent_event;
     if (parent)
       statuses[String(typeof parent === "object" ? parent.id : parent)] =
@@ -287,9 +289,8 @@ export function posterUrl(imageUrl: unknown): string {
     return "/assets/beta.jpg";
 
   const url = imageUrl.trim();
-  const driveFile = url.match(
-    /^https:\/\/(?:www\.)?drive\.google\.com\/file\/d\/([^/?#]+)/,
-  );
+  const driveFile =
+    /^https:\/\/(?:www\.)?drive\.google\.com\/file\/d\/([^/?#]+)/.exec(url);
   // drive.google.com/uc?export=view redirects to drive.usercontent.google.com,
   // which serves the image with Cross-Origin-Resource-Policy: same-site —
   // browsers block it as an <img> src on any other origin. The lh3 thumbnail
@@ -404,7 +405,7 @@ export const mapPayloadEvent = (
       if (end && now >= end) return "ended";
       if (begin && now >= begin) return "live";
       return "upcoming";
-    })() as EventPhase,
+    })(),
     reflectionOpen: doc.is_reflection_open,
     reflection_form: doc.reflection_form,
     subscription_form: doc.subscription_form,
@@ -516,7 +517,7 @@ export function eventStatus(
     "eventPhase" | "registrationOpen" | "user_status" | "status_override"
   >,
 ): "open" | "live" | "waitlist" | "closed" | "cancelled" {
-  if (event.user_status === "withdrawn") return "cancelled";
+  if (event.user_status === RegistrationStatus.WITHDRAWN) return "cancelled";
   if (event.eventPhase === "live") return "live";
   if (event.eventPhase === "ended") return "closed";
   if (event.status_override === "closed") return "closed";

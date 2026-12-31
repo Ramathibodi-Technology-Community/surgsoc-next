@@ -7,7 +7,7 @@ function getResendApiKey(): string | undefined {
 }
 
 export function getEmailFromAddress(override?: string): string {
-  return override || process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
+  return override ?? process.env.EMAIL_FROM ?? DEFAULT_EMAIL_FROM;
 }
 
 export function createResendClient(apiKey = getResendApiKey()): Resend | null {

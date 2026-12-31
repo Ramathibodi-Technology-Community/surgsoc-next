@@ -8,7 +8,7 @@ import {
   isSuperadmin,
   isUserRole,
 } from "@/libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { findTags } from "@/libs/tags";
 
 const BULK_ASSIGN_LIMIT = 1000;
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
 
-  if (!hasPermission(user as User, "manage_users")) {
+  if (!hasPermission(user, "manage_users")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unknown Group ID" }, { status: 400 });
     }
 
-    if (isPrivilegedGroup(group) && !isSuperadmin(user as User)) {
+    if (isPrivilegedGroup(group) && !isSuperadmin(user)) {
       return NextResponse.json(
         { error: "Only superadmins can assign privileged groups" },
         { status: 403 },

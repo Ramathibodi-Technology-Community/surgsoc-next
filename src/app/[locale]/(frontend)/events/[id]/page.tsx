@@ -18,6 +18,7 @@ import { checkUserActionGate } from "@/libs/user-action-gate";
 import EventActions from "./EventActions";
 import EventView from "@/components/events/EventView";
 import MemberSessions, {
+  RegistrationStatus,
   type MemberSession,
 } from "@/components/events/MemberSessions";
 import { sessionRegistration } from "@/libs/event-application";
@@ -69,7 +70,7 @@ export default async function EventPage({
   const showAcknowledgement =
     (await searchParams).applied === "1" && !!event.user_status;
   const hasConfirmedDay = days.some(
-    day => statuses[String(day.id)] === "confirmed",
+    day => statuses[String(day.id)] === RegistrationStatus.CONFIRMED,
   );
   const assignments = user
     ? (
@@ -305,7 +306,9 @@ export default async function EventPage({
         event: mapPayloadEvent(day, statuses[String(day.id)]),
         status: statuses[String(day.id)],
       }))}
-      showJoining={event.user_status === "confirmed" || hasConfirmedDay}
+      showJoining={
+        event.user_status === RegistrationStatus.CONFIRMED || hasConfirmedDay
+      }
       titleAction={
         canManageEvent(user, eventDoc) ? (
           <Button

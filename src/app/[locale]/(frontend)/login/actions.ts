@@ -29,7 +29,7 @@ export async function loginWithEmail(
       // doesn't keep sending a cookie wrapping an already-expired token.
       const cookieStore = await cookies();
       const tokenExpiration =
-        payload.collections["users"].config.auth.tokenExpiration ??
+        payload.collections.users.config.auth.tokenExpiration ??
         60 * 60 * 24 * 7;
       cookieStore.set("payload-token", result.token, {
         httpOnly: true,

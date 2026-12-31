@@ -20,7 +20,7 @@ import { type EventSection, sectionFields } from "@/libs/event-sections";
 import { type EventStructure } from "@/libs/event";
 import { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
-import type { Event as EventDoc, User } from "@/payload-types";
+import type { Event as EventDoc, User } from "@/__generated__/payload-types";
 import ReflectionTable, {
   type ReflectionRow,
 } from "@/components/ReflectionTable";
@@ -113,7 +113,7 @@ export default async function EditEvent({
     .catch(() => null);
   if (!eventDoc || !canManageEvent(user, eventDoc)) notFound();
   // A session is a subsection of its group, never a page of its own: send old links to the parent's Sessions tab.
-  const parentOfDay = idOf(eventDoc.parent_event as never);
+  const parentOfDay = idOf(eventDoc.parent_event);
   if (parentOfDay)
     redirect(
       `/${locale}/events/${parentOfDay}/edit?tab=sessions&session=${eventDoc.id}`,
@@ -136,8 +136,7 @@ export default async function EditEvent({
     (tabParam === "settings" && settingsAllowed)
       ? tabParam
       : "basics";
-  const structure = (eventDoc.event_structure ||
-    "standalone") as EventStructure;
+  const structure = eventDoc.event_structure || "standalone";
   const isGroup = structure === "multi_day";
   const managesAll = hasPermission(user, "manage_events");
   const assigns = canAssignForms(user);
@@ -352,10 +351,7 @@ export default async function EditEvent({
   const seats: [string, React.ReactNode][] = [
     [
       t.editor.registration_selection_mode,
-      t.selection[
-        (eventDoc.registration_selection_mode ||
-          "manual") as keyof typeof t.selection
-      ],
+      t.selection[eventDoc.registration_selection_mode || "manual"],
     ],
     [t.staff.seated, `${own.seated} / ${limit(eventDoc.participant_limit)}`],
     [
@@ -390,7 +386,7 @@ export default async function EditEvent({
         (detailed.docs.find(row => typeof row.form === "object")?.form as any),
     );
     reflectionRows = detailed.docs
-      .filter(row => assignmentState(row) !== "cancelled")
+      .filter(row => assignmentState(row) !== AssignmentState.CANCELLED)
       .map(row => {
         const person = typeof row.user === "object" ? row.user : null;
         const submission =
@@ -399,7 +395,7 @@ export default async function EditEvent({
           id: row.id,
           name: person ? personName(person) || person.email : String(row.user),
           email: person?.email,
-          state: assignmentState(row) as AssignmentState,
+          state: assignmentState(row),
           answers: submission?.submissionData ?? null,
         };
       });
@@ -408,7 +404,14 @@ export default async function EditEvent({
 
   // Reflection progress in one line, zeros left out (show the decision, not the data).
   const progress =
-    (["overdue", "pending", "dormant", "complete"] as const)
+    (
+      [
+        AssignmentState.OVERDUE,
+        AssignmentState.PENDING,
+        AssignmentState.DORMANT,
+        AssignmentState.COMPLETE,
+      ] as const
+    )
       .map(state => [state, states.filter(s => s === state).length] as const)
       .filter(([, n]) => n > 0)
       .map(([state, n]) => `${n} ${t.staff[state].toLocaleLowerCase(locale)}`)
@@ -520,7 +523,7 @@ export default async function EditEvent({
           label={t.staff.email_preview}
           title={t.staff.email_preview}>
           <EventNotificationPreview
-            event={eventDoc as EventDoc}
+            event={eventDoc}
             locale={locale}
           />
         </InfoSheet>
@@ -654,8 +657,7 @@ export default async function EditEvent({
                       [
                         t.editor.registration_selection_mode,
                         t.selection[
-                          (current.registration_selection_mode ||
-                            "manual") as keyof typeof t.selection
+                          current.registration_selection_mode || "manual"
                         ],
                       ],
                       [
@@ -875,7 +877,7 @@ export default async function EditEvent({
       showSettings={settingsAllowed}
       counts={{
         pending: own.pending,
-        overdue: states.filter(s => s === "overdue").length,
+        overdue: states.filter(s => s === AssignmentState.OVERDUE).length,
       }}>
       <div className="mt-8">
         {tab === "basics" && (

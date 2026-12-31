@@ -84,7 +84,7 @@ for (const [name, role] of [
   );
 }
 const message: NonNullable<
-  import("../src/payload-types").Event["participant_detail"]
+  import("../src/__generated__/payload-types").Event["participant_detail"]
 > = {
   root: {
     type: "root",

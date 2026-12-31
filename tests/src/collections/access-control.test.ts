@@ -19,25 +19,39 @@ import { Registrations } from "@/collections/Registrations";
 import { formSubmissionAccess } from "@/libs/permissions";
 
 // A plain member: no groups, no permissions. The attacker in every case below.
-const member = { id: 7, roles: ["member"], groups: [] } as any;
-const manager = {
+const member: User = {
+  id: 7,
+  roles: ["member"],
+  groups: [],
+} as unknown as User;
+const manager: User = {
   id: 1,
   roles: ["staff"],
-  groups: [{ slug: "ea", permissions: { manage_events: true } }],
-} as any;
-const contentManager = {
+  groups: [
+    { slug: "ea", permissions: { manage_events: true } } as unknown as Group,
+  ],
+} as unknown as User;
+const contentManager: User = {
   id: 2,
   roles: ["staff"],
-  groups: [{ slug: "pr", permissions: { manage_content: true } }],
-} as any;
-const formManager = {
+  groups: [
+    { slug: "pr", permissions: { manage_content: true } } as unknown as Group,
+  ],
+} as unknown as User;
+const formManager: User = {
   id: 3,
   roles: ["staff"],
-  groups: [{ slug: "ad", permissions: { manage_forms: true } }],
-} as any;
-const visitor = { id: 9, roles: ["visitor"], groups: [] } as any;
+  groups: [
+    { slug: "ad", permissions: { manage_forms: true } } as unknown as Group,
+  ],
+} as unknown as User;
+const visitor: User = {
+  id: 9,
+  roles: ["visitor"],
+  groups: [],
+} as unknown as User;
 
-const as = (user: any) => ({ req: { user } }) as any;
+const as = <T>(user: T) => ({ req: { user: user as User } as PayloadRequest });
 
 describe("form-submissions access", () => {
   it("scopes a member to their own submissions", () => {
@@ -67,7 +81,7 @@ describe("form-submissions access", () => {
 });
 
 describe("registrations beforeChange guard", () => {
-  const guard = (Registrations.hooks!.beforeChange as any[])[0];
+  const guard = Registrations.hooks!.beforeChange![0] as CallableFunction;
 
   it("strips status and ownership changes from a member update", () => {
     const data = guard({
@@ -235,6 +249,8 @@ import { Tags } from "@/collections/Tags";
 import { TeamMembers } from "@/collections/TeamMembers";
 import { FeatureRequests } from "@/collections/FeatureRequests";
 import { FormAssignments } from "@/collections/FormAssignments";
+import { Group, User } from "@/__generated__/payload-types";
+import { PayloadRequest } from "payload";
 
 /*
   The tiers. Two overlapping systems meet here: `roles` on the user and
@@ -566,7 +582,7 @@ describe("events and registrations write access", () => {
 describe("attendings contact field is not public", () => {
   const contact = (Attendings.fields as any[]).find(f => f.name === "contact");
   const readContact = (user: any, doc: any) =>
-    contact.access.read({ req: { user }, doc });
+    contact.access.read({ req: { user }, doc }) as boolean;
 
   it("hides email and phone from anonymous callers", () => {
     /*

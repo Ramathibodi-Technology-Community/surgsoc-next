@@ -1,4 +1,4 @@
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 const REQUIRED_PROFILE_FIELDS = [
   { path: "name_thai.first_name", label: "Thai First Name" },

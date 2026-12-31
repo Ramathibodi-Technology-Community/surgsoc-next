@@ -251,13 +251,7 @@ export default function EventView({
               )}
               {event.participantDetail ? (
                 <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <RichText
-                    data={
-                      event.participantDetail as React.ComponentProps<
-                        typeof RichText
-                      >["data"]
-                    }
-                  />
+                  <RichText data={event.participantDetail} />
                 </div>
               ) : (
                 <p className="text-body text-muted-foreground">

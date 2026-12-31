@@ -43,9 +43,7 @@ export default async function NewEvent({
     : null;
   if (
     parentParam
-      ? !parent ||
-        parent.event_structure !== "multi_day" ||
-        !canManageEvent(user, parent)
+      ? parent?.event_structure !== "multi_day" || !canManageEvent(user, parent)
       : !hasPermission(user, "manage_events")
   )
     notFound();

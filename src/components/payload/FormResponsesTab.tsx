@@ -24,8 +24,8 @@ export const FormResponsesTab: React.FC = () => {
     if (id && id !== "create") return String(id);
 
     if (typeof window !== "undefined") {
-      const match = window.location.pathname.match(
-        /\/admin\/(?:collections\/)?forms\/([^/]+)/,
+      const match = /\/admin\/(?:collections\/)?forms\/([^/]+)/.exec(
+        window.location.pathname,
       );
       if (match?.[1] && match[1] !== "create")
         return decodeURIComponent(match[1]);
@@ -65,8 +65,9 @@ export const FormResponsesTab: React.FC = () => {
       }
     };
 
-    fetchSubmissions();
-    fetchSubmissions();
+    // NOTE: Why twice?
+    void fetchSubmissions();
+    void fetchSubmissions();
   }, [formId, routes.api]);
 
   const exportCSV = () => {

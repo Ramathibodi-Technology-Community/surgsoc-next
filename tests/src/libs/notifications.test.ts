@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { EmailPayload, sendEmail } from "@/libs/email/sender";
+import type { RegistrationAcceptedEmailProps } from "@/libs/email/templates/registration-accepted";
+import type { RegistrationConfirmedEmailProps } from "@/libs/email/templates/registration-confirmed";
 
-const sendEmailMock = vi.fn();
+const sendEmailMock = vi.fn<typeof sendEmail>();
 
 vi.mock("@/libs/email/sender", () => ({ sendEmail: sendEmailMock }));
 
@@ -46,11 +49,13 @@ describe("NotificationService", { timeout: 15000 }, () => {
     });
 
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
-    const arg = sendEmailMock.mock.calls[0][0];
+    const arg = sendEmailMock.mock.calls[0][0] as EmailPayload<
+      React.ReactElement<RegistrationAcceptedEmailProps>
+    >;
     expect(arg.to).toBe("member@example.com");
     expect(arg.subject).toBe("You're accepted: Surgery Workshop");
-    expect(arg.react.props.message).toBe("Meet at reception.");
-    expect(arg.react.props.requiresLoa).toBe(false);
+    expect(arg.react?.props.message).toBe("Meet at reception.");
+    expect(arg.react?.props.requiresLoa).toBe(false);
   });
 });
 
@@ -63,7 +68,8 @@ it("links confirmed recipients to their event joining instructions", async () =>
     event: { id: 10, name: "Workshop", date_begin: "2026-10-01T08:00:00Z" },
     user: { email: "member@example.com" },
   });
-  expect(sendEmailMock.mock.calls[0][0].react.props.detailsUrl).toBe(
-    "https://example.com/events/10",
-  );
+  const arg = sendEmailMock.mock.calls[0][0] as EmailPayload<
+    React.ReactElement<RegistrationConfirmedEmailProps>
+  >;
+  expect(arg.react?.props.detailsUrl).toBe("https://example.com/events/10");
 });

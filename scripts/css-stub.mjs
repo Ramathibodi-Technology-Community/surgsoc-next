@@ -8,8 +8,8 @@
  * Used via: --import ./scripts/css-stub.mjs
  */
 
-import { register, registerHooks } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { registerHooks } from "node:module";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 // Use an absolute path to THIS file as the sentinel base, so it always exists on disk.

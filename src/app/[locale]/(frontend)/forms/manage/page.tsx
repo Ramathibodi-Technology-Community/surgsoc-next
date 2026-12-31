@@ -105,7 +105,7 @@ export default async function ManageForms({
   const rows = result.docs.map((form, index) => {
     const { kind, event } = kindOf(form.id);
     const count = responses[index].totalDocs;
-    const shut = formClosedReason(form as never, count);
+    const shut = formClosedReason(form, count);
     const group = shut
       ? "closed"
       : kind || assignments[index].totalDocs > 0

@@ -105,7 +105,7 @@ export default async function AccountPage({
     getBlockingForms(payload, user.id),
   ]);
 
-  const assignments = assignmentsResult.docs.filter((assignment: any) =>
+  const assignments = assignmentsResult.docs.filter(assignment =>
     ["pending", "overdue"].includes(assignmentState(assignment)),
   );
   const registrations = registrationsResult.docs;
@@ -118,7 +118,7 @@ export default async function AccountPage({
       typeof reg.event === "object" && reg.event !== null ? reg.event : null,
     )
     .filter(Boolean)
-    .map(event => mapPayloadEvent(event as never));
+    .map(event => mapPayloadEvent(event));
 
   const missingProfileFields = getMissingProfileFields(user as any);
   const profileComplete = missingProfileFields.length === 0;

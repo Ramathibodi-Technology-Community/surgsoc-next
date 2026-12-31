@@ -1,19 +1,16 @@
 import { CollectionConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
 import { ensureAcademicTermTag } from "../libs/academic-term";
-import { User } from "@/payload-types";
+import { User } from "@/__generated__/payload-types";
 
 export const TeamMembers: CollectionConfig = {
   slug: "team-members",
   admin: { useAsTitle: "position", group: "Content" },
   access: {
     read: () => true,
-    create: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    delete: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   hooks: {
     // Defaults a new member to the current term so nobody has to know

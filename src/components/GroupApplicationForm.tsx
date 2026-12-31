@@ -14,11 +14,13 @@ export interface ApplySession {
   name: string;
   when: string;
   note?: string;
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
   form: any | null;
 }
 
 interface Props {
   eventId: number;
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
   common: any | null;
   sessions: ApplySession[];
   user: any;

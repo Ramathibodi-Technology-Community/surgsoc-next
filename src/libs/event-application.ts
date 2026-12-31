@@ -1,5 +1,5 @@
 import type { Payload } from "payload";
-import type { Event, User } from "@/payload-types";
+import type { Event, User } from "@/__generated__/payload-types";
 import { checkUserActionGate } from "./user-action-gate";
 import { idOf } from "./form-assignment-lifecycle";
 import { ResourceScheduling, registrationCutoff } from "./resource-scheduling";
@@ -12,7 +12,25 @@ import {
 } from "./event-workflow";
 
 /** A session runs its own window; one it leaves blank follows the group. A group switched closed closes every session. */
-export function sessionRegistration(day: Event, parent: Event) {
+export function sessionRegistration(
+  day: Pick<
+    Event,
+    | "is_registration_closed"
+    | "status_override"
+    | "registration_opens_at"
+    | "date_end"
+    | "date_begin"
+    | "registration_closes_at"
+    | "subscription_form"
+  >,
+  parent: Pick<
+    Event,
+    | "is_registration_closed"
+    | "status_override"
+    | "registration_opens_at"
+    | "registration_closes_at"
+  >,
+) {
   // The registration-closed flag shuts a resource unless that resource is forced open, as the standalone gate does.
   const flagClosed =
     (parent.is_registration_closed && parent.status_override !== "open") ||
@@ -31,7 +49,7 @@ export function sessionRegistration(day: Event, parent: Event) {
   const { isOpen } = ResourceScheduling.isOpen({
     opens_at: opens,
     closes_at: closes,
-    status_override: status_override as "auto" | "open" | "closed" | null,
+    status_override: status_override,
   });
   return { isOpen, opens, closes, extraForm: idOf(day.subscription_form) };
 }

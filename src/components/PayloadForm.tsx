@@ -39,29 +39,29 @@ export default function PayloadForm({
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
+    (e: React.SubmitEvent) => {
       e.preventDefault();
       if (preview) return;
       setIsSubmitting(true);
       setError(null);
-      try {
-        await onSubmit?.(formData);
-        // "Go to a link" on the After sending tab: members leave for the link instead of seeing the message.
-        const redirectUrl =
-          (form as { confirmationType?: string; redirect?: { url?: string } })
-            .confirmationType === "redirect"
-            ? (form as { redirect?: { url?: string } }).redirect?.url
-            : null;
-        if (redirectUrl) {
-          window.location.assign(redirectUrl);
-          return;
-        }
-        setSuccess(true);
-        setFormData({});
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Submission failed");
-      }
-      setIsSubmitting(false);
+      onSubmit?.(formData)
+        .then(() => {
+          // "Go to a link" on the After sending tab: members leave for the link instead of seeing the message.
+          const redirectUrl =
+            form.confirmationType === "redirect" ? form.redirect?.url : null;
+          if (redirectUrl) {
+            window.location.assign(redirectUrl);
+            return;
+          }
+          setSuccess(true);
+          setFormData({});
+        })
+        .catch(err => {
+          setError(err instanceof Error ? err.message : "Submission failed");
+        })
+        .finally(() => {
+          setIsSubmitting(false);
+        });
     },
     [formData, onSubmit, preview],
   );
@@ -85,6 +85,7 @@ export default function PayloadForm({
         states what is now on record; the exclamation adds nothing the check
         mark has not already carried.
       */
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const confirmation = form.confirmationMessage;
 
     return (

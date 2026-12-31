@@ -5,7 +5,7 @@ import config from "@payload-config";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { findTags } from "@/libs/tags";
 
 const profileSchema = z.object({
@@ -256,15 +256,13 @@ export async function updateProfile(
         // serialised into a hidden field by the client, and writing `[]`
         // because that field never arrived would empty the list.
         if (formData.has("social_media_json")) {
-          data.social_media = d.social_media as NonNullable<
-            User["social_media"]
-          >;
+          data.social_media = d.social_media;
         }
         break;
 
       case "portfolio":
         if (formData.has("portfolio_json")) {
-          data.portfolio = d.portfolio as NonNullable<User["portfolio"]>;
+          data.portfolio = d.portfolio;
         }
         break;
 
@@ -279,7 +277,7 @@ export async function updateProfile(
         if (interests === null) {
           return { success: false, message: "Unrecognised interest." };
         }
-        data.interests = interests as NonNullable<User["interests"]>;
+        data.interests = interests;
         break;
       }
     }

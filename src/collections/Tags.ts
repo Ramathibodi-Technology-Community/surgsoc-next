@@ -1,6 +1,6 @@
 import { CollectionConfig, Where } from "payload";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 /**
  * The shared label vocabulary: event types, departments, specialties, academic
@@ -32,12 +32,9 @@ export const Tags: CollectionConfig = {
   access: {
     // Public on purpose — see the note above.
     read: () => true,
-    create: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    delete: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   defaultSort: "sort_order",
   fields: [

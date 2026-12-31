@@ -16,7 +16,7 @@ const DISABLED_MESSAGE =
 describe("users password-reset beforeOperation gate", () => {
   // Payload auto-exposes forgot-password/reset-password on this collection;
   // this hook is the only place that can block those REST routes.
-  const gate = (Users.hooks!.beforeOperation as any[])[0];
+  const gate = Users.hooks!.beforeOperation![0];
 
   beforeEach(() => {
     getSiteSettingsMock.mockReset();
@@ -25,14 +25,14 @@ describe("users password-reset beforeOperation gate", () => {
   it("blocks forgotPassword when the toggle is off", async () => {
     getSiteSettingsMock.mockResolvedValue({ enablePasswordReset: false });
     await expect(
-      gate({ operation: "forgotPassword", req: {} }),
+      gate({ operation: "forgotPassword", req: {} } as any),
     ).rejects.toThrow(DISABLED_MESSAGE);
   });
 
   it("allows forgotPassword when the toggle is on", async () => {
     getSiteSettingsMock.mockResolvedValue({ enablePasswordReset: true });
     await expect(
-      gate({ operation: "forgotPassword", req: {} }),
+      gate({ operation: "forgotPassword", req: {} } as any),
     ).resolves.toBeUndefined();
   });
 
@@ -46,7 +46,7 @@ describe("users password-reset beforeOperation gate", () => {
   it("does not attempt to gate resetPassword, which Payload never routes here", async () => {
     getSiteSettingsMock.mockResolvedValue({ enablePasswordReset: false });
     await expect(
-      gate({ operation: "resetPassword", req: {} }),
+      gate({ operation: "resetPassword", req: {} } as any),
     ).resolves.toBeUndefined();
     expect(getSiteSettingsMock).not.toHaveBeenCalled();
   });
@@ -54,13 +54,13 @@ describe("users password-reset beforeOperation gate", () => {
   it("fails closed when the settings read throws", async () => {
     getSiteSettingsMock.mockRejectedValue(new Error("db unreachable"));
     await expect(
-      gate({ operation: "forgotPassword", req: {} }),
+      gate({ operation: "forgotPassword", req: {} } as any),
     ).rejects.toThrow(DISABLED_MESSAGE);
   });
 
   it("ignores unrelated operations without reading settings", async () => {
     await expect(
-      gate({ operation: "create", req: {} }),
+      gate({ operation: "create", req: {} } as any),
     ).resolves.toBeUndefined();
     expect(getSiteSettingsMock).not.toHaveBeenCalled();
   });

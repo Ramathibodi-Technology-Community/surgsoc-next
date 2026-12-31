@@ -2,7 +2,7 @@ import type { GlobalConfig } from "payload";
 import { revalidateTag } from "next/cache";
 import { hasPermission } from "../libs/permissions";
 import { SITE_SETTINGS_TAG } from "../libs/site-settings";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
@@ -10,8 +10,7 @@ export const SiteSettings: GlobalConfig = {
   admin: { group: "Settings" },
   access: {
     read: () => true,
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   hooks: {
     /*

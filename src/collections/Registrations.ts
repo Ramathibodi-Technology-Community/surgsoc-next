@@ -8,7 +8,7 @@ import { isCanonicalApplication } from "../libs/event-applicants";
 
 import { CollectionConfig, Where } from "payload";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "../payload-types";
+import type { User } from "../__generated__/payload-types";
 import {
   cancelDormantEventReflection,
   reconcileEventReflection,
@@ -36,8 +36,7 @@ export const Registrations: CollectionConfig = {
       // status, owner or selection audit. Creation is manage_events-only (access.create);
       // members apply through submitEventApplication's Local API call.
       ({ req, data }) => {
-        if (!req.user || hasPermission(req.user as User, "manage_events"))
-          return data;
+        if (!req.user || hasPermission(req.user, "manage_events")) return data;
         delete data.selected_by;
         delete data.selected_at;
         delete data.event;
@@ -220,25 +219,25 @@ export const Registrations: CollectionConfig = {
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       return {
         or: [
           { user: { equals: user.id } },
           { "event.owner": { equals: user.id } },
           { "event.parent_event.owner": { equals: user.id } },
-        ],
-      } as Where;
+        ] as const,
+      };
     },
-    create: ({ req: { user } }) => hasPermission(user as User, "manage_events"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_events"),
     update: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       // Where-query: only match rows owned by this user
       return { user: { equals: user.id } };
     },
     delete: ({ req: { user } }) => {
       if (!user) return false;
-      return hasPermission(user as User, "manage_events");
+      return hasPermission(user, "manage_events");
     },
   },
   fields: [

@@ -10,7 +10,7 @@ import {
   isSuperadmin,
   type Permission,
 } from "@/libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { getMissingProfileFields } from "@/libs/profile-completion";
 import { buildTagLookup, findTags } from "@/libs/tags";
 import { isEnumValue } from "@/libs/utils";
@@ -677,16 +677,17 @@ function normalizeDocsByEntity(
   format: InputFormat,
   rawText: string,
 ): Record<string, unknown>[] {
-  if (format === "json") {
+  if (format === InputFormat.JSON) {
     const parsed = JSON.parse(rawText);
     return parseJSONDocsByEntity(parsed, entity).map(doc => cleanDoc(doc));
   }
 
   const rows = csvRowsToObjects(rawText);
-  if (entity === "users") return normalizeUsersFromCSV(rows);
-  if (entity === "events") return normalizeEventsFromCSV(rows);
-  if (entity === "forms") return normalizeFormsFromCSV(rows);
-  if (entity === "registrations") return normalizeRegistrationsFromCSV(rows);
+  if (entity === ImportEntity.Users) return normalizeUsersFromCSV(rows);
+  if (entity === ImportEntity.Events) return normalizeEventsFromCSV(rows);
+  if (entity === ImportEntity.Forms) return normalizeFormsFromCSV(rows);
+  if (entity === ImportEntity.Registrations)
+    return normalizeRegistrationsFromCSV(rows);
   return normalizeFormSubmissionsFromCSV(rows);
 }
 
@@ -1003,11 +1004,12 @@ async function validateDocsByEntity(
   stats: Record<string, CollectionStats>,
   actor: User,
 ): Promise<boolean> {
-  if (entity === "users")
+  if (entity === ImportEntity.Users)
     return validateUsers(payload, rows, details, stats, actor);
-  if (entity === "events") return validateEvents(payload, rows, details, stats);
-  if (entity === "forms") return validateForms(rows, details, stats);
-  if (entity === "registrations")
+  if (entity === ImportEntity.Events)
+    return validateEvents(payload, rows, details, stats);
+  if (entity === ImportEntity.Forms) return validateForms(rows, details, stats);
+  if (entity === ImportEntity.Registrations)
     return validateRegistrations(payload, rows, details, stats);
   return validateFormSubmissions(rows, details, stats);
 }
@@ -1342,22 +1344,30 @@ export async function importDataAction(
       };
     }
 
-    if (entity === "users")
-      await importUsers(payload, rows, collectionStats, details, user);
-    if (entity === "events")
-      await importEvents(payload, rows, collectionStats, details);
-    if (entity === "forms")
-      await importForms(payload, rows, collectionStats, details);
-    if (entity === "form-submissions")
-      await importFormSubmissions(payload, rows, collectionStats, details);
-    if (entity === "registrations") {
-      await importRegistrations(
-        payload,
-        rows,
-        collectionStats,
-        details,
-        notifyOnImport,
-      );
+    switch (entity) {
+      case ImportEntity.Users:
+        await importUsers(payload, rows, collectionStats, details, user);
+        break;
+      case ImportEntity.Events:
+        await importEvents(payload, rows, collectionStats, details);
+        break;
+      case ImportEntity.Forms:
+        await importForms(payload, rows, collectionStats, details);
+        break;
+      case ImportEntity.FormSubmissions:
+        await importFormSubmissions(payload, rows, collectionStats, details);
+        break;
+      case ImportEntity.Registrations: {
+        await importRegistrations(
+          payload,
+          rows,
+          collectionStats,
+          details,
+          notifyOnImport,
+        );
+      }
+      default:
+        break;
     }
 
     const hasFailures = Object.values(stats).some(entry => entry.failed > 0);

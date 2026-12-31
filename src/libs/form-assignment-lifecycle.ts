@@ -1,8 +1,9 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import { ensureAcademicTermTag } from "./academic-term";
+import { FormDefinition } from "./forms/validation";
 
-type Id = string | number;
-type Relation = Id | { id: Id } | null | undefined;
+export type Id = string | number;
+export type Relation = Id | { id: Id } | null | undefined;
 
 export const enum AssignmentKind {
   EVENT_REFLECTION = "event_reflection",
@@ -59,7 +60,7 @@ export function isBlockingAssignment(
   assignment: Parameters<typeof assignmentState>[0],
   now = new Date(),
 ) {
-  return assignmentState(assignment, now) === "overdue";
+  return assignmentState(assignment, now) === AssignmentState.OVERDUE;
 }
 
 /**
@@ -183,7 +184,7 @@ export async function ensureFormAssignments(
         else {
           failed++;
           payload.logger.error(
-            `[FormAssignment] Could not assign form ${input.form} to user ${user}: ${error}`,
+            `[FormAssignment] Could not assign form ${input.form} to user ${user}: ${error as Error}`,
           );
         }
       }
@@ -308,10 +309,10 @@ export async function currentAcademicYear(
 
 export async function reconcileAnnualSurvey(
   payload: Payload,
-  form: any,
+  form: FormDefinition,
   users?: Id[],
   assignedBy?: Id | null,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   if (
     !form.annual_survey_enabled ||
@@ -333,7 +334,7 @@ export async function reconcileAnnualSurvey(
         overrideAccess: true,
         req,
       })
-    ).docs.map((user: any) => user.id);
+    ).docs.map(user => user.id);
   return ensureFormAssignments(payload, {
     form: form.id,
     users: memberIds,

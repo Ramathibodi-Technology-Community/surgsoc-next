@@ -13,7 +13,7 @@ const ENTITY_BY_COLLECTION: Record<string, string> = {
 
 export function CollectionImportLink() {
   const pathname = usePathname();
-  const match = pathname.match(/\/admin\/collections\/([^/]+)/);
+  const match = /\/admin\/collections\/([^/]+)/.exec(pathname);
   const collection = match?.[1] || "";
   const entity = ENTITY_BY_COLLECTION[collection];
 

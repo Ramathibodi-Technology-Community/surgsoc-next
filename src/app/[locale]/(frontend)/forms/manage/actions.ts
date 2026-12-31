@@ -4,7 +4,10 @@ import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
 import { hasPermission } from "@/libs/permissions";
-import { validateFormDefinition } from "@/libs/forms/validation";
+import {
+  FormDefinition,
+  validateFormDefinition,
+} from "@/libs/forms/validation";
 import { revalidatePath } from "next/cache";
 import { mutationErrorMessage } from "@/libs/utils";
 
@@ -54,7 +57,7 @@ export async function saveForm(
       throw new Error("Enter a link that starts with / or https://.");
     data.redirect = { url };
   }
-  validateFormDefinition(data);
+  validateFormDefinition(data as FormDefinition);
   let form;
   try {
     form = id

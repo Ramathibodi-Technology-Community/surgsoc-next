@@ -17,13 +17,21 @@ const DEFAULT_MAPPINGS: FieldMapping[] = [
   { formFieldName: "line_id", userFieldPath: "contact.line_id" },
 ];
 
-export function getNestedValue(obj: any, path: string): any {
+export function getNestedValue(obj: any, path: string): string | undefined {
   if (!obj || !path) return undefined;
-  const value = path.split(".").reduce((current, key) => current?.[key], obj);
+
+  const value: unknown = path
+    .split(".")
+    .reduce((current, key) => current?.[key], obj);
   if (value && typeof value === "object" && "id" in value) {
-    return value.label || value.label_th || value.slug || String(value.id);
+    return (
+      ("label" in value && (value.label as string)) ||
+      ("label_th" in value && (value.label_th as string)) ||
+      ("slug" in value && (value.slug as string)) ||
+      String(value.id)
+    );
   }
-  return value;
+  return value as string | undefined;
 }
 
 export function prefillFormData(
@@ -58,7 +66,7 @@ export function prefillFormData(
           // An unpopulated relationship is a bare tag id; its digits are not the year.
           value =
             typeof user.academic?.year === "object"
-              ? String(value).match(/\d+/)?.[0]
+              ? /\d+/.exec(String(value))?.[0]
               : undefined;
         } else if (field.blockType === "select") {
           const year = user.academic?.year;

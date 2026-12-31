@@ -5,9 +5,15 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
-// TODO: scan for usage of deprecated features (would require type-linting I can't bother setting up yet)
 export default defineConfig([
-  tseslint.configs.stylistic,
+  {
+    files: [tseslint.globs.jsts],
+    extends: [
+      tseslint.configs.recommendedTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+    ],
+    languageOptions: { parserOptions: { projectService: true } },
+  },
   ...nextVitals,
   ...nextTs,
   prettier,
@@ -26,7 +32,20 @@ export default defineConfig([
       "@next/next/no-img-element": "off",
       "react/no-unescaped-entities": "off",
 
+      // TODO: set as error
+      "@typescript-eslint/no-deprecated": "warn",
+
+      // TODO: set as error (default; just remove these)
       "@typescript-eslint/no-empty-function": "off",
+      "@typescript-eslint/require-await": "warn",
+      "@typescript-eslint/no-misused-promises": "warn",
+      "@typescript-eslint/no-base-to-string": "warn",
+      "@typescript-eslint/prefer-nullish-coalescing": "warn",
+      "@typescript-eslint/no-unsafe-assignment": "warn",
+      "@typescript-eslint/no-unsafe-argument": "warn",
+      "@typescript-eslint/no-unsafe-call": "warn",
+      "@typescript-eslint/no-unsafe-member-access": "warn",
+      "@typescript-eslint/no-unsafe-return": "warn",
     },
   },
   globalIgnores([
@@ -36,5 +55,9 @@ export default defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".husky/",
+    "*.config.mjs",
+    "src/__generated__",
+    "scripts/css-stub.mjs",
   ]),
 ]);

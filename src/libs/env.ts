@@ -86,5 +86,5 @@ export function assertAppEnv(env: NodeJS.ProcessEnv = process.env): string {
     );
   }
 
-  return env.PAYLOAD_SECRET as string;
+  return env.PAYLOAD_SECRET!;
 }

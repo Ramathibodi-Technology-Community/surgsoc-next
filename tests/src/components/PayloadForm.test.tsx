@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeAll } from "vitest";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import PayloadForm from "@/components/PayloadForm";
+import { Form, FormFieldBlock } from "@payloadcms/plugin-form-builder/types";
 
 /**
  * PayloadForm used to re-run its prefill in a `useEffect` keyed on
@@ -21,7 +22,7 @@ beforeAll(() => {
 describe("PayloadForm prefill", () => {
   it("does not overwrite user-typed input when form.fields gets a new-but-equal identity", async () => {
     const user = { name_english: { first_name: "Ann" } };
-    const fieldsV1 = [
+    const fieldsV1: FormFieldBlock[] = [
       { blockType: "text", name: "first_name", label: "First name" },
     ];
 
@@ -32,30 +33,32 @@ describe("PayloadForm prefill", () => {
     await act(async () => {
       root.render(
         React.createElement(PayloadForm, {
-          form: { fields: fieldsV1 } as any,
+          form: { fields: fieldsV1 } as Form,
           onSubmit: vi.fn(),
           user,
         }),
       );
     });
 
-    const input = container.querySelector("#first_name") as any;
-    expect(input.value).toBe("Ann"); // sanity: prefill still works
+    const input = container.querySelector<HTMLInputElement>("#first_name");
+    expect(input?.value).toBe("Ann"); // sanity: prefill still works
 
     // User types over the prefilled value.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const nativeSetter = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       "value",
     )!.set!;
     await act(async () => {
+      if (!input) return;
       nativeSetter.call(input, "Bob");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(input.value).toBe("Bob");
+    expect(input?.value).toBe("Bob");
 
     // Parent re-renders with a brand-new `fields` array identity (same
     // content) — this is what used to re-trigger the prefill effect.
-    const fieldsV2 = [
+    const fieldsV2: FormFieldBlock[] = [
       { blockType: "text", name: "first_name", label: "First name" },
     ];
     expect(fieldsV2).not.toBe(fieldsV1);
@@ -63,14 +66,14 @@ describe("PayloadForm prefill", () => {
     await act(async () => {
       root.render(
         React.createElement(PayloadForm, {
-          form: { fields: fieldsV2 } as any,
+          form: { fields: fieldsV2 } as Form,
           onSubmit: vi.fn(),
           user,
         }),
       );
     });
 
-    expect(input.value).toBe("Bob"); // must not be reverted to the prefilled 'Ann'
+    expect(input?.value).toBe("Bob"); // must not be reverted to the prefilled 'Ann'
   });
 
   it("renders a linked confirmation after submission", async () => {
@@ -125,7 +128,7 @@ describe("PayloadForm prefill", () => {
     await act(async () => {
       root.render(
         React.createElement(PayloadForm, {
-          form: { fields: [], confirmationMessage } as any,
+          form: { fields: [] as FormFieldBlock[], confirmationMessage } as Form,
           onSubmit: vi.fn(async () => {}),
         }),
       );

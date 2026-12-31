@@ -4,7 +4,7 @@ import config from "@payload-config";
 import { headers } from "next/headers";
 import { findTags } from "@/libs/tags";
 import { hasPermission, isUserRole } from "@/libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 import { csvCell } from "@/libs/csv";
 
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
 
-  if (!hasPermission(user as User, "export_data")) {
+  if (!hasPermission(user, "export_data")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         "Registration ID,Status,User ID,Name (TH),Nickname,Email,Phone,Student ID,Year,Submitted At\n";
 
       docs.forEach(doc => {
-        const u = doc.user as any;
+        const u = doc.user;
         if (!u || typeof u === "string" || typeof u === "number") return; // Should not happen with depth 1 check
 
         const name = u.name_thai

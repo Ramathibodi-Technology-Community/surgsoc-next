@@ -9,7 +9,7 @@ import {
   reconcileEventReflection,
 } from "../libs/form-assignment-lifecycle";
 import { tagsOfKind } from "../libs/tags";
-import { User } from "@/payload-types";
+import { User } from "@/__generated__/payload-types";
 import { isSampleField } from "@/libs/sample-data";
 
 export const Events: CollectionConfig = {
@@ -35,33 +35,33 @@ export const Events: CollectionConfig = {
   },
   access: {
     read: ({ req: { user } }) => {
-      if (user && hasPermission(user as User, "manage_events")) return true;
+      if (user && hasPermission(user, "manage_events")) return true;
       return publicEventWhere;
     },
     create: ({ req: { user } }) => {
       if (!user) return false;
-      return hasPermission(user as User, "manage_events");
+      return hasPermission(user, "manage_events");
     },
     update: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       // Event owners can update their own events
       return {
         or: [
           { owner: { equals: user.id } },
           { "parent_event.owner": { equals: user.id } },
-        ],
-      } as Where;
+        ] as const,
+      };
     },
     delete: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       return {
         or: [
           { owner: { equals: user.id } },
           { "parent_event.owner": { equals: user.id } },
-        ],
-      } as Where;
+        ] as const,
+      };
     },
   },
   hooks: {
@@ -81,11 +81,7 @@ export const Events: CollectionConfig = {
             Object.prototype.hasOwnProperty.call(data, field) &&
             data[field] !== originalDoc?.[field],
         );
-        if (
-          changesAssignment &&
-          req.user &&
-          !canAssignForms(req.user as User)
-        ) {
+        if (changesAssignment && req.user && !canAssignForms(req.user)) {
           throw new Error(
             "Only VP, President, or superadmin can change reflection assignment settings.",
           );
@@ -349,7 +345,7 @@ export const Events: CollectionConfig = {
                 // endpoint from leaking hidden details to unauthenticated clients.
                 read: ({ req: { user } }) => {
                   if (!user) return false;
-                  return hasPermission(user as User, "manage_events");
+                  return hasPermission(user, "manage_events");
                 },
               },
             },

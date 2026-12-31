@@ -1,4 +1,4 @@
-import type { User, Group } from "@/payload-types";
+import type { User, Group } from "@/__generated__/payload-types";
 
 /*
   The permission keys a group may grant, and the labels the admin checkboxes
@@ -40,33 +40,37 @@ export function isUserRole(
 }
 
 export function hasGroup(
-  user: User | null | undefined,
+  user: Pick<User, "groups"> | null | undefined,
   groupSlug: string,
 ): boolean {
-  if (!user || !user.groups) return false;
+  if (!user?.groups) return false;
 
-  return user.groups.some(g => {
-    if (typeof g === "string") return false; // Should be populated
-    if (typeof g === "number") return false;
-    return (g as Group).slug === groupSlug;
+  return user.groups.some(group => {
+    if (typeof group === "string") return false; // Should be populated
+    if (typeof group === "number") return false;
+    return group.slug === groupSlug;
   });
 }
 
-export function isSuperadmin(user: User | null | undefined): boolean {
+export function isSuperadmin(
+  user: Pick<User, "roles" | "groups"> | null | undefined,
+): boolean {
   return Boolean(
     user?.roles?.includes("superadmin") || hasGroup(user, "superadmin"),
   );
 }
 
 /** Assignment policy changes carry registration consequences; group capabilities are not enough. */
-export function canAssignForms(user: User | null | undefined): boolean {
+export function canAssignForms(
+  user: Pick<User, "roles"> | null | undefined,
+): boolean {
   return Boolean(
     user?.roles?.some(role => ["vp", "admin", "superadmin"].includes(role)),
   );
 }
 
 export function hasPermission(
-  user: User | null | undefined,
+  user: Pick<User, "roles" | "groups"> | null | undefined,
   permission: Permission,
 ): boolean {
   if (!user) return false;
@@ -84,16 +88,17 @@ export function hasPermission(
 
   if (!user.groups) return false;
 
-  return user.groups.some(g => {
-    if (typeof g === "string" || typeof g === "number") return false;
-    const group = g as Group;
+  return user.groups.some(group => {
+    if (typeof group === "string" || typeof group === "number") return false;
     const perms = group.permissions as Record<string, boolean> | undefined;
     return perms?.[permission] === true;
   });
 }
 
-export function canInteractAsMember(user: User | null | undefined): boolean {
-  if (!user || !user.roles || user.roles.length === 0) return false;
+export function canInteractAsMember(
+  user: Pick<User, "roles"> | null | undefined,
+): boolean {
+  if (!user?.roles || user.roles.length === 0) return false;
 
   return user.roles.some(role =>
     [
@@ -113,17 +118,27 @@ export function canInteractAsMember(user: User | null | undefined): boolean {
  * Owners see their own; only manage_forms can list/edit everyone's.
  */
 export const formSubmissionAccess = {
-  read: ({ req: { user } }: { req: { user?: User | null } }) => {
+  read: ({
+    req: { user },
+  }: {
+    req: { user?: Pick<User, "id" | "roles" | "groups"> | null };
+  }) => {
     if (!user) return false;
     if (hasPermission(user, "manage_forms")) return true;
     return { user: { equals: user.id } };
   },
-  create: ({ req: { user } }: { req: { user?: User | null } }) =>
+  create: ({ req: { user } }: { req: { user?: Pick<User, "roles"> | null } }) =>
     canInteractAsMember(user),
-  update: ({ req: { user } }: { req: { user?: User | null } }) =>
-    hasPermission(user, "manage_forms"),
-  delete: ({ req: { user } }: { req: { user?: User | null } }) =>
-    hasPermission(user, "manage_forms"),
+  update: ({
+    req: { user },
+  }: {
+    req: { user?: Pick<User, "roles" | "groups"> | null };
+  }) => hasPermission(user, "manage_forms"),
+  delete: ({
+    req: { user },
+  }: {
+    req: { user?: Pick<User, "roles" | "groups"> | null };
+  }) => hasPermission(user, "manage_forms"),
 };
 
 /** A group is privileged if it is admin/superadmin or grants any permission. */

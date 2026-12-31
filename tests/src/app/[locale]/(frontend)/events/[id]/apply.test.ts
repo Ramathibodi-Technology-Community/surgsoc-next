@@ -1,4 +1,5 @@
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+import type { RegistrationStatus } from "@/components/events/MemberSessions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const payloadMock = {
@@ -147,9 +148,7 @@ describe("getUserEventStatuses", () => {
   it("returns nothing for an anonymous visitor without querying", async () => {
     const { getUserEventStatuses } = await import("@/libs/event");
 
-    expect(
-      await getUserEventStatuses(payloadMock as any, null, [1, 2]),
-    ).toEqual({});
+    expect(await getUserEventStatuses(payloadMock, null, [1, 2])).toEqual({});
     expect(payloadMock.find).not.toHaveBeenCalled();
   });
 
@@ -162,7 +161,7 @@ describe("getUserEventStatuses", () => {
     });
     const { getUserEventStatuses } = await import("@/libs/event");
 
-    expect(await getUserEventStatuses(payloadMock as any, 7, [1, 2])).toEqual({
+    expect(await getUserEventStatuses(payloadMock, 7, [1, 2])).toEqual({
       "1": "applicant",
       "2": "accepted",
     });
@@ -181,8 +180,9 @@ describe("getUserEventStatuses", () => {
     expect(deriveEventCta(mapPayloadEvent(doc, "applicant"))?.kind).toBe(
       "waiting_list",
     );
-    expect(deriveEventCta(mapPayloadEvent(doc, "accepted"))?.kind).toBe(
-      "confirm",
-    );
+    expect(
+      deriveEventCta(mapPayloadEvent(doc, "accepted" as RegistrationStatus))
+        ?.kind,
+    ).toBe("confirm");
   });
 });

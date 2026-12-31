@@ -16,7 +16,7 @@ const parentField = (Tags.fields as Record<string, any>[]).find(
 const filter = (args: {
   id?: string | number;
   data?: Record<string, unknown>;
-}): Where => parentField.filterOptions(args);
+}): Where => parentField.filterOptions(args) as Where;
 
 describe("Tags.parent filterOptions", () => {
   it("constrains to the same vocabulary on a create, without an id clause", () => {

@@ -11,13 +11,12 @@ import FormField from "@/components/FormField";
  * it — importing boots buildConfig, which needs DATABASE_URL + PAYLOAD_SECRET.
  */
 function configuredBlockTypes(): string[] {
+  // FIXME: too hacky: read and parse the source file
   const src = fs.readFileSync(
     path.resolve(__dirname, "../../../src/payload.config.ts"),
     "utf8",
   );
-  const map = src.match(
-    /formBuilderPlugin\(\{\s*fields: \{([\s\S]*?)\n {6}\} as any,/,
-  );
+  const map = /formBuilderPlugin\(\{\s*fields: \{([\s\S]*?)\n {6}\}/.exec(src);
   if (!map)
     throw new Error("could not locate the formBuilderPlugin fields map");
 

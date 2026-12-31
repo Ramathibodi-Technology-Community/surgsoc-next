@@ -1,8 +1,10 @@
 import {
   validateFormDefinition,
   validateFormAnswers,
+  type FormDefinition,
+  POLICY_FIELDS,
 } from "./libs/forms/validation";
-import { buildConfig } from "payload";
+import { type Block, buildConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
@@ -30,13 +32,14 @@ import {
   conditionalGroup,
 } from "./blocks/form-fields";
 
-import { User } from "./payload-types";
+import { User } from "./__generated__/payload-types";
 import {
   canAssignForms,
   hasPermission,
   formSubmissionAccess,
 } from "./libs/permissions";
 import {
+  AssignmentState,
   assignmentState,
   isBlockingAssignment,
   reconcileAnnualSurvey,
@@ -50,16 +53,24 @@ import { SiteSettings } from "./globals/SiteSettings";
 import { FeatureRequests } from "./collections/FeatureRequests";
 import { assertAppEnv } from "./libs/env";
 import { RegistrationStatus } from "./components/events/MemberSessions";
+import type {
+  BeforeEmail,
+  FieldConfig,
+} from "@payloadcms/plugin-form-builder/types";
+import type {
+  CollectionBeforeChangeHook,
+  CollectionAfterChangeHook,
+  EmailField,
+  CollectionSlug,
+} from "payload";
 
 // The plugin deep-merges our per-field config over its default block with
 // `arrayMerge: (_, source) => source`, so a bare `{ fields: [conditionalGroup] }`
 // WIPES the block's own name/label/required/options fields. Spread them back in.
-const withConditional = (slug: keyof typeof defaultFormFields) => ({
-  fields: [
-    ...(defaultFormFields[slug] as { fields: unknown[] }).fields,
-    conditionalGroup,
-  ],
-});
+const withConditional = (slug: keyof typeof defaultFormFields) =>
+  ({
+    fields: [...(defaultFormFields[slug] as Block).fields, conditionalGroup],
+  }) satisfies FieldConfig;
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -90,7 +101,9 @@ export default buildConfig({
   // Preflights the whole required set, not just this one variable, and returns
   // PAYLOAD_SECRET. See libs/env.ts for why the others only warn.
   secret: assertAppEnv(),
-  typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
+  typescript: {
+    outputFile: path.resolve(dirname, "__generated__", "payload-types.ts"),
+  },
   db: postgresAdapter({
     /*
       This project uses migrations, so dev push has to be off.
@@ -143,16 +156,13 @@ export default buildConfig({
         ranking: RankingBlock,
         checkboxGroup: CheckboxGroupBlock,
         userProfile: UserProfileBlock,
-      } as any,
+      },
       formOverrides: {
         access: {
           read: () => true,
-          create: ({ req: { user } }) =>
-            hasPermission(user as User, "manage_forms"),
-          update: ({ req: { user } }) =>
-            hasPermission(user as User, "manage_forms"),
-          delete: ({ req: { user } }) =>
-            hasPermission(user as User, "manage_forms"),
+          create: ({ req: { user } }) => hasPermission(user, "manage_forms"),
+          update: ({ req: { user } }) => hasPermission(user, "manage_forms"),
+          delete: ({ req: { user } }) => hasPermission(user, "manage_forms"),
         },
         admin: {
           group: "Forms",
@@ -178,36 +188,29 @@ export default buildConfig({
         },
         hooks: {
           beforeChange: [
-            ({ data, originalDoc, operation, req }) => {
-              validateFormDefinition({ ...originalDoc, ...data });
+            (({ data, originalDoc, operation, req }) => {
+              validateFormDefinition({
+                ...originalDoc,
+                ...data,
+              } as FormDefinition);
               if (operation === "create" && req.user) data.owner = req.user.id;
               if (operation === "update" && Object.hasOwn(data, "owner"))
-                data.owner = originalDoc.owner;
-              const policyFields = [
-                "annual_survey_enabled",
-                "survey_academic_year",
-                "survey_activation_at",
-                "survey_deadline",
-              ];
-              const changesPolicy = policyFields.some(
+                data.owner = originalDoc!.owner;
+              const changesPolicy = POLICY_FIELDS.some(
                 field =>
-                  Object.prototype.hasOwnProperty.call(data, field) &&
+                  Object.hasOwn(data, field) &&
                   data[field] !== originalDoc?.[field],
               );
-              if (
-                changesPolicy &&
-                req.user &&
-                !canAssignForms(req.user as User)
-              ) {
+              if (changesPolicy && req.user && !canAssignForms(req.user)) {
                 throw new Error(
                   "Only VP, President, or superadmin can change annual survey assignment policy.",
                 );
               }
               return data;
-            },
+            }) satisfies CollectionBeforeChangeHook<FormDefinition>,
           ],
           afterChange: [
-            async ({ doc, req }) => {
+            (async ({ doc, req }) => {
               await reconcileAnnualSurvey(
                 req.payload,
                 doc,
@@ -215,40 +218,40 @@ export default buildConfig({
                 req.user?.id,
                 req,
               );
-            },
+            }) satisfies CollectionAfterChangeHook<FormDefinition>,
           ],
         },
         fields: ({ defaultFields }) => {
           // Separate fields into tabs for better UX
           // defaultFields: title, fields (blocks), submitButtonLabel, confirmationType,
           //                confirmationMessage, redirect (group), emails (array)
-          const titleField = defaultFields.find((f: any) => f.name === "title");
+          const titleField = defaultFields.find(
+            (f: any) => f.name === "title",
+          )!;
           const fieldsBlock = defaultFields.find(
             (f: any) => f.name === "fields",
-          );
+          )!;
           const submitLabel = defaultFields.find(
             (f: any) => f.name === "submitButtonLabel",
-          );
+          )!;
           const confirmationType = defaultFields.find(
             (f: any) => f.name === "confirmationType",
-          );
+          )!;
           const confirmationMessage = defaultFields.find(
             (f: any) => f.name === "confirmationMessage",
-          );
+          )!;
           const redirect = defaultFields.find(
             (f: any) => f.name === "redirect",
-          );
-          const emails = defaultFields.find(
-            (f: any) => f.name === "emails",
-          ) as any;
+          )!;
+          const emails = defaultFields.find((f: any) => f.name === "emails") as
+            EmailField | undefined;
 
           // The plugin defaults this field to any authenticated user. It holds
           // recipient, CC and BCC addresses, so public form reads must omit it.
           if (emails) {
             emails.access = {
               ...emails.access,
-              read: ({ req: { user } }: any) =>
-                hasPermission(user as User, "manage_forms"),
+              read: ({ req: { user } }) => hasPermission(user, "manage_forms"),
             };
           }
 
@@ -257,8 +260,8 @@ export default buildConfig({
             titleField,
             {
               name: "owner",
-              type: "relationship",
-              relationTo: "users",
+              type: "relationship" as const,
+              relationTo: "users" as const,
               admin: { readOnly: true },
             },
             {
@@ -287,7 +290,7 @@ export default buildConfig({
                   fields: [
                     {
                       name: "annual_survey_enabled",
-                      type: "checkbox",
+                      type: "checkbox" as const,
                       label: "Activate as annual member survey",
                       // Once active, only the Cancel button (which writes via
                       // overrideAccess) may flip this back off — no edit path
@@ -299,8 +302,8 @@ export default buildConfig({
                     },
                     {
                       name: "survey_academic_year",
-                      type: "relationship",
-                      relationTo: "academic-terms",
+                      type: "relationship" as const,
+                      relationTo: "academic-terms" as const,
                       required: true,
                       access: {
                         update: ({ doc }: any) => !doc?.annual_survey_enabled,
@@ -318,7 +321,7 @@ export default buildConfig({
                     },
                     {
                       name: "survey_activation_at",
-                      type: "date",
+                      type: "date" as const,
                       access: {
                         update: ({ doc }: any) => !doc?.annual_survey_enabled,
                       },
@@ -335,7 +338,7 @@ export default buildConfig({
                     },
                     {
                       name: "survey_deadline",
-                      type: "date",
+                      type: "date" as const,
                       required: true,
                       access: {
                         update: ({ doc }: any) => !doc?.annual_survey_enabled,
@@ -357,7 +360,7 @@ export default buildConfig({
                     },
                     {
                       name: "annual_survey_action",
-                      type: "ui",
+                      type: "ui" as const,
                       admin: {
                         condition: (data: any) =>
                           Boolean(data?.annual_survey_enabled),
@@ -376,7 +379,7 @@ export default buildConfig({
                   fields: [
                     {
                       name: "accept_responses",
-                      type: "checkbox",
+                      type: "checkbox" as const,
                       label: "Accept Responses",
                       defaultValue: true,
                       admin: {
@@ -386,7 +389,7 @@ export default buildConfig({
                     },
                     {
                       name: "response_deadline",
-                      type: "date",
+                      type: "date" as const,
                       label: "Response Deadline",
                       admin: {
                         description:
@@ -399,7 +402,7 @@ export default buildConfig({
                     },
                     {
                       name: "response_limit",
-                      type: "number",
+                      type: "number" as const,
                       label: "Response Limit",
                       admin: {
                         description:
@@ -408,7 +411,7 @@ export default buildConfig({
                     },
                     {
                       name: "publish",
-                      type: "group",
+                      type: "group" as const,
                       label: "Submission Policy",
                       fields: [
                         {
@@ -421,7 +424,7 @@ export default buildConfig({
                     },
                     {
                       name: "closed_message",
-                      type: "richText",
+                      type: "richText" as const,
                       label: "Closed Message",
                       admin: {
                         description:
@@ -435,13 +438,13 @@ export default buildConfig({
           ].filter(Boolean) as any[];
         },
       },
-      beforeEmail: (emails, context) => {
-        // @ts-ignore
+      beforeEmail: ((emails, context) => {
+        // @ts-expect-error: Property 'form' does not exist
         if (context?.form?.disableConfirmationEmail) {
           return [];
         }
         return emails;
-      },
+      }) satisfies BeforeEmail<FormDefinition>,
       formSubmissionOverrides: {
         access: formSubmissionAccess,
         admin: {
@@ -457,13 +460,13 @@ export default buildConfig({
           {
             name: "user",
             type: "relationship",
-            relationTo: "users",
+            relationTo: "users" as const,
             admin: { readOnly: true },
           },
           {
             name: "application_event",
             type: "relationship",
-            relationTo: "events",
+            relationTo: "events" as const,
             admin: { readOnly: true },
           },
           { name: "selected_days", type: "json", admin: { readOnly: true } },
@@ -512,7 +515,7 @@ export default buildConfig({
                         })
                       : null);
                   data.submissionData = validateFormAnswers(
-                    form,
+                    form as any,
                     data.submissionData || [],
                     respondent,
                   );
@@ -561,14 +564,14 @@ export default buildConfig({
                   });
                   if (
                     assigned.docs.some(
-                      (assignment: any) =>
-                        assignmentState(assignment) === "dormant",
+                      assignment =>
+                        assignmentState(assignment) === AssignmentState.DORMANT,
                     )
                   ) {
                     throw new Error("This assigned form is not available yet.");
                   }
                   const clearingOverdueAssignment = assigned.docs.some(
-                    (assignment: any) => isBlockingAssignment(assignment),
+                    assignment => isBlockingAssignment(assignment),
                   );
 
                   if (
@@ -588,7 +591,7 @@ export default buildConfig({
                   }
 
                   // Quota check
-                  const payloadForm = form as any;
+                  const payloadForm = form;
                   if (
                     typeof payloadForm.response_limit === "number" &&
                     payloadForm.response_limit > 0
@@ -680,7 +683,7 @@ export default buildConfig({
                   }
                 } catch (err) {
                   req.payload.logger.error(
-                    `[LOA] Error processing auto-decline: ${err}`,
+                    `[LOA] Error processing auto-decline: ${err as Error}`,
                   );
                 }
               }

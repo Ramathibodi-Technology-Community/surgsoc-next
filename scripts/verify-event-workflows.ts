@@ -97,7 +97,7 @@ const parent = await payload.create({
     subscription_form: form.id,
   },
 });
-const days: import("../src/payload-types").Event[] = [];
+const days: import("../src/__generated__/payload-types").Event[] = [];
 for (let i = 0; i < 2; i++)
   days.push(
     await payload.create({

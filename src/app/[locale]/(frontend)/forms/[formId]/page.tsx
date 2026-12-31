@@ -59,14 +59,14 @@ export default async function FormPage({
   }
 
   // Closed: the switch is off, the closing date has passed, or the response limit is reached (design board 6).
-  const responses = (form as any).response_limit
+  const responses = form.response_limit
     ? await payload.count({
         collection: "form-submissions",
         where: { form: { equals: formId } },
       })
     : null;
-  const closedReason = formClosedReason(form as any, responses?.totalDocs ?? 0);
-  const closedMessage = (form as any).publish?.closed_message;
+  const closedReason = formClosedReason(form, responses?.totalDocs ?? 0);
+  const closedMessage = (form.publish as any)?.closed_message;
 
   return (
     <div className="max-w-[680px]">

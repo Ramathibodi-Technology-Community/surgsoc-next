@@ -1,35 +1,37 @@
 import type { ReactElement } from "react";
 import { getErrorMessage } from "@/libs/utils";
 import { createResendClient, getEmailFromAddress } from "./config";
+import type { CreateEmailOptions, CreateEmailResponse } from "resend";
 
-export interface EmailPayload {
+export interface EmailPayload<T extends ReactElement = ReactElement> {
   from?: string;
   to: string | string[];
   subject: string;
-  react?: ReactElement;
+  react?: T;
   html?: string;
 }
 
-export type SendEmailResult =
-  { success: true; data: unknown } | { success: false; error: string };
+export type SendEmailResult<T> =
+  { success: true; data: T } | { success: false; error: string };
 
-interface SenderClient {
-  emails: {
-    send: (payload: EmailPayload & { from: string }) => Promise<unknown>;
-  };
+interface SenderClient<T> {
+  emails: { send: (payload: CreateEmailOptions) => Promise<T> };
 }
 
 type Logger = Pick<Console, "warn" | "info" | "error">;
 
-export interface SendEmailDependencies {
-  client?: SenderClient | null;
+export interface SendEmailDependencies<T> {
+  client?: SenderClient<T> | null;
   logger?: Logger;
 }
 
-export async function sendEmail(
-  payload: EmailPayload,
-  dependencies: SendEmailDependencies = {},
-): Promise<SendEmailResult> {
+export async function sendEmail<
+  T1 extends ReactElement = ReactElement,
+  T2 = CreateEmailResponse,
+>(
+  payload: EmailPayload<T1>,
+  dependencies: SendEmailDependencies<T2> = {},
+): Promise<SendEmailResult<T2>> {
   const from = getEmailFromAddress(payload.from);
   const logger = dependencies.logger ?? console;
   const client = dependencies.client ?? createResendClient();
@@ -43,15 +45,17 @@ export async function sendEmail(
   }
 
   try {
-    const data = await client.emails.send({
+    const data = (await client.emails.send({
+      ...payload,
       from,
-      to: payload.to,
-      subject: payload.subject,
       react: payload.react,
       html: payload.html,
-    });
+    })) as T2;
 
-    logger.info(`Email sent successfully to ${payload.to}`, data);
+    logger.info(
+      `Email sent successfully to ${typeof payload.to === "string" ? payload.to : payload.to.join(", ")}`,
+      data,
+    );
     return { success: true, data };
   } catch (error) {
     const message = getErrorMessage(error);

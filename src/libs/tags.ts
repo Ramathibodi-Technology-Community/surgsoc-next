@@ -28,7 +28,7 @@ export type TagRef = TagLike | number | string | null | undefined;
 
 /** The populated tag, or null when the field holds a bare id or nothing. */
 export function tagDoc(ref: TagRef): TagLike | null {
-  return ref && typeof ref === "object" ? (ref as TagLike) : null;
+  return ref && typeof ref === "object" ? ref : null;
 }
 
 /** The tag's id whether the field is populated or not. */
@@ -127,7 +127,7 @@ export async function findTags(
     depth: 1,
     overrideAccess: true,
   });
-  return docs as TagLike[];
+  return docs;
 }
 
 /**

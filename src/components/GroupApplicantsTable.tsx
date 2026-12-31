@@ -366,7 +366,7 @@ export default function GroupApplicantsTable({
                             className={cn(
                               "flex-1",
                               picked !== d &&
-                                d === "reject" &&
+                                d === Decision.REJECT &&
                                 "text-destructive",
                             )}
                             onClick={() =>

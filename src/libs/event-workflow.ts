@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest, Where } from "payload";
 import { sql } from "@payloadcms/db-postgres";
-import type { Event, User } from "@/payload-types";
+import type { Event, User } from "@/__generated__/payload-types";
 import { canAssignForms, hasPermission } from "./permissions";
 import { idOf } from "./form-assignment-lifecycle";
 import { SEATED_STATUSES } from "./applicant-status";
@@ -23,7 +23,7 @@ export const publicEventWhere: Where = {
 export const topLevelEventWhere: Where = { parent_event: { exists: false } };
 
 export function canManageEvent(
-  user: User | null | undefined,
+  user: Pick<User, "id" | "groups" | "roles"> | null | undefined,
   event: Pick<Event, "owner"> & { parent_event?: unknown },
 ) {
   if (!user) return false;
@@ -269,10 +269,7 @@ export async function promoteWaitingList(
     await payload.update({
       collection: "registrations",
       id: next.id,
-      data: {
-        status: event.registration_selection_mode as
-          RegistrationStatus.ACCEPTED | RegistrationStatus.CONFIRMED,
-      },
+      data: { status: event.registration_selection_mode },
       req,
     });
   }
@@ -280,9 +277,12 @@ export async function promoteWaitingList(
 
 /** Payload/Drizzle commits via session.resolve; queue mail on that commit, never afterChange. */
 export async function queueRegistrationNotification(
-  payload: Payload,
+  payload: Pick<Payload, "findByID"> & {
+    db: Pick<Payload["db"], "sessions">;
+    logger: Pick<Payload["logger"], "error">;
+  },
   registration: any,
-  req: PayloadRequest,
+  req: Pick<PayloadRequest, "transactionID" | "context">,
 ) {
   if (
     req.context?.skipNotifications ||

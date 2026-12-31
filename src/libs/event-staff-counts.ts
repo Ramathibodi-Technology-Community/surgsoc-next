@@ -1,5 +1,8 @@
 import type { Payload } from "payload";
-import { assignmentState } from "@/libs/form-assignment-lifecycle";
+import {
+  AssignmentState,
+  assignmentState,
+} from "@/libs/form-assignment-lifecycle";
 
 /* Numbers for the staff tab badges: only counts that answer "what is waiting on me?" (design.md § Section tabs). */
 export async function staffTabCounts(payload: Payload, eventIds: number[]) {
@@ -35,7 +38,8 @@ export async function staffTabCounts(payload: Payload, eventIds: number[]) {
   return {
     pending: pending.totalDocs,
     applied: applied.totalDocs,
-    overdue: reflections.docs.filter(row => assignmentState(row) === "overdue")
-      .length,
+    overdue: reflections.docs.filter(
+      row => assignmentState(row) === AssignmentState.OVERDUE,
+    ).length,
   };
 }

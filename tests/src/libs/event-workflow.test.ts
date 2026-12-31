@@ -9,16 +9,13 @@ import {
   deriveEventCta,
 } from "@/libs/event";
 import { NotificationService } from "@/libs/notifications";
+import { DatabaseAdapter } from "payload";
 
 describe("event workflows", () => {
   it("allows parent owners to manage their days, but not unrelated members", () => {
-    const event = { owner: 2, parent_event: { owner: 7 } } as any;
-    expect(canManageEvent({ id: 7, roles: ["member"] } as any, event)).toBe(
-      true,
-    );
-    expect(canManageEvent({ id: 8, roles: ["member"] } as any, event)).toBe(
-      false,
-    );
+    const event = { owner: 2, parent_event: { owner: 7 } };
+    expect(canManageEvent({ id: 7, roles: ["member"] }, event)).toBe(true);
+    expect(canManageEvent({ id: 8, roles: ["member"] }, event)).toBe(false);
   });
 
   it("parent cards show day navigation after an application, without inventing an acceptance status", async () => {
@@ -29,7 +26,7 @@ describe("event workflows", () => {
           docs: [{ event: { id: 2, parent_event: 1 }, status: "accepted" }],
         }),
     };
-    const statuses = await getUserEventStatuses(payload as any, 7, [1]);
+    const statuses = await getUserEventStatuses(payload, 7, [1]);
     expect(statuses).toEqual({ "1": "applied", "2": "accepted" });
     const event = mapPayloadEvent(
       {
@@ -59,17 +56,29 @@ describe("event workflows", () => {
       .spyOn(NotificationService, "sendRegistrationAccepted")
       .mockResolvedValue();
     const committed: string[] = [];
-    const session = {
-      resolve: vi.fn(async () => {
-        committed.push("commit");
-      }),
-      db: {},
-    };
     const payload = {
-      db: { sessions: { tx: session } },
+      db: {
+        sessions: new Proxy<NonNullable<DatabaseAdapter["sessions"]>>(
+          {},
+          {
+            get(_, prop) {
+              if (typeof prop !== "string") return;
+              if (Object.hasOwn(_, prop)) return _[prop];
+              _[prop] = {
+                resolve: vi.fn(async () => {
+                  committed.push(prop);
+                }),
+                reject: vi.fn(),
+                db: {},
+              };
+              return _[prop];
+            },
+          },
+        ),
+      },
       findByID: vi
         .fn()
-        .mockImplementation(async ({ collection }) =>
+        .mockImplementation(({ collection }) =>
           collection === "registrations"
             ? { status: "accepted" }
             : { id: 1, name: "Day", location: null },
@@ -77,30 +86,26 @@ describe("event workflows", () => {
       logger: { error: vi.fn() },
     };
     await queueRegistrationNotification(
-      payload as any,
+      payload,
       { id: 1, event: 1, user: 7, status: "accepted" },
-      { transactionID: "tx", context: {} } as any,
+      { transactionID: "tx", context: {} },
     );
     expect(send).not.toHaveBeenCalled();
-    await session.resolve();
-    expect(committed).toEqual(["commit"]);
+    await payload.db.sessions.tx.resolve();
+    expect(committed).toEqual(["tx"]);
     expect(send).toHaveBeenCalledTimes(1);
-    const failedCommit = { resolve: vi.fn(async () => {}), db: {} };
-    (payload.db.sessions as any).failed = failedCommit;
     payload.findByID.mockResolvedValueOnce({ status: "applicant" });
     await queueRegistrationNotification(
-      payload as any,
+      payload,
       { id: 3, event: 1, user: 9, status: "accepted" },
-      { transactionID: "failed", context: {} } as any,
+      { transactionID: "failed", context: {} },
     );
-    await failedCommit.resolve();
+    await payload.db.sessions.failed.resolve();
     expect(send).toHaveBeenCalledTimes(1);
-    const rolledBack = { resolve: vi.fn(async () => {}), db: {} };
-    (payload.db.sessions as any).rollback = rolledBack;
     await queueRegistrationNotification(
-      payload as any,
+      payload,
       { id: 2, event: 1, user: 8, status: "accepted" },
-      { transactionID: "rollback", context: {} } as any,
+      { transactionID: "rollback", context: {} },
     );
     // Rollback does not invoke session.resolve.
     expect(send).toHaveBeenCalledTimes(1);

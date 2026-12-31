@@ -1,7 +1,7 @@
 import { CollectionConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
 import { tagLabel, tagsOfKind } from "../libs/tags";
-import { User } from "@/payload-types";
+import { User } from "@/__generated__/payload-types";
 import { isSampleField } from "@/libs/sample-data";
 
 export const Attendings: CollectionConfig = {
@@ -9,15 +9,12 @@ export const Attendings: CollectionConfig = {
   admin: { useAsTitle: "display_name", group: "Content" },
   access: {
     read: ({ req: { user } }) => {
-      if (user && hasPermission(user as User, "manage_content")) return true;
+      if (user && hasPermission(user, "manage_content")) return true;
       return { is_visible: { equals: true } };
     },
-    create: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    delete: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   fields: [
     {
@@ -103,8 +100,7 @@ export const Attendings: CollectionConfig = {
       */
       access: {
         read: ({ req: { user }, doc }) => {
-          if (user && hasPermission(user as User, "manage_content"))
-            return true;
+          if (user && hasPermission(user, "manage_content")) return true;
           return doc?.is_secretary === true;
         },
       },
