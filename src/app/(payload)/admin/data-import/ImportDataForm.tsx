@@ -8,9 +8,8 @@ import {
   importDataAction,
   validateDataAction,
   type ImportState,
-  ImportEntity,
-  InputFormat,
 } from "./actions";
+import { ImportEntity, InputFormat } from "./types";
 import styles from "./DataImport.module.css";
 import { isEnumValue } from "@/libs/utils";
 

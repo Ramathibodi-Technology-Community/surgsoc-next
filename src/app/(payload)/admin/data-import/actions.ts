@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "crypto";
+import { ImportEntity, InputFormat } from "./types";
 import { headers } from "next/headers";
 import { BasePayload, getPayload } from "payload";
 import config from "@payload-config";
@@ -30,17 +31,6 @@ export interface ImportState {
   stats: Record<string, CollectionStats>;
 }
 
-export enum ImportEntity {
-  Users = "users",
-  Events = "events",
-  Forms = "forms",
-  FormSubmissions = "form-submissions",
-  Registrations = "registrations",
-}
-export enum InputFormat {
-  JSON = "json",
-  CSV = "csv",
-}
 type RowRecord = Record<string, string>;
 
 const INITIAL_STATS: CollectionStats = {
