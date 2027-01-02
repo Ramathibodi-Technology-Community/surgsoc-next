@@ -12,11 +12,12 @@ import {
   visibleEvent,
 } from "@/libs/event-workflow";
 import { mutationErrorMessage } from "@/libs/utils";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 async function changeOwnRegistration(
   eventId: string,
-  from: string[],
-  status: "confirmed" | "declined" | "withdrawn",
+  from: RegistrationStatus[],
+  to: RegistrationStatus,
 ) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
@@ -45,35 +46,41 @@ async function changeOwnRegistration(
     await payload.update({
       collection: "registrations",
       id: registrations.docs[0].id,
-      data: { status },
+      data: { status: to },
       req,
     });
-    return {
-      success: true,
-      message:
-        status === "confirmed"
-          ? "Attendance confirmed!"
-          : status === "withdrawn"
-            ? "Application withdrawn."
-            : "Registration declined.",
-    };
+    return { success: true, message: `Updated to ${to}` };
   });
   if (result.success) revalidatePath("/[locale]/events", "layout");
   return result;
 }
 
 export async function confirmAttendance(eventId: string) {
-  return changeOwnRegistration(eventId, ["accepted"], "confirmed");
+  const res = await changeOwnRegistration(
+    eventId,
+    [RegistrationStatus.ACCEPTED],
+    RegistrationStatus.CONFIRMED,
+  );
+  if (!res.success) return res;
+  return { success: true, message: "Attendance confirmed!" };
 }
 export async function declineAttendance(eventId: string) {
-  return changeOwnRegistration(eventId, ["accepted", "confirmed"], "declined");
+  const res = await changeOwnRegistration(
+    eventId,
+    [RegistrationStatus.ACCEPTED, RegistrationStatus.CONFIRMED],
+    RegistrationStatus.DECLINED,
+  );
+  if (!res.success) return res;
+  return { success: true, message: "Registration declined." };
 }
 export async function withdrawApplication(eventId: string) {
-  return changeOwnRegistration(
+  const res = await changeOwnRegistration(
     eventId,
-    ["applicant", "subscribed"],
-    "withdrawn",
+    [RegistrationStatus.APPLICANT, RegistrationStatus.SUBSCRIBED],
+    RegistrationStatus.WITHDRAWN,
   );
+  if (!res.success) return res;
+  return { success: true, message: "Application withdrawn." };
 }
 
 export async function submitEventApplication(

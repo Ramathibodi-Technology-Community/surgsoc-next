@@ -1,3 +1,8 @@
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  TypeWithID,
+} from "payload";
 import {
   lockEvent,
   promoteWaitingList,
@@ -6,16 +11,24 @@ import {
 import { SEATED_STATUSES } from "../libs/applicant-status";
 import { isCanonicalApplication } from "../libs/event-applicants";
 
-import { CollectionConfig, Where } from "payload";
+import { CollectionConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "../payload-types";
+import type { Registration } from "../__generated__/payload-types";
 import {
   cancelDormantEventReflection,
   reconcileEventReflection,
   idOf,
+  AssignmentSource,
 } from "../libs/form-assignment-lifecycle";
 
-export const Registrations: CollectionConfig = {
+type BeforeChangeArgs<T extends TypeWithID> = Parameters<
+  CollectionBeforeChangeHook<T>
+>[0];
+type AfterChangeArgs<T extends TypeWithID> = Parameters<
+  CollectionAfterChangeHook<T>
+>[0];
+
+export const Registrations: CollectionConfig<"registrations"> = {
   slug: "registrations",
   // One registration per member per event; closes the find-then-create race.
   indexes: [{ fields: ["event", "user"], unique: true }],
@@ -35,8 +48,7 @@ export const Registrations: CollectionConfig = {
       // status, owner or selection audit. Creation is manage_events-only (access.create);
       // members apply through submitEventApplication's Local API call.
       ({ req, data }) => {
-        if (!req.user || hasPermission(req.user as User, "manage_events"))
-          return data;
+        if (!req.user || hasPermission(req.user, "manage_events")) return data;
         delete data.selected_by;
         delete data.selected_at;
         delete data.event;
@@ -47,7 +59,7 @@ export const Registrations: CollectionConfig = {
         delete data.status;
         return data;
       },
-      async ({ data, originalDoc, req }) => {
+      async ({ data, originalDoc, req }: BeforeChangeArgs<Registration>) => {
         const eventId = idOf(data.event ?? originalDoc?.event);
         if (!eventId) throw new Error("An event is required.");
         let event = await req.payload.findByID({
@@ -74,14 +86,14 @@ export const Registrations: CollectionConfig = {
         const submissionId = idOf(data.submission ?? originalDoc?.submission);
         const terminating =
           !!originalDoc?.id &&
-          ["withdrawn", "declined", "rejected"].includes(data.status) &&
-          ["event", "user", "submission"].every(
+          ["withdrawn", "declined", "rejected"].includes(data.status ?? "") &&
+          (["event", "user", "submission"] as const).every(
             field =>
               !Object.hasOwn(data, field) ||
               String(idOf(data[field])) === String(idOf(originalDoc[field])),
           );
         if (
-          SEATED_STATUSES.includes(data.status) &&
+          SEATED_STATUSES.includes(data.status ?? "") &&
           data.status !== originalDoc?.status &&
           !submissionId
         )
@@ -143,7 +155,12 @@ export const Registrations: CollectionConfig = {
       },
     ],
     afterChange: [
-      async ({ doc, previousDoc, req, req: { payload } }) => {
+      async ({
+        doc,
+        previousDoc,
+        req,
+        req: { payload },
+      }: AfterChangeArgs<Registration>) => {
         // Status changed?
         if (doc.status === previousDoc?.status) return;
 
@@ -159,7 +176,7 @@ export const Registrations: CollectionConfig = {
             payload,
             event,
             undefined,
-            "automatic_event",
+            AssignmentSource.AUTOMATIC_EVENT,
             req,
           );
         else if (previousDoc?.status === "confirmed")
@@ -181,7 +198,7 @@ export const Registrations: CollectionConfig = {
             payload,
             parent,
             undefined,
-            "automatic_event",
+            AssignmentSource.AUTOMATIC_EVENT,
             req,
           );
           if (
@@ -209,8 +226,8 @@ export const Registrations: CollectionConfig = {
           }
         }
         if (
-          SEATED_STATUSES.includes(previousDoc?.status) &&
-          !SEATED_STATUSES.includes(doc.status)
+          SEATED_STATUSES.includes(previousDoc?.status ?? "") &&
+          !SEATED_STATUSES.includes(doc.status ?? "")
         )
           await promoteWaitingList(payload, event, req);
       },
@@ -219,25 +236,25 @@ export const Registrations: CollectionConfig = {
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       return {
         or: [
           { user: { equals: user.id } },
           { "event.owner": { equals: user.id } },
           { "event.parent_event.owner": { equals: user.id } },
-        ],
-      } as Where;
+        ] as const,
+      };
     },
-    create: ({ req: { user } }) => hasPermission(user as User, "manage_events"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_events"),
     update: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       // Where-query: only match rows owned by this user
       return { user: { equals: user.id } };
     },
     delete: ({ req: { user } }) => {
       if (!user) return false;
-      return hasPermission(user as User, "manage_events");
+      return hasPermission(user, "manage_events");
     },
   },
   fields: [
@@ -252,7 +269,7 @@ export const Registrations: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       required: true,
-      defaultValue: ({ user }: any) => user?.id,
+      defaultValue: ({ user }) => user?.id,
     },
     {
       name: "status",

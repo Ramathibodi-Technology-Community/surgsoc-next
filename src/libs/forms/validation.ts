@@ -1,3 +1,5 @@
+import type { User } from "@/__generated__/payload-types";
+import { Relation } from "../form-assignment-lifecycle";
 import { getHiddenFields } from "./conditionalLogic";
 import { getNestedValue } from "./prefillUserData";
 
@@ -14,7 +16,7 @@ export const PROFILE_FIELDS = [
   "academic.track",
   "contact.phone_number",
   "contact.line_id",
-];
+] as const;
 export const FORM_BLOCKS = [
   "text",
   "textarea",
@@ -29,9 +31,18 @@ export const FORM_BLOCKS = [
   "ranking",
   "userProfile",
   "message",
-];
+] as const;
 
-export function profileValue(user: any, path: string): string {
+export const POLICY_FIELDS = [
+  "annual_survey_enabled",
+  "survey_academic_year",
+  "survey_activation_at",
+  "survey_deadline",
+] as const;
+export function profileValue(
+  user: Partial<User> | null | undefined,
+  path: (typeof PROFILE_FIELDS)[number],
+): string {
   if (!PROFILE_FIELDS.includes(path))
     throw new Error("Unsupported profile source.");
   const value = getNestedValue(user, path);
@@ -40,10 +51,77 @@ export function profileValue(user: any, path: string): string {
     : "";
 }
 
-export function validateFormDefinition(form: any) {
+interface IFormFieldBase<T extends (typeof FORM_BLOCKS)[number]> {
+  blockType: T;
+  name?: string;
+  conditional?:
+    | { enabled: false }
+    | {
+        enabled: true;
+        source_field: string;
+        operator:
+          "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
+        action: "show" | "hide";
+      }
+    | null;
+}
+interface IInputFormFieldBase<
+  T extends Exclude<(typeof FORM_BLOCKS)[number], "message">,
+> extends IFormFieldBase<T> {
+  name: string;
+  label: string;
+  readOnly?: boolean;
+  required?: boolean;
+}
+interface IUserProfileFormField extends IInputFormFieldBase<"userProfile"> {
+  profileField: (typeof PROFILE_FIELDS)[number];
+}
+interface IOptionsFormFieldBase<
+  T extends "select" | "radio" | "checkboxGroup" | "ranking",
+> extends IInputFormFieldBase<T> {
+  options: { value: string }[];
+}
+interface ICheckboxGroupFormField extends IOptionsFormFieldBase<"checkboxGroup"> {
+  minSelect: number;
+  maxSelect: number;
+}
+interface IRangeFormFieldBase<
+  T extends "number" | "slider",
+> extends IInputFormFieldBase<T> {
+  min: number;
+  max: number;
+  step: number;
+}
+type FormField =
+  | IUserProfileFormField
+  | ICheckboxGroupFormField
+  | IOptionsFormFieldBase<"select" | "radio" | "ranking">
+  | IRangeFormFieldBase<"number" | "slider">
+  | IInputFormFieldBase<"date" | "email" | "text" | "textarea" | "checkbox">
+  | IFormFieldBase<"message">;
+export type FormDefinition = Partial<
+  Record<(typeof POLICY_FIELDS)[number], unknown>
+> & {
+  id: number | string;
+  title: string;
+  owner: Relation; // relationTo users
+  annual_survey_enabled?: boolean;
+  survey_academic_year: Relation; // relationTo academic-terms
+  survey_activation_at?: string;
+  survey_deadline?: string;
+  accept_responses: boolean;
+  response_deadline?: string;
+  response_limit?: number;
+  allow_multiple_submissions: boolean;
+  fields: FormField[];
+};
+
+export function validateFormDefinition(
+  form: FormDefinition,
+): asserts form is FormDefinition {
   if (!String(form.title || "").trim())
     throw new Error("Form title is required.");
-  const fields: any[] = form.fields || [];
+  const fields = form.fields || [];
   const names = fields.filter(f => f.blockType !== "message").map(f => f.name);
   if (
     names.some(
@@ -65,14 +143,16 @@ export function validateFormDefinition(form: any) {
       throw new Error(`${f.name}: invalid conditional source.`);
     if (
       f.conditional?.enabled &&
-      (![
-        "equals",
-        "not_equals",
-        "contains",
-        "greater_than",
-        "less_than",
-      ].includes(f.conditional.operator) ||
-        !["show", "hide"].includes(f.conditional.action))
+      (!(
+        [
+          "equals",
+          "not_equals",
+          "contains",
+          "greater_than",
+          "less_than",
+        ] as const
+      ).includes(f.conditional.operator) ||
+        !(["show", "hide"] as const).includes(f.conditional.action))
     )
       throw new Error(`${f.name}: invalid conditional rule.`);
     if (
@@ -80,19 +160,24 @@ export function validateFormDefinition(form: any) {
       !PROFILE_FIELDS.includes(f.profileField)
     )
       throw new Error(`${f.name}: invalid profile source.`);
-    if (["select", "radio", "checkboxGroup", "ranking"].includes(f.blockType)) {
-      const values = (f.options || []).map((o: any) => o.value);
+    if (
+      f.blockType === "select" ||
+      f.blockType === "radio" ||
+      f.blockType === "checkboxGroup" ||
+      f.blockType === "ranking"
+    ) {
+      const values = (f.options || []).map(o => o.value);
       if (
         !values.length ||
-        values.some((v: any) => typeof v !== "string" || !v.trim()) ||
+        values.some(v => typeof v !== "string" || !v.trim()) ||
         new Set(values).size !== values.length
       )
         throw new Error(`${f.name}: options must have unique nonempty values.`);
     }
     if (
-      ["number", "slider"].includes(f.blockType) &&
-      ["min", "max", "step"].some(
-        key => f[key] != null && !Number.isFinite(f[key]),
+      (f.blockType === "number" || f.blockType === "slider") &&
+      (["min", "max", "step"] as const).some(
+        key => typeof f[key] === "number" && !Number.isFinite(f[key]),
       )
     )
       throw new Error(`${f.name}: invalid numeric range.`);
@@ -122,7 +207,7 @@ export function validateFormDefinition(form: any) {
       throw new Error(`${f.name}: invalid selection limits.`);
   }
   if (
-    form.response_limit != null &&
+    typeof form.response_limit === "number" &&
     (!Number.isInteger(form.response_limit) || form.response_limit < 0)
   )
     throw new Error("Response limit must be a nonnegative integer.");
@@ -133,13 +218,16 @@ export function validateFormDefinition(form: any) {
     throw new Error("Invalid form deadline.");
 }
 
-function parseValue(value: unknown): unknown {
+type FormValueType = boolean | string | number | string[] | null | undefined;
+function parseValue(value: string): boolean | string | string[];
+function parseValue<T extends FormValueType>(value: T): T;
+function parseValue<T>(value: T | string): T | boolean | string | string[] {
   if (typeof value !== "string") return value;
   if (value === "true") return true;
   if (value === "false") return false;
   if (value.startsWith("[")) {
     try {
-      return JSON.parse(value);
+      return JSON.parse(value) as string[];
     } catch {
       return value;
     }
@@ -148,14 +236,14 @@ function parseValue(value: unknown): unknown {
 }
 
 export function validateFormAnswers(
-  form: any,
-  rows: { field: string; value: unknown }[],
-  user: any,
+  form: FormDefinition,
+  rows: { field: string; value: FormValueType }[],
+  user: Partial<User> | null | undefined,
 ) {
-  const fields: any[] = form.fields || [];
+  const fields = form.fields || [];
   const inputFields = fields.filter(f => f.blockType !== "message");
   const byName = new Map(inputFields.map(f => [f.name, f]));
-  const answers: Record<string, unknown> = {};
+  const answers: Record<string, FormValueType> = {};
   for (const row of rows || []) {
     if (!byName.has(row.field) || Object.hasOwn(answers, row.field))
       throw new Error("Unknown or duplicate answer field.");
@@ -190,7 +278,7 @@ export function validateFormAnswers(
         new Date(value).toISOString().slice(0, 10) !== value)
     )
       throw new Error(`${f.name}: invalid date.`);
-    if (["number", "slider"].includes(f.blockType)) {
+    if (f.blockType === "number" || f.blockType === "slider") {
       const number = Number(value);
       if (
         !Number.isFinite(number) ||
@@ -211,24 +299,35 @@ export function validateFormAnswers(
       )
         throw new Error(`${f.name}: outside permitted range.`);
     }
-    const options = (f.options || []).map((o: any) => o.value);
-    if (["select", "radio"].includes(f.blockType) && !options.includes(value))
-      throw new Error(`${f.name}: invalid choice.`);
-    if (["checkboxGroup", "ranking"].includes(f.blockType)) {
+    if (
+      f.blockType === "select" ||
+      f.blockType === "radio" ||
+      f.blockType === "checkboxGroup" ||
+      f.blockType === "ranking"
+    ) {
+      const options = (f.options || []).map(o => o.value);
       if (
-        !Array.isArray(value) ||
-        new Set(value).size !== value.length ||
-        value.some(v => !options.includes(v))
+        ["select", "radio"].includes(f.blockType) &&
+        typeof value === "string" &&
+        !options.includes(value)
       )
-        throw new Error(`${f.name}: invalid choices.`);
-      if (f.blockType === "ranking" && value.length !== options.length)
-        throw new Error(`${f.name}: rank every option.`);
-      if (
-        f.blockType === "checkboxGroup" &&
-        (value.length < (f.minSelect ?? 0) ||
-          (f.maxSelect && value.length > f.maxSelect))
-      )
-        throw new Error(`${f.name}: invalid number of choices.`);
+        throw new Error(`${f.name}: invalid choice.`);
+      if (["checkboxGroup", "ranking"].includes(f.blockType)) {
+        if (
+          !Array.isArray(value) ||
+          new Set(value).size !== value.length ||
+          value.some(v => typeof v !== "string" || !options.includes(v))
+        )
+          throw new Error(`${f.name}: invalid choices.`);
+        if (f.blockType === "ranking" && value.length !== options.length)
+          throw new Error(`${f.name}: rank every option.`);
+        if (
+          f.blockType === "checkboxGroup" &&
+          (value.length < (f.minSelect ?? 0) ||
+            (f.maxSelect && value.length > f.maxSelect))
+        )
+          throw new Error(`${f.name}: invalid number of choices.`);
+      }
     }
     if (
       ["text", "textarea", "userProfile"].includes(f.blockType) &&

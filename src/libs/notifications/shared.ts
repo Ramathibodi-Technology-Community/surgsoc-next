@@ -1,17 +1,19 @@
+import process from "node:process";
+
 const LOCAL_BASE_URL = "http://localhost:3000";
 
-type EnvMap = Record<string, string | undefined>;
-
-type UserLike = {
+interface UserLike {
   email?: string | null;
   name_english?: { first_name?: string | null } | null;
-};
+}
 
 function trimTrailingSlash(url: string): string {
   return url.endsWith("/") ? url.slice(0, -1) : url;
 }
 
-export function getNotificationBaseUrl(env: EnvMap = process.env): string {
+export function getNotificationBaseUrl(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   const baseUrl = env.NEXT_PUBLIC_SERVER_URL;
 
   if (!baseUrl && env.NODE_ENV === "production") {

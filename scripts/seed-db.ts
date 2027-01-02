@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck — payload-types.ts may be stale; regenerate via `pnpm run generate:types`
 
 /**
  * Database Seed Script
@@ -9,6 +8,7 @@
  * Usage: pnpm run db:seed
  */
 
+import type { NewDoc } from "../src/libs/payload.js";
 import { getPayloadInstance, seedAdminEmail, seedPassword } from "./shared.js";
 import { seedDevData } from "./seed-dev.js";
 import { seedTags, upsertTag, tagIdsBySlug } from "./seed-tags.js";
@@ -22,7 +22,7 @@ import type { Payload } from "payload";
  * Usage: pnpm run db:seed:groups
  */
 export async function seedGroups(payloadInstance?: Payload) {
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
   const tag = await tagIdsBySlug(payload);
 
   console.log("\n📁 Seeding Groups...");
@@ -525,7 +525,7 @@ export async function seedDatabase(payloadInstance?: Payload) {
   console.log("🌱 Seeding database...\n");
   console.log("────────────────────────────────────────");
 
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
 
   // Tags first — groups link to them, and users, events and attendings all
   // hold them. Nothing below can resolve until the vocabulary exists.
@@ -722,7 +722,7 @@ export async function seedDatabase(payloadInstance?: Payload) {
     } else {
       await payload.create({
         collection: "events",
-        data: event,
+        data: event as NewDoc<"events">,
         overrideAccess: true,
       });
       console.log(`   ✅ ${event.name}`);
@@ -867,7 +867,7 @@ export async function seedDatabase(payloadInstance?: Payload) {
 
   // ── Forms ──────────────────────────────────────────
   console.log("\n📝 Seeding Forms...");
-  const sampleForm = {
+  const sampleForm: NewDoc<"forms"> = {
     title: "Participant Feedback & Registration",
     confirmationType: "message",
     confirmationMessage: {
@@ -895,11 +895,7 @@ export async function seedDatabase(payloadInstance?: Payload) {
         version: 1,
       },
     },
-    publish: {
-      status: "auto",
-      allow_edits: true,
-      allow_multiple_submissions: false,
-    },
+    publish: { allow_multiple_submissions: false },
     fields: [
       {
         name: "user_profile",
@@ -948,11 +944,11 @@ export async function seedDatabase(payloadInstance?: Payload) {
           action: "show",
           source_field: "satisfaction",
           operator: "less_than",
-          value: 3,
+          value: "3",
         },
       },
     ],
-  } as any;
+  };
 
   const existingForm = await payload.find({
     collection: "forms",

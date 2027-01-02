@@ -1,10 +1,10 @@
+import type { Where } from "payload";
 import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
 import { findTags } from "@/libs/tags";
 import { hasPermission, isUserRole } from "@/libs/permissions";
-import type { User } from "@/payload-types";
 
 import { csvCell } from "@/libs/csv";
 
@@ -12,12 +12,15 @@ export async function POST(req: NextRequest) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
 
-  if (!hasPermission(user as User, "export_data")) {
+  if (!hasPermission(user, "export_data")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
   try {
-    const { collection, filters } = await req.json();
+    const { collection, filters } = (await req.json()) as {
+      collection: string;
+      filters?: { role?: unknown; eventId?: number | string };
+    };
 
     if (!["users", "registrations"].includes(collection)) {
       return NextResponse.json(
@@ -26,11 +29,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let docs: any[] = [];
     let csvContent = "";
 
     if (collection === "users") {
-      const where: any = {};
+      const where: Where = {};
       // Validate the role filter against the known allowlist to prevent injection
       // of unexpected operators into the where clause.
       if (isUserRole(filters?.role)) {
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest) {
         limit: 5000,
         depth: 0,
       });
-      docs = result.docs;
+      const docs = result.docs;
 
       /*
         Departments are tags now. Resolved through one lookup keyed by id
@@ -67,7 +69,7 @@ export async function POST(req: NextRequest) {
           `${doc.name_thai?.first_name || ""} ${doc.name_thai?.last_name || ""}`.trim();
         const nickname = doc.name_thai?.nickname || "";
         const roles = (doc.roles || []).join(";");
-        const phone = doc.contact?.phone || "";
+        const phone = doc.contact?.phone_number || "";
 
         const row = [
           csvCell(doc.id),
@@ -94,21 +96,21 @@ export async function POST(req: NextRequest) {
         limit: 5000,
         depth: 1, // depth 1 to get user details
       });
-      docs = result.docs;
+      const docs = result.docs;
 
       // CSV Header
       csvContent =
         "Registration ID,Status,User ID,Name (TH),Nickname,Email,Phone,Student ID,Year,Submitted At\n";
 
       docs.forEach(doc => {
-        const u = doc.user as any;
+        const u = doc.user;
         if (!u || typeof u === "string" || typeof u === "number") return; // Should not happen with depth 1 check
 
         const name = u.name_thai
           ? `${u.name_thai.first_name || ""} ${u.name_thai.last_name || ""}`.trim()
           : "";
         const nickname = u.name_thai?.nickname || "";
-        const phone = u.contact?.phone || "";
+        const phone = u.contact?.phone_number || "";
         const studentId = u.academic?.student_id || "";
         const year = u.academic?.year || "";
 

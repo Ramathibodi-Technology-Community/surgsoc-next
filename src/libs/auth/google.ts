@@ -20,7 +20,9 @@ function getGoogleRedirectUri(): string {
 
 async function getConfig() {
   if (!_config) {
-    const url = new URL(requireEnv("GOOGLE_ISSUER", "https://accounts.google.com"));
+    const url = new URL(
+      requireEnv("GOOGLE_ISSUER", "https://accounts.google.com"),
+    );
     _config = await client.discovery(
       url,
       requireEnv("GOOGLE_CLIENT_ID"),
@@ -29,7 +31,9 @@ async function getConfig() {
       {
         execute: [
           ...(process.env.NODE_ENV !== "production" && url.protocol !== "https:"
-            ? [client.allowInsecureRequests]
+            ? // Deprecated only to stand out; this branch never runs in production.
+              // eslint-disable-next-line @typescript-eslint/no-deprecated
+              [client.allowInsecureRequests]
             : []),
         ],
       },

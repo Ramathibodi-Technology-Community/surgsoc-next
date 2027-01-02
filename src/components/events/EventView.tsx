@@ -15,7 +15,7 @@ import type { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/libs/utils";
 
-export type EventViewSession = {
+export interface EventViewSession {
   id: number;
   name: string;
   date_begin: string;
@@ -25,7 +25,7 @@ export type EventViewSession = {
   sub?: string;
   mark?: StatusKey;
   markLabel?: string;
-};
+}
 
 /*
   The event page body, shared by the public route and the staff edit route so
@@ -236,7 +236,7 @@ export default function EventView({
             </>
           )}
 
-          {showJoining && (event.participantDetail || edit) && (
+          {showJoining && (event.participantDetail ?? edit) && (
             <div className="mt-7 rounded-md border border-primary/40 bg-primary/10 p-5">
               <div className="mb-3 flex items-baseline gap-4">
                 <h2 className="panel-title flex-1 text-accent">
@@ -251,13 +251,7 @@ export default function EventView({
               )}
               {event.participantDetail ? (
                 <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <RichText
-                    data={
-                      event.participantDetail as React.ComponentProps<
-                        typeof RichText
-                      >["data"]
-                    }
-                  />
+                  <RichText data={event.participantDetail} />
                 </div>
               ) : (
                 <p className="text-body text-muted-foreground">

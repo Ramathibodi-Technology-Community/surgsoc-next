@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { sendEmail } from "@/libs/email/sender";
+import { CreateEmailOptions, CreateEmailResponse } from "resend";
 
 describe("sendEmail", () => {
   it("returns config error when resend client is missing", async () => {
@@ -18,7 +19,9 @@ describe("sendEmail", () => {
   it("returns success when client sends email", async () => {
     const logger = { warn: vi.fn(), info: vi.fn(), error: vi.fn() };
 
-    const send = vi.fn().mockResolvedValue({ id: "msg_1" });
+    const send = vi
+      .fn<(payload: CreateEmailOptions) => Promise<any>>()
+      .mockResolvedValue({ id: "msg_1" });
 
     const result = await sendEmail(
       { to: "user@example.com", subject: "Test subject", html: "<p>Hello</p>" },
@@ -27,7 +30,7 @@ describe("sendEmail", () => {
 
     expect(result).toEqual({ success: true, data: { id: "msg_1" } });
     expect(send).toHaveBeenCalledWith({
-      from: expect.any(String),
+      from: expect.any(String) as string,
       to: "user@example.com",
       subject: "Test subject",
       react: undefined,

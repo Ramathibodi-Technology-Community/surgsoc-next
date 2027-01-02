@@ -2,7 +2,7 @@
 
 import { getPayload } from "payload";
 import config from "@payload-config";
-import { getErrorMessage } from "@/libs/utils";
+import { getErrorMessage, toText } from "@/libs/utils";
 import { canInteractAsMember } from "@/libs/permissions";
 
 import { headers } from "next/headers";
@@ -15,16 +15,16 @@ export async function submitForm(
   const headersList = await headers();
   const { user } = await payload.auth({ headers: headersList });
 
-  if (!user || !canInteractAsMember(user as any)) {
+  if (!user || !canInteractAsMember(user)) {
     throw new Error("Please sign in as a member to submit forms.");
   }
 
   try {
-    const formDoc = (await payload.findByID({
+    const formDoc = await payload.findByID({
       collection: "forms",
       id: formId,
       depth: 0,
-    })) as any;
+    });
 
     if (formDoc.publish?.allow_multiple_submissions !== true) {
       const existingSubmissions = await payload.find({
@@ -46,9 +46,7 @@ export async function submitForm(
         form: typeof formId === "string" ? parseInt(formId) : formId,
         submissionData: Object.entries(data).map(([field, value]) => ({
           field,
-          value: Array.isArray(value)
-            ? JSON.stringify(value)
-            : String(value ?? ""),
+          value: Array.isArray(value) ? JSON.stringify(value) : toText(value),
         })),
         user: user.id,
       },

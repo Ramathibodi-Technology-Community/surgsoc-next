@@ -1,5 +1,6 @@
 "use client";
 
+import type { User } from "@/__generated__/payload-types";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,6 +33,10 @@ const SOCIAL_PLATFORMS = [
   "YouTube",
   "GitHub",
 ];
+// The year comes from a select, so it is a string here; the collection checks it.
+type PortfolioRow = Omit<NonNullable<User["portfolio"]>[number], "year"> & {
+  year: string;
+};
 const SOCIAL_OTHER = "__other";
 
 // ─── Editable Section Wrapper ───────────────────────────────────────
@@ -96,7 +101,7 @@ function EditableSection({
   const router = useRouter();
   const { t } = useTranslation();
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
     setSaving(true);
@@ -138,7 +143,7 @@ function EditableSection({
 
   return (
     <section className="panel p-4 sm:p-5">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={e => void handleSubmit(e)}>
         <div className="panel-head">
           <h3 className="panel-title">{title}</h3>
         </div>
@@ -206,7 +211,7 @@ function Field({
 }: {
   label: string;
   name: string;
-  defaultValue?: string;
+  defaultValue?: string | null;
   placeholder?: string;
   type?: string;
   readOnly?: boolean;
@@ -225,7 +230,7 @@ function Field({
         id={name}
         name={name}
         type={type}
-        defaultValue={defaultValue}
+        defaultValue={defaultValue ?? undefined}
         placeholder={placeholder}
         readOnly={readOnly}
         required={required}
@@ -266,7 +271,7 @@ export default function ProfileEditor({
   trackOptions,
   yearOptions,
 }: {
-  user: any;
+  user: User;
   interestOptions: TagLike[];
   trackOptions: TagLike[];
   yearOptions: TagLike[];
@@ -281,12 +286,12 @@ export default function ProfileEditor({
     submit them, and `updateProfile` never sees a list it was not asked to
     change.
   */
-  const [portfolio, setPortfolio] = useState<any[]>(
-    Array.isArray(user.portfolio) ? user.portfolio : [],
+  const [portfolio, setPortfolio] = useState<PortfolioRow[]>(
+    user.portfolio ?? [],
   );
-  const [socialMedia, setSocialMedia] = useState<any[]>(
-    Array.isArray(user.social_media) ? user.social_media : [],
-  );
+  const [socialMedia, setSocialMedia] = useState<
+    NonNullable<User["social_media"]>
+  >(user.social_media ?? []);
   const { t, locale } = useTranslation();
   const label = (key: string) => getFieldLabel(t, key);
 
@@ -724,7 +729,7 @@ export default function ProfileEditor({
         }>
         {portfolio.length > 0 ? (
           <div className="space-y-3">
-            {portfolio.map((item: any, i: number) => (
+            {portfolio.map((item, i) => (
               <div
                 key={i}
                 className="flex gap-4 items-start pb-3 border-b last:border-0 last:pb-0">
@@ -764,7 +769,7 @@ export default function ProfileEditor({
                   name="interests"
                   value={String(opt.id)}
                   defaultChecked={user.interests?.some(
-                    (i: any) => tagId(i) === Number(opt.id),
+                    i => tagId(i) === Number(opt.id),
                   )}
                 />
                 <Label
@@ -781,8 +786,8 @@ export default function ProfileEditor({
             now read the same tag, so an interest cannot say one thing while you
             are picking it and another once you have. */}
         <div className="flex flex-wrap gap-2">
-          {user.interests?.length > 0 ? (
-            user.interests.map((i: any, idx: number) => (
+          {user.interests?.length ? (
+            user.interests.map((i, idx) => (
               <Badge
                 key={idx}
                 variant="secondary"

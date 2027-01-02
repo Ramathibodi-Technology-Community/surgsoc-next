@@ -1,5 +1,6 @@
+import { toText } from "@/libs/utils";
 import type { Payload } from "payload";
-import type { Event, User } from "@/payload-types";
+import type { Event, User } from "@/__generated__/payload-types";
 import { checkUserActionGate } from "./user-action-gate";
 import { idOf } from "./form-assignment-lifecycle";
 import { ResourceScheduling, registrationCutoff } from "./resource-scheduling";
@@ -12,7 +13,25 @@ import {
 } from "./event-workflow";
 
 /** A session runs its own window; one it leaves blank follows the group. A group switched closed closes every session. */
-export function sessionRegistration(day: Event, parent: Event) {
+export function sessionRegistration(
+  day: Pick<
+    Event,
+    | "is_registration_closed"
+    | "status_override"
+    | "registration_opens_at"
+    | "date_end"
+    | "date_begin"
+    | "registration_closes_at"
+    | "subscription_form"
+  >,
+  parent: Pick<
+    Event,
+    | "is_registration_closed"
+    | "status_override"
+    | "registration_opens_at"
+    | "registration_closes_at"
+  >,
+) {
   // The registration-closed flag shuts a resource unless that resource is forced open, as the standalone gate does.
   const flagClosed =
     (parent.is_registration_closed && parent.status_override !== "open") ||
@@ -31,7 +50,7 @@ export function sessionRegistration(day: Event, parent: Event) {
   const { isOpen } = ResourceScheduling.isOpen({
     opens_at: opens,
     closes_at: closes,
-    status_override: status_override as "auto" | "open" | "closed" | null,
+    status_override: status_override,
   });
   return { isOpen, opens, closes, extraForm: idOf(day.subscription_form) };
 }
@@ -176,23 +195,20 @@ export async function applyToEvent(
     const pack = (values: Record<string, unknown>) =>
       Object.entries(values).map(([field, value]) => ({
         field,
-        value: Array.isArray(value)
-          ? JSON.stringify(value)
-          : String(value ?? ""),
+        value: Array.isArray(value) ? JSON.stringify(value) : toText(value),
       }));
     let submission = onFile?.docs[0];
-    if (!submission)
-      submission = await payload.create({
-        collection: "form-submissions",
-        data: {
-          form: Number(formId),
-          user: user!.id,
-          application_event: event.id,
-          selected_days: multiDay ? ordered.map(day => day.id) : null,
-          submissionData: pack(data),
-        },
-        req,
-      });
+    submission ??= await payload.create({
+      collection: "form-submissions",
+      data: {
+        form: Number(formId),
+        user: user!.id,
+        application_event: event.id,
+        selected_days: multiDay ? ordered.map(day => day.id) : null,
+        submissionData: pack(data),
+      },
+      req,
+    });
     for (const day of ordered) {
       const extra = multiDay ? idOf(day.subscription_form) : null;
       req.context.sessionAnswers = true;

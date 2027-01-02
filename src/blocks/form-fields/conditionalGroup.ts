@@ -5,7 +5,7 @@ export const conditionalGroup: Field = {
   type: "group",
   label: "Conditional Display",
   admin: {
-    condition: (_: any, data: any) => Boolean(data?.name), // Only show if the field has a name configured
+    condition: (_, data) => Boolean(data?.name), // Only show if the field has a name configured
   },
   fields: [
     {
@@ -22,18 +22,14 @@ export const conditionalGroup: Field = {
         { label: "Show this field if…", value: "show" },
         { label: "Hide this field if…", value: "hide" },
       ],
-      admin: {
-        condition: (_: any, siblingData: any) => Boolean(siblingData?.enabled),
-      },
+      admin: { condition: (_, siblingData) => Boolean(siblingData?.enabled) },
     },
     {
       name: "source_field",
       type: "text",
       label: "When field (name) ...",
       required: true,
-      admin: {
-        condition: (_: any, siblingData: any) => Boolean(siblingData?.enabled),
-      },
+      admin: { condition: (_, siblingData) => Boolean(siblingData?.enabled) },
     },
     {
       name: "operator",
@@ -47,17 +43,13 @@ export const conditionalGroup: Field = {
         { label: "Less Than", value: "less_than" },
       ],
       required: true,
-      admin: {
-        condition: (_: any, siblingData: any) => Boolean(siblingData?.enabled),
-      },
+      admin: { condition: (_, siblingData) => Boolean(siblingData?.enabled) },
     },
     {
       name: "value",
       type: "text",
       label: "... has value",
-      admin: {
-        condition: (_: any, siblingData: any) => Boolean(siblingData?.enabled),
-      },
+      admin: { condition: (_, siblingData) => Boolean(siblingData?.enabled) },
     },
   ],
 };

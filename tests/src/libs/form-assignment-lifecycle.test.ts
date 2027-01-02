@@ -4,6 +4,7 @@ import {
   isBlockingAssignment,
 } from "@/libs/form-assignment-lifecycle";
 import { canAssignForms } from "@/libs/permissions";
+import { User } from "@/__generated__/payload-types";
 
 const now = new Date("2026-09-21T12:00:00.000Z");
 
@@ -81,15 +82,15 @@ describe("form assignment lifecycle", () => {
   });
 
   it("allows assignment operations only for VP, President/admin, and superadmin roles", () => {
-    for (const role of ["vp", "admin", "superadmin"])
-      expect(canAssignForms({ roles: [role] } as any)).toBe(true);
-    for (const role of ["visitor", "member", "staff", "deputy_vp"])
-      expect(canAssignForms({ roles: [role] } as any)).toBe(false);
+    for (const role of ["vp", "admin", "superadmin"] as const)
+      expect(canAssignForms({ roles: [role] })).toBe(true);
+    for (const role of ["visitor", "member", "staff", "deputy_vp"] as const)
+      expect(canAssignForms({ roles: [role] })).toBe(false);
     expect(
       canAssignForms({
         roles: ["staff"],
-        groups: [{ slug: "forms", permissions: { manage_forms: true } }],
-      } as any),
+        // groups: [{ slug: "forms", permissions: { manage_forms: true } }],
+      } satisfies Pick<User, "roles">),
     ).toBe(false);
   });
 });

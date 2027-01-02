@@ -1,7 +1,9 @@
 import { expect, test, vi } from "vitest";
 import { Users } from "@/collections/Users";
 
-const hook = (Users.hooks!.beforeChange as any[])[0];
+const hook = (
+  Users.hooks!.beforeChange as ((args: unknown) => Promise<unknown>)[]
+)[0];
 const originalDoc = {
   id: 1,
   email: "person@student.mahidol.ac.th",
@@ -10,7 +12,7 @@ const originalDoc = {
   name_thai: { first_name: "สม", last_name: "ใจ" },
   academic: { student_id: "1234567", year: 2 },
 };
-const payload = { find: vi.fn(async () => ({ docs: [] })) };
+const payload = { find: vi.fn(() => Promise.resolve({ docs: [] })) };
 
 test("promotes a visitor with a verified student email and complete profile", async () => {
   const data: Record<string, unknown> = {};

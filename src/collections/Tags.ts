@@ -1,6 +1,8 @@
+import type { Tag } from "@/__generated__/payload-types";
+import type { FilterOptionsProps } from "payload";
 import { CollectionConfig, Where } from "payload";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 /**
  * The shared label vocabulary: event types, departments, specialties, academic
@@ -32,12 +34,9 @@ export const Tags: CollectionConfig = {
   access: {
     // Public on purpose — see the note above.
     read: () => true,
-    create: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    delete: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   defaultSort: "sort_order",
   fields: [
@@ -99,7 +98,7 @@ export const Tags: CollectionConfig = {
           labels — so a wrong parent is untidy, not unsafe, and rejecting
           legitimate edits is the worse failure.
       */
-      filterOptions: ({ id, data }): Where => {
+      filterOptions: ({ id, data }: FilterOptionsProps<Tag>): Where => {
         const clauses: Where[] = [];
         if (data?.kind) clauses.push({ kind: { equals: data.kind } });
         if (id) clauses.push({ id: { not_equals: id } });

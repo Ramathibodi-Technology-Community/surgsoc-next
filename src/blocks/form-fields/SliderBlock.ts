@@ -45,8 +45,7 @@ export const SliderBlock: Block = {
           defaultValue: 1,
           admin: {
             width: "33%",
-            condition: (_: any, siblingData: any) =>
-              siblingData?.variant === "slider",
+            condition: (_, siblingData) => siblingData?.variant === "slider",
           },
         },
         {
@@ -67,8 +66,7 @@ export const SliderBlock: Block = {
           label: "Minimum Value Label",
           admin: {
             width: "50%",
-            condition: (_: any, siblingData: any) =>
-              Boolean(siblingData?.showLabels),
+            condition: (_, siblingData) => Boolean(siblingData?.showLabels),
           },
         },
         {
@@ -77,8 +75,7 @@ export const SliderBlock: Block = {
           label: "Maximum Value Label",
           admin: {
             width: "50%",
-            condition: (_: any, siblingData: any) =>
-              Boolean(siblingData?.showLabels),
+            condition: (_, siblingData) => Boolean(siblingData?.showLabels),
           },
         },
       ],

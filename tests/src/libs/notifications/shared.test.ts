@@ -10,6 +10,7 @@ import {
 describe("notification shared helpers", () => {
   it("uses configured base URL and trims trailing slash", () => {
     const base = getNotificationBaseUrl({
+      NODE_ENV: "test",
       NEXT_PUBLIC_SERVER_URL: "https://example.com/",
     });
     expect(base).toBe("https://example.com");

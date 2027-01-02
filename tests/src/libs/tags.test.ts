@@ -3,6 +3,7 @@ import {
   tagDoc,
   tagId,
   tagLabel,
+  TagLike,
   tagOrder,
   tagPath,
   tagRootLabel,
@@ -97,8 +98,8 @@ describe("tag readers", () => {
     // Nothing should be able to create one — `filterOptions` excludes self and
     // other kinds — but a render path that loops forever takes the page down,
     // so the walk is bounded by what it has already seen.
-    const a: any = { id: 10, label: "A" };
-    const b: any = { id: 11, label: "B", parent: a };
+    const a: TagLike = { id: 10, label: "A" };
+    const b: TagLike = { id: 11, label: "B", parent: a };
     a.parent = b;
 
     expect(tagPath(b)).toBe("A, B");

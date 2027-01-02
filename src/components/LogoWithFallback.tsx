@@ -16,7 +16,7 @@ export default function LogoWithFallback() {
           alt="RASS"
           width={36}
           height={36}
-          priority
+          preload
           className="h-9 w-9 object-cover"
           onError={() => setImageError(true)}
         />

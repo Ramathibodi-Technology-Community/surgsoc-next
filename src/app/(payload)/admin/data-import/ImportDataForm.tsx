@@ -4,45 +4,37 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Gutter } from "@payloadcms/ui";
-import { importDataAction, validateDataAction } from "./actions";
+import {
+  importDataAction,
+  validateDataAction,
+  type ImportState,
+} from "./actions";
+import { ImportEntity, InputFormat } from "./types";
 import styles from "./DataImport.module.css";
+import { isEnumValue } from "@/libs/utils";
 
-type CollectionStats = {
-  created: number;
-  updated: number;
-  skipped: number;
-  failed: number;
-};
-
-type ImportState = {
-  ok: boolean;
-  message: string;
-  details: string[];
-  stats: Record<string, CollectionStats>;
-};
-
-type ImportEntity =
-  "users" | "events" | "forms" | "form-submissions" | "registrations";
-type InputFormat = "json" | "csv";
-
-type ImportSchema = {
+interface ImportSchema {
   label: string;
   collection: string;
   description: string;
   requiredFields: string[];
   optionalFields: string[];
   csvColumns: string[];
-  sampleJSON: Array<Record<string, unknown>>;
+  sampleJSON: Record<string, unknown>[];
   sampleCSV: string;
-};
+}
 
-const IMPORT_TABS: Array<{ entity: ImportEntity; label: string }> = [
-  { entity: "users", label: "Users" },
-  { entity: "events", label: "Events" },
-  { entity: "forms", label: "Forms" },
-  { entity: "form-submissions", label: "Form Submissions" },
-  { entity: "registrations", label: "Registrations" },
-];
+const IMPORT_TAB_LABEL: Record<ImportEntity, string> = {
+  [ImportEntity.Users]: "Users",
+  [ImportEntity.Events]: "Events",
+  [ImportEntity.Forms]: "Forms",
+  [ImportEntity.FormSubmissions]: "Form Submissions",
+  [ImportEntity.Registrations]: "Registrations",
+};
+const INPUTFORMAT_LABEL: Record<InputFormat, string> = {
+  [InputFormat.JSON]: "JSON",
+  [InputFormat.CSV]: "CSV",
+};
 
 const importInitialState: ImportState = {
   ok: true,
@@ -252,15 +244,17 @@ const SCHEMAS: Record<ImportEntity, ImportSchema> = {
   },
 };
 
-function cx(...parts: Array<string | false>) {
+function cx(...parts: (string | false)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
 export default function ImportDataForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [entityType, setEntityType] = useState<ImportEntity>("users");
-  const [inputFormat, setInputFormat] = useState<InputFormat>("csv");
+  const [entityType, setEntityType] = useState<ImportEntity>(
+    ImportEntity.Users,
+  );
+  const [inputFormat, setInputFormat] = useState<InputFormat>(InputFormat.CSV);
   const [state, action, pending] = useActionState<ImportState, FormData>(
     importDataAction,
     importInitialState,
@@ -276,9 +270,9 @@ export default function ImportDataForm() {
   const hasValidateStats = Object.keys(validateState?.stats || {}).length > 0;
 
   useEffect(() => {
-    const entity = searchParams.get("entity");
-    if (IMPORT_TABS.some(tab => tab.entity === entity)) {
-      setEntityType(entity as ImportEntity);
+    const entity = searchParams.get("entity")!;
+    if (isEnumValue(entity, ImportEntity)) {
+      setEntityType(entity);
     }
   }, [searchParams]);
 
@@ -292,7 +286,7 @@ export default function ImportDataForm() {
   const fillSamplePayload = () => {
     if (!textareaRef.current) return;
     textareaRef.current.value =
-      inputFormat === "json"
+      inputFormat === InputFormat.JSON
         ? JSON.stringify(activeSchema.sampleJSON, null, 2)
         : activeSchema.sampleCSV;
     textareaRef.current.focus();
@@ -301,13 +295,15 @@ export default function ImportDataForm() {
   const downloadTemplate = () => {
     const fileName = `surgsoc-${entityType}-template.${inputFormat}`;
     const content =
-      inputFormat === "json"
+      inputFormat === InputFormat.JSON
         ? JSON.stringify(activeSchema.sampleJSON, null, 2)
         : activeSchema.sampleCSV;
 
     const blob = new Blob([content], {
       type:
-        inputFormat === "json" ? "application/json" : "text/csv;charset=utf-8",
+        inputFormat === InputFormat.JSON
+          ? "application/json"
+          : "text/csv;charset=utf-8",
     });
 
     const url = URL.createObjectURL(blob);
@@ -339,15 +335,15 @@ export default function ImportDataForm() {
         <div className={styles.header}>
           <h1 className={styles.title}>Data Import</h1>
           <div className={styles.tabBar}>
-            {IMPORT_TABS.map(tab => {
-              const isActive = tab.entity === entityType;
+            {Object.values(ImportEntity).map(entity => {
+              const isActive = entity === entityType;
               return (
                 <button
-                  key={tab.entity}
+                  key={entity}
                   type="button"
-                  onClick={() => setEntityTab(tab.entity)}
+                  onClick={() => setEntityTab(entity)}
                   className={cx(styles.tab, isActive && styles.tabActive)}>
-                  {tab.label}
+                  {IMPORT_TAB_LABEL[entity]}
                 </button>
               );
             })}
@@ -389,8 +385,13 @@ export default function ImportDataForm() {
                   setInputFormat(event.target.value as InputFormat)
                 }
                 className={styles.select}>
-                <option value="csv">CSV</option>
-                <option value="json">JSON</option>
+                {Object.values(InputFormat).map(key => (
+                  <option
+                    key={key}
+                    value={key}>
+                    {INPUTFORMAT_LABEL[key]}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -451,14 +452,14 @@ export default function ImportDataForm() {
             <label
               htmlFor="payloadFile"
               className={styles.label}>
-              Upload {inputFormat.toUpperCase()} File (optional)
+              Upload {INPUTFORMAT_LABEL[inputFormat]} File (optional)
             </label>
             <input
               id="payloadFile"
               name="payloadFile"
               type="file"
               accept={
-                inputFormat === "json"
+                inputFormat === InputFormat.JSON
                   ? "application/json,.json"
                   : ".csv,text/csv"
               }
@@ -470,7 +471,7 @@ export default function ImportDataForm() {
             <label
               htmlFor="payloadText"
               className={styles.label}>
-              Paste {inputFormat.toUpperCase()} (optional)
+              Paste {INPUTFORMAT_LABEL[inputFormat]} (optional)
             </label>
             <textarea
               ref={textareaRef}
@@ -478,7 +479,7 @@ export default function ImportDataForm() {
               name="payloadText"
               className={styles.textarea}
               placeholder={
-                inputFormat === "json"
+                inputFormat === InputFormat.JSON
                   ? JSON.stringify(activeSchema.sampleJSON, null, 2)
                   : activeSchema.sampleCSV
               }
@@ -490,7 +491,7 @@ export default function ImportDataForm() {
             by default: the common case is backfilling attendance that already
             happened, and the emails for that would be wrong to send.
           */}
-          {entityType === "registrations" && (
+          {entityType === ImportEntity.Registrations && (
             <div style={{ marginBottom: "0.9rem" }}>
               <label
                 htmlFor="notifyOnImport"
@@ -516,13 +517,13 @@ export default function ImportDataForm() {
               type="button"
               onClick={downloadTemplate}
               className={styles.button}>
-              Download {inputFormat.toUpperCase()} Template
+              Download {INPUTFORMAT_LABEL[inputFormat]} Template
             </button>
             <button
               type="button"
               onClick={fillSamplePayload}
               className={styles.button}>
-              Paste Sample {inputFormat.toUpperCase()}
+              Paste Sample {INPUTFORMAT_LABEL[inputFormat]}
             </button>
             <button
               type="submit"
@@ -540,9 +541,9 @@ export default function ImportDataForm() {
               {pending ? "Importing…" : `Import ${activeSchema.label}`}
             </button>
             <span className={styles.helpText}>
-              {inputFormat === "csv"
-                ? "CSV rows are parsed into Payload documents by schema before import."
-                : "JSON should be an array of documents for the selected type."}
+              {inputFormat === InputFormat.JSON
+                ? "JSON should be an array of documents for the selected type."
+                : "CSV rows are parsed into Payload documents by schema before import."}
             </span>
           </div>
         </form>

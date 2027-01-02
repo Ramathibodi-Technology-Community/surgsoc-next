@@ -1,5 +1,6 @@
 "use server";
 
+import { getErrorMessage } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { cookies } from "next/headers";
@@ -29,7 +30,7 @@ export async function loginWithEmail(
       // doesn't keep sending a cookie wrapping an already-expired token.
       const cookieStore = await cookies();
       const tokenExpiration =
-        payload.collections["users"].config.auth.tokenExpiration ??
+        payload.collections.users.config.auth.tokenExpiration ??
         60 * 60 * 24 * 7;
       cookieStore.set("payload-token", result.token, {
         httpOnly: true,
@@ -43,8 +44,8 @@ export async function loginWithEmail(
     }
 
     return { success: false, message: "Invalid email or password." };
-  } catch (error: any) {
-    console.error("Email login error:", error?.message || error);
+  } catch (error) {
+    console.error("Email login error:", getErrorMessage(error));
     return { success: false, message: "Invalid email or password." };
   }
 }

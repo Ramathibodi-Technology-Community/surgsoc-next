@@ -27,24 +27,26 @@ export function AnnualSurveyAction() {
       <div>
         <button
           type="button"
-          onClick={async () => {
-            if (
-              !window.confirm(
-                "Cancel this annual survey? Members who have not yet completed it will be un-assigned.",
+          onClick={() =>
+            void (async () => {
+              if (
+                !window.confirm(
+                  "Cancel this annual survey? Members who have not yet completed it will be un-assigned.",
+                )
               )
-            )
-              return;
-            try {
-              await deactivateAnnualSurvey(id);
-              window.location.reload();
-            } catch (error) {
-              setStatus(
-                error instanceof Error
-                  ? error.message
-                  : "Could not cancel the annual survey.",
-              );
-            }
-          }}>
+                return;
+              try {
+                await deactivateAnnualSurvey(id);
+                window.location.reload();
+              } catch (error) {
+                setStatus(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not cancel the annual survey.",
+                );
+              }
+            })()
+          }>
           Cancel annual survey
         </button>
         {status && <p>{status}</p>}
@@ -56,18 +58,20 @@ export function AnnualSurveyAction() {
     <div>
       <button
         type="button"
-        onClick={async () => {
-          try {
-            await activateAnnualSurvey(id, deadline, activationAt || null);
-            window.location.reload();
-          } catch (error) {
-            setStatus(
-              error instanceof Error
-                ? error.message
-                : "Could not activate the annual survey.",
-            );
-          }
-        }}>
+        onClick={() =>
+          void (async () => {
+            try {
+              await activateAnnualSurvey(id, deadline, activationAt || null);
+              window.location.reload();
+            } catch (error) {
+              setStatus(
+                error instanceof Error
+                  ? error.message
+                  : "Could not activate the annual survey.",
+              );
+            }
+          })()
+        }>
         Confirm activation
       </button>
       {status && <p>{status}</p>}

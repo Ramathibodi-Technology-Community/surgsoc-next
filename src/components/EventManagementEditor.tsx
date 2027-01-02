@@ -9,7 +9,7 @@ import { findTags } from "@/libs/tags";
 import EventEditor from "./EventEditor";
 import PageHeader from "./PageHeader";
 import { getDictionary } from "@/i18n/server";
-import { idOf } from "@/libs/form-assignment-lifecycle";
+import { idOf, type Relation } from "@/libs/form-assignment-lifecycle";
 
 export default async function EventManagementEditor({
   id,
@@ -81,7 +81,7 @@ export default async function EventManagementEditor({
       ? await eventDays(payload, event.id, true)
       : [];
   // Pass editor-owned data only, never populated users or private form-routing metadata.
-  const editable = event
+  const editable: Record<string, unknown> = event
     ? Object.fromEntries(
         [
           "id",
@@ -112,7 +112,7 @@ export default async function EventManagementEditor({
           "reflection_form",
           "reflection_release_at",
           "reflection_deadline",
-        ].map(key => [key, (event as any)[key]]),
+        ].map(key => [key, (event as unknown as Record<string, unknown>)[key]]),
       )
     : {};
   for (const field of [
@@ -126,8 +126,8 @@ export default async function EventManagementEditor({
     "location",
     "loa_form",
   ])
-    editable[field] = idOf(editable[field] as any);
-  editable.groups = event?.groups?.map(group => idOf(group)) || [];
+    editable[field] = idOf(editable[field] as Relation);
+  editable.groups = event?.groups?.map(group => idOf(group)) ?? [];
   if (!relationshipAccess)
     for (const key of ["owner", "coordinator", "groups"]) delete editable[key];
   if (!id && parentId) {

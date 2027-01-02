@@ -4,7 +4,7 @@ import { RegistrationConfirmedEmail } from "@/libs/email/templates/registration-
 import { RegistrationRejectedEmail } from "@/libs/email/templates/registration-rejected";
 import { formatNotificationDate } from "@/libs/notifications/shared";
 import { tagPath } from "@/libs/tags";
-import type { Event } from "@/payload-types";
+import type { Event } from "@/__generated__/payload-types";
 import { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
 

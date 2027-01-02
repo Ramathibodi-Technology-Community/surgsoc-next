@@ -12,7 +12,7 @@ interface UserProfileFieldProps {
   value?: string;
   onChange: (value: string) => void;
   required?: boolean;
-  user?: any;
+  user?: object | null;
 }
 
 export default function UserProfileField({

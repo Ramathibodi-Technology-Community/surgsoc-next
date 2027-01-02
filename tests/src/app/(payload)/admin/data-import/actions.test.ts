@@ -7,8 +7,10 @@ const payloadMock = {
   update: vi.fn(),
 };
 
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => ({})) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
+vi.mock("next/headers", () => ({ headers: vi.fn(() => Promise.resolve({})) }));
 
 const state = { ok: true, message: "", details: [], stats: {} };
 
@@ -92,22 +94,24 @@ describe("data import authorization", () => {
     payloadMock.auth.mockResolvedValue({
       user: { id: 1, roles: ["superadmin"], groups: [] },
     });
-    payloadMock.find.mockImplementation(async ({ collection }) => {
-      if (collection === "users") {
-        return {
-          docs: [
-            {
-              id: 7,
-              email: "member@example.com",
-              roles: ["visitor"],
-              groups: [],
-            },
-          ],
-          totalDocs: 1,
-        };
-      }
-      return { docs: [], totalDocs: 0 };
-    });
+    payloadMock.find.mockImplementation(
+      ({ collection }: { collection: string }) => {
+        if (collection === "users") {
+          return Promise.resolve({
+            docs: [
+              {
+                id: 7,
+                email: "member@example.com",
+                roles: ["visitor"],
+                groups: [],
+              },
+            ],
+            totalDocs: 1,
+          });
+        }
+        return Promise.resolve({ docs: [], totalDocs: 0 });
+      },
+    );
     payloadMock.update.mockResolvedValue({});
     const { importDataAction } =
       await import("@/app/(payload)/admin/data-import/actions");
@@ -132,7 +136,9 @@ describe("data import authorization", () => {
     expect(payloadMock.update).toHaveBeenCalledWith(
       expect.objectContaining({ collection: "users", id: 7 }),
     );
-    const written = payloadMock.update.mock.calls[0][0].data;
+    const [{ data: written }] = payloadMock.update.mock.calls[0] as [
+      { data: unknown },
+    ];
     expect(written).not.toHaveProperty("password");
     expect(written).not.toHaveProperty("google_id");
     expect(written).not.toHaveProperty("groups");

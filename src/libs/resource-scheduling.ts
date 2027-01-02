@@ -1,8 +1,8 @@
-type SchedulableResource = {
+interface SchedulableResource {
   opens_at?: string | Date | null;
   closes_at?: string | Date | null;
   status_override?: "auto" | "open" | "closed" | null;
-};
+}
 
 export function registrationCutoff(
   dateEnd?: string | null,
@@ -52,7 +52,7 @@ export const ResourceScheduling = {
   },
 
   getStatusMessage(resource: SchedulableResource): string | null {
-    const status = this.isOpen(resource);
+    const status = ResourceScheduling.isOpen(resource);
     if (status.isOpen) return null;
 
     if (resource.status_override === "closed") return "Closed";
@@ -88,4 +88,4 @@ export const ResourceScheduling = {
 
     return "Closed";
   },
-};
+} as const;

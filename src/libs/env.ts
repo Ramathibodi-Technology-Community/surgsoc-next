@@ -39,7 +39,7 @@ const REQUIRED = [
   "GOOGLE_CLIENT_SECRET",
 ] as const;
 
-const value = (name: string, isDev: boolean = false) =>
+const value = (name: string, isDev = false) =>
   z
     .string({ error: `${name} is not set.` })
     .min(1, `${name} is empty.`)
@@ -86,5 +86,5 @@ export function assertAppEnv(env: NodeJS.ProcessEnv = process.env): string {
     );
   }
 
-  return env.PAYLOAD_SECRET as string;
+  return env.PAYLOAD_SECRET!;
 }

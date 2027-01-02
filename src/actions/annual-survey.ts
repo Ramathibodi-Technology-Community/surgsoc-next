@@ -16,7 +16,7 @@ export async function activateAnnualSurvey(
 ) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
-  if (!canAssignForms(user as any))
+  if (!canAssignForms(user))
     throw new Error(
       "Only VP, President, or superadmin can activate an annual survey.",
     );
@@ -32,14 +32,14 @@ export async function activateAnnualSurvey(
       survey_academic_year: year.id,
       survey_deadline: deadline,
       survey_activation_at: activationAt || null,
-    } as any,
+    },
   });
 }
 
 export async function deactivateAnnualSurvey(formId: string | number) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
-  if (!canAssignForms(user as any))
+  if (!canAssignForms(user))
     throw new Error(
       "Only VP, President, or superadmin can deactivate an annual survey.",
     );
@@ -54,6 +54,6 @@ export async function deactivateAnnualSurvey(formId: string | number) {
       survey_academic_year: null,
       survey_deadline: null,
       survey_activation_at: null,
-    } as any,
+    },
   });
 }

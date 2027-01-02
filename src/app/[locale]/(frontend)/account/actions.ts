@@ -1,11 +1,12 @@
 "use server";
 
+import { formText } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { findTags } from "@/libs/tags";
 
 const profileSchema = z.object({
@@ -144,7 +145,7 @@ export async function updateProfile(
     return { success: false, message: "Unauthorized" };
   }
 
-  const section = String(formData.get("section") || "") as ProfileSection;
+  const section = formText(formData, "section") as ProfileSection;
   if (!SECTIONS.includes(section)) {
     return { success: false, message: "Unknown profile section" };
   }
@@ -155,7 +156,7 @@ export async function updateProfile(
     const portfolioJson = formData.get("portfolio_json");
     if (typeof portfolioJson === "string" && portfolioJson) {
       try {
-        rawPortfolio = JSON.parse(portfolioJson);
+        rawPortfolio = JSON.parse(portfolioJson) as unknown[];
       } catch {
         /* ignore */
       }
@@ -165,7 +166,7 @@ export async function updateProfile(
     const socialMediaJson = formData.get("social_media_json");
     if (typeof socialMediaJson === "string" && socialMediaJson) {
       try {
-        rawSocialMedia = JSON.parse(socialMediaJson);
+        rawSocialMedia = JSON.parse(socialMediaJson) as unknown[];
       } catch {
         /* ignore */
       }
@@ -256,15 +257,13 @@ export async function updateProfile(
         // serialised into a hidden field by the client, and writing `[]`
         // because that field never arrived would empty the list.
         if (formData.has("social_media_json")) {
-          data.social_media = d.social_media as NonNullable<
-            User["social_media"]
-          >;
+          data.social_media = d.social_media;
         }
         break;
 
       case "portfolio":
         if (formData.has("portfolio_json")) {
-          data.portfolio = d.portfolio as NonNullable<User["portfolio"]>;
+          data.portfolio = d.portfolio;
         }
         break;
 
@@ -279,7 +278,7 @@ export async function updateProfile(
         if (interests === null) {
           return { success: false, message: "Unrecognised interest." };
         }
-        data.interests = interests as NonNullable<User["interests"]>;
+        data.interests = interests;
         break;
       }
     }

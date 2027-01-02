@@ -1,7 +1,9 @@
+import { idOf, type Relation } from "./form-assignment-lifecycle";
 import { ResourceScheduling, registrationCutoff } from "./resource-scheduling";
 import { tagLabel, tagPath, tagRootLabel } from "./tags";
 import type { Payload } from "payload";
-import type { Event as PayloadEvent } from "@/payload-types";
+import type { Event as PayloadEvent } from "@/__generated__/payload-types";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 // Lexical serialized editor state — the runtime shape of Payload's richText fields.
 export type SerializedLexicalState = NonNullable<
@@ -24,18 +26,14 @@ export type EventAction =
 
 export type EventUserStatus =
   | "waiting_list"
-  | "participant"
-  | "rejected"
-  | "subscribed"
   | "registered"
-  | "accepted"
-  | "confirmed"
-  | "declined"
-  | "withdrawn"
+  | "applicant"
+  | RegistrationStatus
+  | "applied" // a multi-day parent whose day the user applied to
   | null
-  | undefined
-  | string;
+  | undefined;
 
+export type EventStructure = "standalone" | "multi_day" | "day";
 export type EventPhase = "upcoming" | "live" | "ended";
 
 export interface EventRegistrationStatus {
@@ -53,7 +51,7 @@ export interface EventCtaConfig {
 
 export interface Event {
   id: string;
-  structure?: "standalone" | "multi_day" | "day";
+  structure?: EventStructure;
   parentId?: string;
   name: string;
   date: string;
@@ -67,25 +65,25 @@ export interface Event {
   participantCount?: number;
   registrationStatus?: EventRegistrationStatus;
   eventPhase?: EventPhase;
-  reflectionOpen?: boolean;
-  reflection_form?: string | { id: string };
+  reflectionOpen?: boolean | null;
+  reflection_form?: Relation;
   reflection_submitted?: boolean;
   user_status?: EventUserStatus;
-  date_begin?: string;
-  date_end?: string;
-  subscription_form?: string | { id: string };
-  opens_at?: string;
-  closes_at?: string;
-  status_override?: "auto" | "open" | "closed";
+  date_begin?: string | null;
+  date_end?: string | null;
+  subscription_form?: Relation;
+  opens_at?: string | null;
+  closes_at?: string | null;
+  status_override?: "auto" | "open" | "closed" | null;
   description?: string;
   eventType?: string;
   department?: string;
   coordinatorName?: string;
-  participantLimit?: number;
-  registrationOpensAt?: string;
-  registrationClosesAt?: string;
+  participantLimit?: number | null;
+  registrationOpensAt?: string | null;
+  registrationClosesAt?: string | null;
   participantDetail?: SerializedLexicalState | null;
-  loa_form?: string | { id: string };
+  loa_form?: Relation;
 }
 
 export function deriveEventCta(
@@ -125,21 +123,12 @@ export function deriveEventCta(
     scheduleStatus.isOpen;
   const reflectionOpen = event.reflectionOpen ?? false;
   const reflectionPending =
-    userStatus === "participant" &&
+    userStatus === RegistrationStatus.PARTICIPANT &&
     reflectionOpen &&
     event.reflection_submitted !== true;
 
-  const getFormId = (
-    form: string | { id: string } | undefined,
-  ): string | null => {
-    if (!form) return null;
-    return typeof form === "object" && form !== null
-      ? form.id
-      : (form as string);
-  };
-
   if (reflectionPending && event.reflection_form) {
-    const formId = getFormId(event.reflection_form);
+    const formId = idOf(event.reflection_form);
     if (formId) {
       return {
         kind: "reflect",
@@ -150,12 +139,12 @@ export function deriveEventCta(
     }
   }
 
-  if (userStatus === "participant") {
+  if (userStatus === RegistrationStatus.PARTICIPANT) {
     return { kind: "participant", label: "Participant", disabled: true };
   }
 
-  if (userStatus === "accepted") {
-    const loaFormId = getFormId(event.loa_form);
+  if (userStatus === RegistrationStatus.ACCEPTED) {
+    const loaFormId = idOf(event.loa_form);
     return {
       kind: "confirm",
       label: "Confirm Attendance",
@@ -174,8 +163,8 @@ export function deriveEventCta(
     };
   }
 
-  if (userStatus === "confirmed") {
-    const loaFormId = getFormId(event.loa_form);
+  if (userStatus === RegistrationStatus.CONFIRMED) {
+    const loaFormId = idOf(event.loa_form);
     return {
       kind: "participant",
       // No tick in the string — this label is rendered beside a StatusMark,
@@ -189,7 +178,10 @@ export function deriveEventCta(
     };
   }
 
-  if (userStatus === "waiting_list" || userStatus === "subscribed") {
+  if (
+    userStatus === "waiting_list" ||
+    userStatus === RegistrationStatus.SUBSCRIBED
+  ) {
     return {
       kind: "waiting_list",
       label: "Waiting List",
@@ -202,17 +194,23 @@ export function deriveEventCta(
     };
   }
 
-  if ((userStatus === "rejected" || userStatus === "declined") && !isPast) {
+  if (
+    (userStatus === RegistrationStatus.REJECTED ||
+      userStatus === RegistrationStatus.DECLINED) &&
+    !isPast
+  ) {
     return {
-      kind: userStatus === "rejected" ? "rejected" : "declined",
-      label: userStatus === "rejected" ? "Rejected" : "Declined",
+      kind:
+        userStatus === RegistrationStatus.REJECTED ? "rejected" : "declined",
+      label:
+        userStatus === RegistrationStatus.REJECTED ? "Rejected" : "Declined",
       disabled: true,
     };
   }
 
   // Applicants who already applied must never see "Register" again, even if
   // registration is still open. Keep this check ABOVE the registrationOpen branch.
-  if (userStatus === "applicant") {
+  if (userStatus === RegistrationStatus.APPLICANT) {
     return {
       kind: "waiting_list",
       label: "Pending Selection",
@@ -242,10 +240,10 @@ export function deriveEventCta(
  * `events` has no `user_status` field — this is the real source for it.
  */
 export async function getUserEventStatuses(
-  payload: Payload,
+  payload: Pick<Payload, "find">,
   userId: string | number | null | undefined,
   eventIds: (string | number)[],
-): Promise<Record<string, string>> {
+): Promise<Record<string, RegistrationStatus | "applied">> {
   if (!userId || eventIds.length === 0) return {};
 
   const { docs } = await payload.find({
@@ -265,13 +263,14 @@ export async function getUserEventStatuses(
     pagination: false,
   });
 
-  const statuses: Record<string, string> = {};
-  for (const doc of docs as any[]) {
+  const statuses: Record<string, RegistrationStatus | "applied"> = {};
+  for (const doc of docs) {
     const eventId =
       typeof doc.event === "object" && doc.event !== null
         ? doc.event.id
         : doc.event;
-    if (doc.status) statuses[String(eventId)] = doc.status;
+    if (doc.status)
+      statuses[String(eventId)] = doc.status as RegistrationStatus;
     const parent = typeof doc.event === "object" && doc.event?.parent_event;
     if (parent)
       statuses[String(typeof parent === "object" ? parent.id : parent)] =
@@ -285,9 +284,8 @@ export function posterUrl(imageUrl: unknown): string {
     return "/assets/beta.jpg";
 
   const url = imageUrl.trim();
-  const driveFile = url.match(
-    /^https:\/\/(?:www\.)?drive\.google\.com\/file\/d\/([^/?#]+)/,
-  );
+  const driveFile =
+    /^https:\/\/(?:www\.)?drive\.google\.com\/file\/d\/([^/?#]+)/.exec(url);
   // drive.google.com/uc?export=view redirects to drive.usercontent.google.com,
   // which serves the image with Cross-Origin-Resource-Policy: same-site —
   // browsers block it as an <img> src on any other origin. The lh3 thumbnail
@@ -319,8 +317,16 @@ export function isOptimizedPosterUrl(url: string): boolean {
   }
 }
 
+/**
+ * An event document. Partial because callers also map previews and unsaved drafts.
+ * Older rows may hold `location` as plain text.
+ */
+export type EventInput = { id: number | string } & Partial<
+  Omit<PayloadEvent, "id" | "location">
+> & { location?: PayloadEvent["location"] | string };
+
 export const mapPayloadEvent = (
-  doc: any,
+  doc: EventInput,
   userStatus?: EventUserStatus,
 ): Event => {
   const toDisplayText = (value: unknown): string => {
@@ -381,8 +387,7 @@ export const mapPayloadEvent = (
         )
       : undefined,
     name: toDisplayText(doc.name) || "Untitled Event",
-    date:
-      doc.date_begin || doc.date_end || doc.date || new Date().toISOString(),
+    date: doc.date_begin || doc.date_end || new Date().toISOString(),
     date_begin: doc.date_begin,
     date_end: doc.date_end,
     venue,
@@ -402,11 +407,11 @@ export const mapPayloadEvent = (
       if (end && now >= end) return "ended";
       if (begin && now >= begin) return "live";
       return "upcoming";
-    })() as EventPhase,
+    })(),
     reflectionOpen: doc.is_reflection_open,
     reflection_form: doc.reflection_form,
     subscription_form: doc.subscription_form,
-    user_status: userStatus ?? doc.user_status,
+    user_status: userStatus,
     status_override: doc.status_override,
     description: toDisplayText(doc.description),
     /* Labels are editor copy now, so they render exactly as typed — the old
@@ -514,7 +519,7 @@ export function eventStatus(
     "eventPhase" | "registrationOpen" | "user_status" | "status_override"
   >,
 ): "open" | "live" | "waitlist" | "closed" | "cancelled" {
-  if (event.user_status === "withdrawn") return "cancelled";
+  if (event.user_status === RegistrationStatus.WITHDRAWN) return "cancelled";
   if (event.eventPhase === "live") return "live";
   if (event.eventPhase === "ended") return "closed";
   if (event.status_override === "closed") return "closed";

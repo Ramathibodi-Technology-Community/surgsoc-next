@@ -117,7 +117,7 @@ export function ReleaseNow({ eventId }: { eventId: number }) {
         variant="outline"
         className="w-full"
         pending={pending}
-        onClick={() => run(() => releaseReflectionNow(eventId))}>
+        onClick={() => void run(() => releaseReflectionNow(eventId))}>
         {t("events.release_now")}
       </Button>
       {error && (
@@ -182,7 +182,7 @@ export function MakeGroup({
         className={compact ? "w-full" : undefined}
         pending={pending}
         onClick={() =>
-          run(() => saveEvent(eventId, { event_structure: "multi_day" }))
+          void run(() => saveEvent(eventId, { event_structure: "multi_day" }))
         }>
         {t("events.staff.make_group")}
       </Button>
@@ -313,7 +313,7 @@ export function EventCopyRemove({
           variant="outline"
           disabled={busy}
           onClick={() =>
-            go(
+            void go(
               async () =>
                 `/events/${await duplicateEvent(eventId, t("events.staff.copy_of"))}/edit`,
             )
@@ -377,7 +377,7 @@ export function PublishNow({
       <Button
         pending={pending}
         onClick={() =>
-          run(async () => {
+          void run(async () => {
             await saveEvent(eventId, { is_visible: true });
             router.push(`/events/${eventId}/edit`);
           })

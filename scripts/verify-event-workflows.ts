@@ -1,3 +1,6 @@
+import type { User } from "../src/__generated__/payload-types";
+import type { RichMessage } from "../src/components/FormMessageEditor";
+import type { NewDoc } from "../src/libs/payload";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { getPayload } from "payload";
@@ -6,6 +9,7 @@ import { applyToEvent } from "../src/libs/event-application";
 import { inEventTransaction, lockEvent } from "../src/libs/event-workflow";
 import { idOf } from "../src/libs/form-assignment-lifecycle";
 import { reconcileEventReflection } from "../src/libs/form-assignment-lifecycle";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 // This verifier owns a disposable database, never the normal development database.
 const url = new URL(process.env.DATABASE_URL || "");
@@ -13,7 +17,12 @@ assert.equal(url.hostname, "127.0.0.1");
 assert.equal(url.pathname, "/surgsoc_events_test");
 const payload = await getPayload({ config });
 const prefix = `event-verifier-${randomUUID()}`;
-const pool = payload.db.pool;
+const pool = payload.db.pool as {
+  query: (
+    sql: string,
+    values: unknown[],
+  ) => Promise<{ rows: { id: number }[] }>;
+};
 const tag = (
   await pool.query(
     `INSERT INTO tags(kind,label,slug) VALUES('event_type','Verification',$1) RETURNING id`,
@@ -26,7 +35,7 @@ const year = (
     [prefix + "-year"],
   )
 ).rows[0].id;
-const users = [];
+const users: User[] = [];
 for (let i = 0; i < 4; i++) {
   const row = (
     await pool.query(
@@ -42,7 +51,7 @@ for (let i = 0; i < 4; i++) {
     await payload.findByID({ collection: "users", id: row.id, depth: 2 }),
   );
 }
-const message = {
+const message: RichMessage = {
   root: {
     type: "root",
     version: 1,
@@ -80,7 +89,7 @@ const form = await payload.create({
       { blockType: "text", name: "reason", label: "Reason", required: true },
     ],
     disableConfirmationEmail: true,
-  } as any,
+  } as NewDoc<"forms">,
 });
 const start = new Date(Date.now() + 86400000).toISOString();
 const end = new Date(Date.now() + 4 * 86400000).toISOString();
@@ -96,7 +105,7 @@ const parent = await payload.create({
     subscription_form: form.id,
   },
 });
-const days: import("../src/payload-types").Event[] = [];
+const days: import("../src/__generated__/payload-types").Event[] = [];
 for (let i = 0; i < 2; i++)
   days.push(
     await payload.create({
@@ -166,7 +175,7 @@ for (const event of [parent, ...days]) {
       confirmationMessage: message,
       fields: [{ blockType: "text", name: "reflection", required: true }],
       disableConfirmationEmail: true,
-    } as any,
+    } as NewDoc<"forms">,
   });
   await payload.update({
     collection: "events",
@@ -232,7 +241,7 @@ await inEventTransaction(payload, async req => {
   await payload.update({
     collection: "registrations",
     id: occupant.id,
-    data: { status: "declined" },
+    data: { status: RegistrationStatus.DECLINED },
     req,
   });
 });
@@ -283,7 +292,7 @@ await inEventTransaction(payload, async req => {
   await payload.update({
     collection: "registrations",
     id: otherDay.id,
-    data: { status: "declined" },
+    data: { status: RegistrationStatus.DECLINED },
     req,
   });
 });
@@ -326,7 +335,7 @@ await payload.update({
 await payload.update({
   collection: "events",
   id: parent.id,
-  data: { participant_detail: message as any },
+  data: { participant_detail: message },
   user: users[0],
   overrideAccess: false,
 });

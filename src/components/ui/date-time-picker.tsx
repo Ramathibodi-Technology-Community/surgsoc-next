@@ -59,7 +59,7 @@ export function DateTimePicker({
           aria-hidden
           required
           value={day}
-          onChange={() => {}}
+          onChange={() => undefined}
           className="pointer-events-none absolute inset-0 opacity-0"
         />
       )}
@@ -304,7 +304,7 @@ export function DatePicker({
           aria-hidden
           required
           value={value}
-          onChange={() => {}}
+          onChange={() => undefined}
           className="pointer-events-none absolute inset-0 opacity-0"
         />
       )}

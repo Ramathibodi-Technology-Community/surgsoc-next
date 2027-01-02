@@ -58,7 +58,7 @@ export default function SessionButton({
       <Button
         variant={outline ? "outline" : "default"}
         pending={busy}
-        onClick={() => (kind === "confirm" ? run() : setAsk(true))}>
+        onClick={() => void (kind === "confirm" ? run() : setAsk(true))}>
         {label}
       </Button>
       {error && (

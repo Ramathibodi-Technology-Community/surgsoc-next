@@ -19,7 +19,7 @@ export default function LoginForm({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleEmailLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleEmailLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
@@ -74,7 +74,7 @@ export default function LoginForm({
         </div>
 
         <form
-          onSubmit={handleEmailLogin}
+          onSubmit={e => void handleEmailLogin(e)}
           className="flex flex-col gap-3.5">
           {error && (
             <div

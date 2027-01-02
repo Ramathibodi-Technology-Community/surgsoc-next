@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import RankingField from "@/components/FormFields/RankingField";
+import type { PropsWithChildren, ReactElement, ReactNode } from "react";
 
 /**
  * RankingField used to keep its own `items` state synced from `options`/`value`
@@ -14,36 +15,36 @@ import RankingField from "@/components/FormFields/RankingField";
  * element tree to find the "move down" button and click it.
  */
 
-type ReactNode = any;
-
-function findAll(
+function findAll<T extends ReactElement>(
   node: ReactNode,
-  predicate: (n: ReactNode) => boolean,
-  out: ReactNode[] = [],
-): ReactNode[] {
+  predicate: (n: T) => boolean,
+  out: T[] = [],
+): T[] {
   if (node == null || typeof node !== "object") return out;
   if (Array.isArray(node)) {
-    node.forEach(child => findAll(child, predicate, out));
+    node.forEach((child: ReactNode) => findAll(child, predicate, out));
     return out;
   }
-  if (predicate(node)) out.push(node);
-  const children = node.props?.children;
-  if (children !== undefined) findAll(children, predicate, out);
+  if (predicate(node as T)) out.push(node as T);
+  const children = (node as ReactElement<PropsWithChildren>).props?.children;
+  if (children !== undefined) void findAll(children, predicate, out);
   return out;
 }
 
 function itemLabels(tree: ReactNode): string[] {
-  const spans = findAll(
+  const spans = findAll<
+    ReactElement<PropsWithChildren<{ className: string[] }>>
+  >(
     tree,
-    n => n?.props?.className?.includes?.("font-medium") && n?.type === "span",
+    n => n.props?.className?.includes?.("font-medium") && n.type === "span",
   );
-  return spans.map(s => s.props.children);
+  return spans.map(s => s.props.children as string);
 }
 
 describe("RankingField", () => {
   it("reorder survives a parent re-render that passes a new-but-equal options array", () => {
     const options1 = ["Alpha", "Beta", "Gamma"];
-    const onChange1 = vi.fn();
+    const onChange1 = vi.fn<(value: string[]) => void>();
 
     const render1 = RankingField({
       label: "Rank",
@@ -55,10 +56,9 @@ describe("RankingField", () => {
     expect(itemLabels(render1)).toEqual(["Alpha", "Beta", "Gamma"]);
 
     // User drags/clicks "move down" on the first item (Alpha -> index 1).
-    const moveDownButtons = findAll(
-      render1,
-      n => n?.props?.["aria-label"] === "Move down",
-    );
+    const moveDownButtons = findAll<
+      ReactElement<{ onClick: () => void; "aria-label": string }>
+    >(render1, n => n?.props?.["aria-label"] === "Move down");
     moveDownButtons[0].props.onClick();
 
     expect(onChange1).toHaveBeenCalledWith(["Beta", "Alpha", "Gamma"]);

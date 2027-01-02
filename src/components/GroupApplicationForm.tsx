@@ -1,5 +1,6 @@
 "use client";
 
+import type { Form, User } from "@/__generated__/payload-types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Plus } from "lucide-react";
@@ -9,13 +10,21 @@ import { submitEventApplication } from "@/app/[locale]/(frontend)/events/[id]/ac
 import { useTranslation } from "@/i18n/client";
 import { cn } from "@/libs/utils";
 
-export type ApplySession = {
+export interface ApplySession {
   id: number;
   name: string;
   when: string;
   note?: string;
-  form: any | null;
-};
+  form: Form | null;
+}
+
+interface Props {
+  eventId: number;
+  common: Form | null;
+  sessions: ApplySession[];
+  user: User | null;
+  preselect?: number[];
+}
 
 /*
   The group's application: the common questions once, a chip per session to
@@ -28,13 +37,7 @@ export default function GroupApplicationForm({
   sessions,
   user,
   preselect = [],
-}: {
-  eventId: number;
-  common: any | null;
-  sessions: ApplySession[];
-  user: any;
-  preselect?: number[];
-}) {
+}: Props) {
   const { t, locale } = useTranslation();
   const router = useRouter();
   const [picked, setPicked] = useState<number[]>(preselect);
@@ -54,7 +57,7 @@ export default function GroupApplicationForm({
     setPicked(old =>
       old.includes(id) ? old.filter(x => x !== id) : [...old, id],
     );
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     if (!picked.length) {
       setError(t("events.choose_days"));
@@ -79,7 +82,7 @@ export default function GroupApplicationForm({
 
   return (
     <form
-      onSubmit={submit}
+      onSubmit={e => void submit(e)}
       className="space-y-6">
       {common && (
         <section className="space-y-5 rounded-md border border-border p-5">

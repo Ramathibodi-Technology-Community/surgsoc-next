@@ -1,10 +1,11 @@
+import type { User } from "@/__generated__/payload-types";
 import { expect, test } from "vitest";
 import { prefillFormData, getNestedValue } from "@/libs/forms/prefillUserData";
 
 test("prefills a populated year as text rather than an object", () => {
   const user = {
     academic: { year: { id: 4, label: "Year 4", slug: "year-4" } },
-  };
+  } as Partial<User>;
   expect(
     prefillFormData(user, [{ name: "year", blockType: "text" }]).year,
   ).toBe("Year 4");

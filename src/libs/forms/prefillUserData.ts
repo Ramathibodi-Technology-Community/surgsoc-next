@@ -1,3 +1,5 @@
+import type { User } from "@/__generated__/payload-types";
+
 export interface FieldMapping {
   formFieldName: string;
   userFieldPath: string; // e.g., "name_english.first_name", "academic.student_id"
@@ -17,22 +19,45 @@ const DEFAULT_MAPPINGS: FieldMapping[] = [
   { formFieldName: "line_id", userFieldPath: "contact.line_id" },
 ];
 
-export function getNestedValue(obj: any, path: string): any {
+export function getNestedValue(obj: unknown, path: string): string | undefined {
   if (!obj || !path) return undefined;
-  const value = path.split(".").reduce((current, key) => current?.[key], obj);
+
+  const value: unknown = path
+    .split(".")
+    .reduce<unknown>(
+      (current, key) =>
+        (current as Record<string, unknown> | null | undefined)?.[key],
+      obj,
+    );
   if (value && typeof value === "object" && "id" in value) {
-    return value.label || value.label_th || value.slug || String(value.id);
+    return (
+      ("label" in value && (value.label as string)) ||
+      ("label_th" in value && (value.label_th as string)) ||
+      ("slug" in value && (value.slug as string)) ||
+      String(value.id)
+    );
   }
-  return value;
+  return value as string | undefined;
+}
+
+/** The parts of a form block that prefilling reads. */
+export interface PrefillField {
+  name?: string | null;
+  blockType: string;
+  defaultValue?: unknown;
+  options?: { label: string; value: string }[] | null;
+  variant?: string | null;
+  min?: number | null;
+  profileField?: string | null;
 }
 
 export function prefillFormData(
-  user: any,
-  formFields: any[], // This would be the fields array from Form block
+  user: Partial<User> | null | undefined,
+  formFields: PrefillField[] | null | undefined, // This would be the fields array from Form block
   customMappings: FieldMapping[] = [],
-): Record<string, any> {
+): Record<string, unknown> {
   const mappings = [...DEFAULT_MAPPINGS, ...customMappings];
-  const prefilled: Record<string, any> = {};
+  const prefilled: Record<string, unknown> = {};
 
   if (!formFields) return prefilled;
 
@@ -41,15 +66,13 @@ export function prefillFormData(
     if (!field.name) return;
     if (field.defaultValue != null) prefilled[field.name] = field.defaultValue;
     else if (field.blockType === "ranking")
-      prefilled[field.name] = (field.options || []).map(
-        (option: any) => option.value,
-      );
+      prefilled[field.name] = (field.options ?? []).map(option => option.value);
     else if (field.blockType === "slider" && field.variant === "slider")
       prefilled[field.name] = field.min ?? 1;
 
     const mapping =
       field.blockType === "userProfile"
-        ? { userFieldPath: field.profileField }
+        ? { userFieldPath: field.profileField ?? "" }
         : mappings.find(m => m.formFieldName === field.name);
     if (mapping) {
       let value = getNestedValue(user, mapping.userFieldPath);
@@ -57,17 +80,17 @@ export function prefillFormData(
         if (field.blockType === "number") {
           // An unpopulated relationship is a bare tag id; its digits are not the year.
           value =
-            typeof user.academic?.year === "object"
-              ? String(value).match(/\d+/)?.[0]
+            typeof user?.academic?.year === "object"
+              ? /\d+/.exec(String(value))?.[0]
               : undefined;
         } else if (field.blockType === "select") {
-          const year = user.academic?.year;
+          const year = user?.academic?.year;
           const candidates =
-            typeof year === "object"
+            typeof year === "object" && year
               ? [year.slug, year.label, year.label_th, String(year.id)]
               : [String(year)];
           value = field.options?.find(
-            (option: { label: string; value: string }) =>
+            option =>
               candidates.includes(option.value) ||
               candidates.includes(option.label),
           )?.value;

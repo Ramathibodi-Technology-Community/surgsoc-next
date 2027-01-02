@@ -141,7 +141,7 @@ export async function GET(request: Request) {
           name_english: { first_name: givenName, last_name: familyName },
           // name_thai and academic fields are now optional
           // The profile completion gate will prompt users to fill them
-        } as any,
+        },
         context: { isOAuthFlow: true },
       });
     }
@@ -149,7 +149,7 @@ export async function GET(request: Request) {
     // Generate JWT — must go through payload's own jwtSign (jose, HS256, with
     // the authVersion protected header) since JWTAuthentication now rejects
     // any token that doesn't carry it (payload 3.90 JWT hardening).
-    const collectionConfig = payload.collections["users"].config;
+    const collectionConfig = payload.collections.users.config;
     const { token } = await jwtSign({
       fieldsToSign: { email: user.email, id: user.id, collection: "users" },
       secret: payload.secret,
@@ -176,7 +176,7 @@ export async function GET(request: Request) {
 
     // An incomplete profile always wins — finishing it is a prerequisite
     // for whatever the user was originally trying to do.
-    if (isProfileComplete(user as any)) {
+    if (isProfileComplete(user)) {
       redirect(postLoginRedirect);
     }
 

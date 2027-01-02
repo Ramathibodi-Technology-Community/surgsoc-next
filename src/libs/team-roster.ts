@@ -1,21 +1,21 @@
 import { tagId, tagLabel, tagOrder, type TagRef } from "./tags";
 
-export type TeamUser = {
+export interface TeamUser {
   name_english?: { first_name?: string; last_name?: string };
   name_thai?: { first_name?: string; last_name?: string };
   image_url?: string;
   nickname?: string;
-  department?: TagRef;
-};
+  department?: TagRef | null;
+}
 
-export type TeamMemberDoc = {
+export interface TeamMemberDoc {
   id: string | number;
   position?: string;
   sort_order?: number;
   academic_year?: string | number;
   is_current?: boolean;
   user?: TeamUser | string | number | null;
-};
+}
 
 export function getTeamMemberUser(member: TeamMemberDoc): TeamUser | null {
   return member.user && typeof member.user === "object" ? member.user : null;
@@ -23,7 +23,7 @@ export function getTeamMemberUser(member: TeamMemberDoc): TeamUser | null {
 
 /** Sorts "2567", "AY 2024", "2024-25" newest-first off the first 4-digit run. */
 export function yearSortValue(year: string): number {
-  return Number(year.match(/\d{4}/)?.[0] ?? year) || 0;
+  return Number(/\d{4}/.exec(year)?.[0] ?? year) || 0;
 }
 
 export function groupByYear(members: TeamMemberDoc[]): {
@@ -42,18 +42,18 @@ export function groupByYear(members: TeamMemberDoc[]): {
   return { years, byYear };
 }
 
-export type DepartmentGroup = {
+export interface DepartmentGroup {
   key: string;
   /** Null for members with no department — the caller supplies that heading. */
   label: string | null;
   order: number;
   members: TeamMemberDoc[];
-};
+}
 
-export type YearRoster = {
+export interface YearRoster {
   leadership: TeamMemberDoc[];
   departments: DepartmentGroup[];
-};
+}
 
 /**
  * Leadership is sort_order 1–2 by convention; everyone else groups by the

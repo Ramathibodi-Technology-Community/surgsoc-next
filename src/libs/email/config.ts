@@ -7,6 +7,7 @@ function getResendApiKey(): string | undefined {
 }
 
 export function getEmailFromAddress(override?: string): string {
+  // `||` on purpose: a blank override or env var must fall through too.
   return override || process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
 }
 

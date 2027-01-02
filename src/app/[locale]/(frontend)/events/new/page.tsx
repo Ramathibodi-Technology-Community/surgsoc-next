@@ -7,7 +7,8 @@ import { canManageEvent } from "@/libs/event-workflow";
 import { hasPermission } from "@/libs/permissions";
 import { findTags, tagLabel, tagPath } from "@/libs/tags";
 import { idOf } from "@/libs/form-assignment-lifecycle";
-import { sectionFields, type EventStructure } from "@/libs/event-sections";
+import { sectionFields } from "@/libs/event-sections";
+import { type EventStructure } from "@/libs/event";
 import { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
 import SectionSheet from "@/components/events/SectionSheet";
@@ -42,9 +43,7 @@ export default async function NewEvent({
     : null;
   if (
     parentParam
-      ? !parent ||
-        parent.event_structure !== "multi_day" ||
-        !canManageEvent(user, parent)
+      ? parent?.event_structure !== "multi_day" || !canManageEvent(user, parent)
       : !hasPermission(user, "manage_events")
   )
     notFound();

@@ -1,15 +1,16 @@
 "use client";
 
+import { toText } from "@/libs/utils";
 import React, { useEffect, useMemo, useState } from "react";
 import { useConfig, useDocumentInfo } from "@payloadcms/ui";
 import styles from "./FormTabs.module.css";
 
-type Submission = {
+interface Submission {
   id: string;
   submissionData: { field: string; value: unknown }[];
   createdAt: string;
   user?: { email: string } | string;
-};
+}
 
 export const FormResponsesTab: React.FC = () => {
   const { id } = useDocumentInfo();
@@ -24,8 +25,8 @@ export const FormResponsesTab: React.FC = () => {
     if (id && id !== "create") return String(id);
 
     if (typeof window !== "undefined") {
-      const match = window.location.pathname.match(
-        /\/admin\/(?:collections\/)?forms\/([^/]+)/,
+      const match = /\/admin\/(?:collections\/)?forms\/([^/]+)/.exec(
+        window.location.pathname,
       );
       if (match?.[1] && match[1] !== "create")
         return decodeURIComponent(match[1]);
@@ -46,14 +47,14 @@ export const FormResponsesTab: React.FC = () => {
           `${routes.api}/form-submissions?where[form][equals]=${formId}&limit=1000`,
           { credentials: "include" },
         );
-        const data = await res.json();
+        const data = (await res.json()) as { docs?: Submission[] };
 
         if (data.docs) {
           setSubmissions(data.docs);
 
           // Extract all unique field names for columns
           const fieldNames = new Set<string>();
-          data.docs.forEach((sub: Submission) => {
+          data.docs.forEach(sub => {
             sub.submissionData?.forEach(item => fieldNames.add(item.field));
           });
           setColumns(Array.from(fieldNames));
@@ -65,8 +66,7 @@ export const FormResponsesTab: React.FC = () => {
       }
     };
 
-    fetchSubmissions();
-    fetchSubmissions();
+    void fetchSubmissions();
   }, [formId, routes.api]);
 
   const exportCSV = () => {
@@ -76,14 +76,14 @@ export const FormResponsesTab: React.FC = () => {
     const rows = submissions.map(sub => {
       const userData =
         typeof sub.user === "object"
-          ? (sub.user as any)?.email
+          ? sub.user?.email
           : sub.user || "Anonymous";
       const date = new Date(sub.createdAt).toISOString();
       const fieldValues = columns.map(col => {
         const fieldData = sub.submissionData?.find(d => d.field === col);
-        let val = fieldData?.value;
-        if (typeof val === "object") val = JSON.stringify(val);
-        return `"${String(val || "").replace(/"/g, '""')}"`;
+        const val = fieldData?.value;
+        const text = Array.isArray(val) ? JSON.stringify(val) : toText(val);
+        return `"${text.replace(/"/g, '""')}"`;
       });
       return [`"${userData}"`, `"${date}"`, ...fieldValues].join(",");
     });
@@ -105,9 +105,9 @@ export const FormResponsesTab: React.FC = () => {
     const data = submissions.map(sub => {
       const userData =
         typeof sub.user === "object"
-          ? (sub.user as any)?.email
+          ? sub.user?.email
           : sub.user || "Anonymous";
-      const formattedSubmission: Record<string, any> = {
+      const formattedSubmission: Record<string, unknown> = {
         User: userData,
         Date: new Date(sub.createdAt).toISOString(),
       };
@@ -208,8 +208,8 @@ export const FormResponsesTab: React.FC = () => {
                       <td
                         key={col}
                         className={styles.truncate}
-                        title={String(fieldData?.value || "")}>
-                        {String(fieldData?.value || "-")}
+                        title={toText(fieldData?.value)}>
+                        {toText(fieldData?.value) || "-"}
                       </td>
                     );
                   })}

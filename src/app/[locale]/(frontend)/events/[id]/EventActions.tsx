@@ -76,7 +76,7 @@ export default function EventActions({
         </p>
       )}
       <Button
-        onClick={handleConfirm}
+        onClick={() => void handleConfirm()}
         className="h-auto w-full py-[15px] text-body"
         disabled={!!loading}
         aria-busy={loading === "confirm"}>
@@ -101,7 +101,7 @@ export default function EventActions({
           </Button>
         ) : (
           <Button
-            onClick={handleDecline}
+            onClick={() => void handleDecline()}
             variant="outline"
             className="h-auto w-full py-3 text-body"
             disabled={!!loading}

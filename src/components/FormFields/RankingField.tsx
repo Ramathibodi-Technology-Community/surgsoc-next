@@ -1,6 +1,6 @@
 "use client";
 
-interface RankingFieldProps {
+export interface RankingFieldProps {
   label: string;
   options: string[];
   labels?: Record<string, string>;

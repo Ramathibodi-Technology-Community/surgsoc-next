@@ -1,7 +1,10 @@
 import React from "react";
 import Record from "./Record";
 
-export type PersonSpec = { label: string; value: string };
+export interface PersonSpec {
+  label: string;
+  value: string;
+}
 
 /**
  * A person, as a Chart record. See design.md § Components.

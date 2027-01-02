@@ -1,5 +1,5 @@
 import type { Payload } from "payload";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { getBlockingForms } from "./form-blocking";
 import { canInteractAsMember } from "./permissions";
 import { getMissingProfileFields } from "./profile-completion";
@@ -78,9 +78,7 @@ export async function checkUserActionGate(
   }
 
   // 3. Profile Completion
-  const missing = getMissingProfileFields(
-    user as unknown as Record<string, unknown>,
-  );
+  const missing = getMissingProfileFields(user);
   if (missing.length > 0) {
     return {
       allowed: false,
@@ -94,12 +92,16 @@ export async function checkUserActionGate(
   // 4. Form Blocking
   const blockingForms = await getBlockingForms(payload, user.id);
   if (blockingForms.length > 0) {
-    const firstForm = blockingForms[0] as unknown as Record<string, unknown>;
-    const formObj = firstForm?.form as Record<string, unknown> | undefined;
+    const firstForm = blockingForms[0];
+    const formId = !firstForm
+      ? null
+      : typeof firstForm?.form === "number"
+        ? firstForm?.form
+        : firstForm?.form.id;
     return {
       allowed: false,
       reason: "form_blocked",
-      redirect: `/forms/${formObj?.id ?? ""}`,
+      redirect: `/forms/${formId ?? ""}`,
       // "form(s)" is the shape of a message nobody wrote — and this one is
       // read on the event page directly under the button it explains.
       message:

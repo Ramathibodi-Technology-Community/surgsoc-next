@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import { useTranslation } from "@/i18n/client";
-import { requestApplicantAction } from "@/libs/applicant-actions";
+import { Decision, requestApplicantAction } from "@/libs/applicant-actions";
 import { BATCHABLE_STATUSES } from "@/libs/applicant-status";
 import StatusMark, { type StatusKey } from "@/components/StatusMark";
 import AnswersDrawer from "@/components/AnswersDrawer";
@@ -17,7 +17,7 @@ import {
 } from "@/libs/forms/answers";
 import { cn } from "@/libs/utils";
 
-export type GroupApplicant = {
+export interface GroupApplicant {
   key: string;
   name: string;
   email: string;
@@ -29,9 +29,12 @@ export type GroupApplicant = {
     status: string;
     extra: AnswerRow[] | null;
   }[];
-};
-export type GroupDay = { id: number; name: string; left: number | null };
-type Decision = "accept" | "wait" | "reject";
+}
+export interface GroupDay {
+  id: number;
+  name: string;
+  left: number | null;
+}
 
 const MARK: Record<string, StatusKey> = {
   applicant: "applied",
@@ -45,11 +48,11 @@ const MARK: Record<string, StatusKey> = {
 };
 const current = (status: string): Decision | null =>
   status === "accepted" || status === "confirmed"
-    ? "accept"
+    ? Decision.ACCEPT
     : status === "subscribed"
-      ? "wait"
+      ? Decision.WAIT
       : status === "rejected"
-        ? "reject"
+        ? Decision.REJECT
         : null;
 const FROZEN = "md:sticky md:z-[1] md:bg-[var(--surface)]";
 
@@ -295,12 +298,12 @@ export default function GroupApplicantsTable({
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => save(false)}>
+                onClick={() => void save(false)}>
                 {t("events.applicants.save")}
               </Button>
               <Button
                 pending={busy}
-                onClick={() => save(true)}>
+                onClick={() => void save(true)}>
                 {t("events.applicants.save_next")}
               </Button>
             </>
@@ -352,25 +355,27 @@ export default function GroupApplicantsTable({
                       role="radiogroup"
                       aria-label={day?.name}
                       className="flex gap-2">
-                      {(["accept", "wait", "reject"] as Decision[]).map(d => (
-                        <Button
-                          key={d}
-                          type="button"
-                          role="radio"
-                          aria-checked={picked === d}
-                          variant={picked === d ? "default" : "outline"}
-                          className={cn(
-                            "flex-1",
-                            picked !== d &&
-                              d === "reject" &&
-                              "text-destructive",
-                          )}
-                          onClick={() =>
-                            setChoice(old => ({ ...old, [s.regId]: d }))
-                          }>
-                          {t(`events.applicants.decision.${d}`)}
-                        </Button>
-                      ))}
+                      {[Decision.ACCEPT, Decision.WAIT, Decision.REJECT].map(
+                        d => (
+                          <Button
+                            key={d}
+                            type="button"
+                            role="radio"
+                            aria-checked={picked === d}
+                            variant={picked === d ? "default" : "outline"}
+                            className={cn(
+                              "flex-1",
+                              picked !== d &&
+                                d === Decision.REJECT &&
+                                "text-destructive",
+                            )}
+                            onClick={() =>
+                              setChoice(old => ({ ...old, [s.regId]: d }))
+                            }>
+                            {t(`events.applicants.decision.${d}`)}
+                          </Button>
+                        ),
+                      )}
                     </div>
                   ) : (
                     <StatusMark

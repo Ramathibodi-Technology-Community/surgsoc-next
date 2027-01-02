@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { hasPermission } from "../libs/permissions";
 
 export const FeatureRequests: CollectionConfig = {
@@ -10,10 +10,10 @@ export const FeatureRequests: CollectionConfig = {
     defaultColumns: ["title", "type", "status", "createdAt"],
   },
   access: {
-    read: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
     create: ({ req: { user } }) => Boolean(user),
-    update: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
-    delete: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
+    read: ({ req: { user } }) => hasPermission(user, "manage_users"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_users"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_users"),
   },
   hooks: {
     beforeChange: [
@@ -21,7 +21,7 @@ export const FeatureRequests: CollectionConfig = {
         if (
           operation !== "create" ||
           !user ||
-          hasPermission(user as User, "manage_users")
+          hasPermission(user, "manage_users")
         ) {
           return data;
         }
@@ -58,18 +58,15 @@ export const FeatureRequests: CollectionConfig = {
       ],
       defaultValue: "open",
       access: {
-        update: ({ req: { user } }) =>
-          hasPermission(user as User, "manage_users"),
+        update: ({ req: { user } }) => hasPermission(user, "manage_users"),
       },
     },
     {
       name: "admin_notes",
       type: "textarea",
       access: {
-        read: ({ req: { user } }) =>
-          hasPermission(user as User, "manage_users"),
-        update: ({ req: { user } }) =>
-          hasPermission(user as User, "manage_users"),
+        read: ({ req: { user } }) => hasPermission(user, "manage_users"),
+        update: ({ req: { user } }) => hasPermission(user, "manage_users"),
       },
     },
     {
@@ -77,7 +74,7 @@ export const FeatureRequests: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       admin: { position: "sidebar", readOnly: true },
-      defaultValue: ({ user }: any) => user?.id,
+      defaultValue: ({ user }) => user?.id,
     },
   ],
 };

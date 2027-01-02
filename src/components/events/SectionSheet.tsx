@@ -1,11 +1,14 @@
 "use client";
 
+import { toText } from "@/libs/utils";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { saveEvent } from "@/app/[locale]/(frontend)/events/manage/actions";
 import { type SectionField } from "@/libs/event-sections";
-import FormMessageEditor from "@/components/FormMessageEditor";
+import FormMessageEditor, {
+  type RichMessage,
+} from "@/components/FormMessageEditor";
 import {
   Sheet,
   SheetContent,
@@ -31,7 +34,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { Pencil } from "lucide-react";
 
-export type Option = { value: string; label: string; hint?: string };
+export interface Option {
+  value: string;
+  label: string;
+  hint?: string;
+}
 const NONE = "__none";
 
 /*
@@ -82,7 +89,7 @@ export default function SectionSheet({
     setOpen(next);
   };
 
-  const save = async (e: React.FormEvent) => {
+  const save = async (e: React.SubmitEvent) => {
     e.preventDefault();
     setPending(true);
     setError("");
@@ -126,7 +133,7 @@ export default function SectionSheet({
           <Textarea
             id={id}
             rows={field.name === "description" ? 10 : 4}
-            value={String(value ?? "")}
+            value={toText(value)}
             onChange={e => set(field.name, e.target.value)}
           />
         );
@@ -137,7 +144,7 @@ export default function SectionSheet({
             type="number"
             min={0}
             inputMode="numeric"
-            value={value == null ? "" : String(value)}
+            value={toText(value)}
             onChange={e =>
               set(
                 field.name,
@@ -159,7 +166,7 @@ export default function SectionSheet({
       case "richtext":
         return (
           <FormMessageEditor
-            value={value}
+            value={value as RichMessage | null | undefined}
             onChange={next => set(field.name, next)}
           />
         );
@@ -171,7 +178,7 @@ export default function SectionSheet({
                 ? field.required
                   ? undefined
                   : NONE
-                : String(value)
+                : toText(value)
             }
             onValueChange={next =>
               set(
@@ -197,7 +204,7 @@ export default function SectionSheet({
           </Select>
         );
       case "multiselect": {
-        const chosen = (value as number[] | undefined) || [];
+        const chosen = (value as number[] | undefined) ?? [];
         return (
           <div
             className="flex flex-col divide-y divide-border rounded-md border border-border"
@@ -239,7 +246,7 @@ export default function SectionSheet({
                   type="radio"
                   name={field.name}
                   value={option.value}
-                  checked={String(value ?? "") === option.value}
+                  checked={toText(value) === option.value}
                   onChange={() => set(field.name, option.value)}
                   className="mt-1 accent-[var(--primary)]"
                 />
@@ -259,7 +266,7 @@ export default function SectionSheet({
         return (
           <Combobox
             id={id}
-            value={value == null ? null : String(value)}
+            value={value == null ? null : toText(value)}
             options={options[field.name] || []}
             onChange={next =>
               set(field.name, next == null ? null : Number(next))
@@ -276,7 +283,7 @@ export default function SectionSheet({
               id={id}
               type="url"
               inputMode="url"
-              value={String(value ?? "")}
+              value={toText(value)}
               onChange={e => set(field.name, e.target.value)}
             />
             {/* The poster under its URL at the size members see: a typo shows up as a broken image, not a broken page. */}
@@ -296,7 +303,7 @@ export default function SectionSheet({
           <Input
             id={id}
             required={field.required}
-            value={String(value ?? "")}
+            value={toText(value)}
             onChange={e => set(field.name, e.target.value)}
           />
         );
@@ -325,7 +332,7 @@ export default function SectionSheet({
   if (create || inline)
     return (
       <form
-        onSubmit={save}
+        onSubmit={e => void save(e)}
         className="max-w-xl space-y-5">
         {fieldRows}
         {error && (
@@ -360,7 +367,7 @@ export default function SectionSheet({
       </SheetTrigger>
       <SheetContent className="w-full gap-0 sm:max-w-lg">
         <form
-          onSubmit={save}
+          onSubmit={e => void save(e)}
           className="flex h-full flex-col">
           <SheetHeader className="px-6 pt-6 pb-2">
             <SheetTitle className="panel-title text-xl">{title}</SheetTitle>

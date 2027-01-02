@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck — payload-types.ts may be stale; regenerate via `pnpm run generate:types`
 
 /**
  * Seeds just the `groups` collection, standalone. See seedGroups in

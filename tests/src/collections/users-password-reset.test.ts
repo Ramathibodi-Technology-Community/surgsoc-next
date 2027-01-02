@@ -16,7 +16,9 @@ const DISABLED_MESSAGE =
 describe("users password-reset beforeOperation gate", () => {
   // Payload auto-exposes forgot-password/reset-password on this collection;
   // this hook is the only place that can block those REST routes.
-  const gate = (Users.hooks!.beforeOperation as any[])[0];
+  const gate = (
+    Users.hooks!.beforeOperation as ((args: unknown) => Promise<unknown>)[]
+  )[0];
 
   beforeEach(() => {
     getSiteSettingsMock.mockReset();

@@ -1,6 +1,6 @@
 import { CollectionConfig } from "payload";
 import { canAssignForms, hasPermission } from "../libs/permissions";
-import type { User } from "../payload-types";
+import type { User } from "../__generated__/payload-types";
 
 export const FormAssignments: CollectionConfig = {
   slug: "form-assignments",
@@ -8,10 +8,10 @@ export const FormAssignments: CollectionConfig = {
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_forms")) return true;
+      if (hasPermission(user, "manage_forms")) return true;
       return { user: { equals: user.id } };
     },
-    create: ({ req: { user } }) => canAssignForms(user as User),
+    create: ({ req: { user } }) => canAssignForms(user),
     update: () => false,
     delete: () => false,
   },
@@ -38,7 +38,7 @@ export const FormAssignments: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       admin: { readOnly: true },
-      defaultValue: ({ user }: any) => user?.id,
+      defaultValue: ({ user }) => user?.id,
     },
     {
       name: "deadline",

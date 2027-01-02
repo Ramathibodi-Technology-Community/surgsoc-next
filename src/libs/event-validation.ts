@@ -1,18 +1,19 @@
+import type { Event } from "@/__generated__/payload-types";
 import type {
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
 } from "payload";
-import { idOf } from "./form-assignment-lifecycle";
+import { idOf, type Relation } from "./form-assignment-lifecycle";
 import { hasPermission } from "./permissions";
 import { lockEvent } from "./event-workflow";
 
-export const validateEvent: CollectionBeforeChangeHook = async ({
+export const validateEvent: CollectionBeforeChangeHook<Event> = async ({
   data,
   originalDoc,
   operation,
   req,
 }) => {
-  const event = { ...originalDoc, ...data };
+  const event = { ...originalDoc, ...data } as Event;
   if (operation === "create" && req.user) data.owner = req.user.id;
   if (
     operation === "update" &&
@@ -20,8 +21,8 @@ export const validateEvent: CollectionBeforeChangeHook = async ({
     !hasPermission(req.user, "manage_events")
   ) {
     // Payload hydrates unchanged relationship fields before this hook. Compare values, not presence.
-    const relationKey = (value: any) => String(idOf(value) ?? "");
-    for (const field of ["owner", "coordinator"])
+    const relationKey = (value: Relation) => String(idOf(value) ?? "");
+    for (const field of ["owner", "coordinator"] as const)
       if (
         Object.hasOwn(data, field) &&
         relationKey(data[field]) !== relationKey(originalDoc?.[field])
@@ -29,8 +30,8 @@ export const validateEvent: CollectionBeforeChangeHook = async ({
         throw new Error(
           "Only event managers can change event ownership or groups.",
         );
-    const groupKeys = (values: any) =>
-      (values || []).map(relationKey).sort().join(",");
+    const groupKeys = (values: Event["groups"]) =>
+      (values ?? []).map(relationKey).sort().join(",");
     if (
       Object.hasOwn(data, "groups") &&
       groupKeys(data.groups) !== groupKeys(originalDoc?.groups)
@@ -43,12 +44,11 @@ export const validateEvent: CollectionBeforeChangeHook = async ({
   const end = event.date_end ? Date.parse(event.date_end) : begin;
   if (!Number.isFinite(begin) || !Number.isFinite(end) || end < begin)
     throw new Error("Event dates are invalid.");
-  for (const field of ["participant_limit", "max_waiting_list"])
-    if (
-      event[field] != null &&
-      (!Number.isInteger(event[field]) || event[field] < 0)
-    )
+  for (const field of ["participant_limit", "max_waiting_list"] as const) {
+    const limit = event[field];
+    if (limit != null && (!Number.isInteger(limit) || limit < 0))
       throw new Error("Capacity limits must be nonnegative integers.");
+  }
   const parentId = idOf(event.parent_event);
   if ((event.event_structure === "day") !== !!parentId)
     throw new Error("Only day events have a parent, and every day needs one.");
@@ -69,7 +69,7 @@ export const validateEvent: CollectionBeforeChangeHook = async ({
     )
       throw new Error("Days must fall within a multi-day parent event.");
   }
-  if (operation === "update") {
+  if (operation === "update" && originalDoc) {
     if (await req.transactionID)
       await lockEvent(req.payload, originalDoc.id, req);
     const structural =
@@ -132,7 +132,7 @@ export const validateEvent: CollectionBeforeChangeHook = async ({
       where: {
         and: [
           { reflection_form: { equals: reflection } },
-          ...(operation === "update"
+          ...(operation === "update" && originalDoc
             ? [{ id: { not_equals: originalDoc.id } }]
             : []),
         ],

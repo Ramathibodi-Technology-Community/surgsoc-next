@@ -29,7 +29,9 @@ vi.mock("payload", () => ({
   jwtSign: jwtSignMock,
 }));
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(() => Promise.resolve(cookieStore)),
+}));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw redirectError(url);

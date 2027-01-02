@@ -16,17 +16,15 @@ import { eventStatus, mapPayloadEvent } from "@/libs/event";
 import { findTags, tagLabel, tagPath } from "@/libs/tags";
 import { formatStamp } from "@/libs/utils";
 import { getSiteSettings } from "@/libs/site-settings";
-import {
-  type EventSection,
-  type EventStructure,
-  sectionFields,
-} from "@/libs/event-sections";
+import { type EventSection, sectionFields } from "@/libs/event-sections";
+import { type EventStructure } from "@/libs/event";
 import { getDictionary } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
-import type { Event as EventDoc, User } from "@/payload-types";
+import type { Event as EventDoc, User } from "@/__generated__/payload-types";
 import ReflectionTable, {
   type ReflectionRow,
 } from "@/components/ReflectionTable";
+import { AssignmentState } from "@/libs/form-assignment-lifecycle";
 import { answerFields } from "@/libs/forms/answers";
 import GalleryLinks from "@/components/events/GalleryLinks";
 import {
@@ -115,7 +113,7 @@ export default async function EditEvent({
     .catch(() => null);
   if (!eventDoc || !canManageEvent(user, eventDoc)) notFound();
   // A session is a subsection of its group, never a page of its own: send old links to the parent's Sessions tab.
-  const parentOfDay = idOf(eventDoc.parent_event as never);
+  const parentOfDay = idOf(eventDoc.parent_event);
   if (parentOfDay)
     redirect(
       `/${locale}/events/${parentOfDay}/edit?tab=sessions&session=${eventDoc.id}`,
@@ -138,8 +136,7 @@ export default async function EditEvent({
     (tabParam === "settings" && settingsAllowed)
       ? tabParam
       : "basics";
-  const structure = (eventDoc.event_structure ||
-    "standalone") as EventStructure;
+  const structure = eventDoc.event_structure || "standalone";
   const isGroup = structure === "multi_day";
   const managesAll = hasPermission(user, "manage_events");
   const assigns = canAssignForms(user);
@@ -266,17 +263,17 @@ export default async function EditEvent({
       people?.docs.map(person => ({
         value: String(person.id),
         label: personName(person)!,
-      })) || [],
+      })) ?? [],
     coordinator:
       people?.docs.map(person => ({
         value: String(person.id),
         label: personName(person)!,
-      })) || [],
+      })) ?? [],
     groups:
       groups?.docs.map(group => ({
         value: String(group.id),
         label: group.name,
-      })) || [],
+      })) ?? [],
   };
 
   // Relations go to the sheets as IDs; everything else as stored.
@@ -354,10 +351,7 @@ export default async function EditEvent({
   const seats: [string, React.ReactNode][] = [
     [
       t.editor.registration_selection_mode,
-      t.selection[
-        (eventDoc.registration_selection_mode ||
-          "manual") as keyof typeof t.selection
-      ],
+      t.selection[eventDoc.registration_selection_mode || "manual"],
     ],
     [t.staff.seated, `${own.seated} / ${limit(eventDoc.participant_limit)}`],
     [
@@ -389,19 +383,23 @@ export default async function EditEvent({
         : null;
     reflectionFields = answerFields(
       reflectionForm ??
-        (detailed.docs.find(row => typeof row.form === "object")?.form as any),
+        detailed.docs
+          .map(row => row.form)
+          .find(form => typeof form === "object"),
     );
     reflectionRows = detailed.docs
-      .filter(row => assignmentState(row) !== "cancelled")
+      .filter(row => assignmentState(row) !== AssignmentState.CANCELLED)
       .map(row => {
         const person = typeof row.user === "object" ? row.user : null;
         const submission =
           typeof row.submission === "object" ? row.submission : null;
         return {
           id: row.id,
-          name: person ? personName(person) || person.email : String(row.user),
+          name: person
+            ? personName(person) || person.email
+            : String(idOf(row.user)),
           email: person?.email,
-          state: assignmentState(row) as ReflectionRow["state"],
+          state: assignmentState(row),
           answers: submission?.submissionData ?? null,
         };
       });
@@ -410,7 +408,14 @@ export default async function EditEvent({
 
   // Reflection progress in one line, zeros left out (show the decision, not the data).
   const progress =
-    (["overdue", "pending", "dormant", "complete"] as const)
+    (
+      [
+        AssignmentState.OVERDUE,
+        AssignmentState.PENDING,
+        AssignmentState.DORMANT,
+        AssignmentState.COMPLETE,
+      ] as const
+    )
       .map(state => [state, states.filter(s => s === state).length] as const)
       .filter(([, n]) => n > 0)
       .map(([state, n]) => `${n} ${t.staff[state].toLocaleLowerCase(locale)}`)
@@ -522,7 +527,7 @@ export default async function EditEvent({
           label={t.staff.email_preview}
           title={t.staff.email_preview}>
           <EventNotificationPreview
-            event={eventDoc as EventDoc}
+            event={eventDoc}
             locale={locale}
           />
         </InfoSheet>
@@ -656,8 +661,7 @@ export default async function EditEvent({
                       [
                         t.editor.registration_selection_mode,
                         t.selection[
-                          (current.registration_selection_mode ||
-                            "manual") as keyof typeof t.selection
+                          current.registration_selection_mode || "manual"
                         ],
                       ],
                       [
@@ -877,7 +881,7 @@ export default async function EditEvent({
       showSettings={settingsAllowed}
       counts={{
         pending: own.pending,
-        overdue: states.filter(s => s === "overdue").length,
+        overdue: states.filter(s => s === AssignmentState.OVERDUE).length,
       }}>
       <div className="mt-8">
         {tab === "basics" && (

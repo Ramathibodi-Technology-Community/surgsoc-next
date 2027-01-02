@@ -35,7 +35,7 @@ export default function FillImage({
         alt={alt}
         fill
         sizes={sizes}
-        priority={priority}
+        preload={priority}
         className={className}
         onError={() => setFailed(true)}
       />

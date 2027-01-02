@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
-import { resetPassword, type ResetPasswordState } from "./actions";
+import { resetPassword, ResetPasswordErrorState } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,11 +13,11 @@ export default function ResetPasswordForm({ token }: { token?: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<ResetPasswordState["error"] | null>(
+  const [error, setError] = useState<ResetPasswordErrorState | null>(
     token ? null : "missing_token",
   );
 
-  const errorMessage = (code: ResetPasswordState["error"]) => {
+  const errorMessage = (code: ResetPasswordErrorState) => {
     switch (code) {
       case "missing_token":
         return t("auth.reset_password_missing_token");
@@ -28,7 +28,7 @@ export default function ResetPasswordForm({ token }: { token?: string }) {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!token) return;
     setIsLoading(true);
@@ -62,7 +62,7 @@ export default function ResetPasswordForm({ token }: { token?: string }) {
 
         {token && (
           <form
-            onSubmit={handleSubmit}
+            onSubmit={e => void handleSubmit(e)}
             className="flex flex-col gap-3.5">
             <input
               type="hidden"

@@ -7,7 +7,7 @@ const payload = vi.hoisted(() => ({
 }));
 const applicants = vi.hoisted(() => vi.fn());
 const days = vi.hoisted(() => vi.fn());
-vi.mock("payload", () => ({ getPayload: async () => payload }));
+vi.mock("payload", () => ({ getPayload: () => Promise.resolve(payload) }));
 vi.mock("@payload-config", () => ({ default: {} }));
 vi.mock("@/libs/event-applicants", () => ({ loadEventApplicants: applicants }));
 vi.mock("@/libs/event-workflow", async importOriginal => ({

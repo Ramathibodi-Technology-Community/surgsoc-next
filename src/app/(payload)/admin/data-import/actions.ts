@@ -1,8 +1,11 @@
 "use server";
 
+import type { NewDoc } from "@/libs/payload";
+import type { Payload } from "payload";
 import crypto from "crypto";
+import { ImportEntity, InputFormat } from "./types";
 import { headers } from "next/headers";
-import { getPayload } from "payload";
+import { BasePayload, getPayload } from "payload";
 import config from "@payload-config";
 import {
   hasPermission,
@@ -10,27 +13,26 @@ import {
   isSuperadmin,
   type Permission,
 } from "@/libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { getMissingProfileFields } from "@/libs/profile-completion";
 import { buildTagLookup, findTags } from "@/libs/tags";
+import { isEnumValue, formText, toText } from "@/libs/utils";
+import { DefaultTypedEditorState } from "@payloadcms/richtext-lexical";
 
-type CollectionStats = {
+export interface CollectionStats {
   created: number;
   updated: number;
   skipped: number;
   failed: number;
-};
+}
 
-type ImportState = {
+export interface ImportState {
   ok: boolean;
   message: string;
   details: string[];
   stats: Record<string, CollectionStats>;
-};
+}
 
-type ImportEntity =
-  "users" | "events" | "forms" | "form-submissions" | "registrations";
-type InputFormat = "json" | "csv";
 type RowRecord = Record<string, string>;
 
 const INITIAL_STATS: CollectionStats = {
@@ -73,141 +75,109 @@ const ALLOWED_STATUS_OVERRIDE = new Set(["auto", "open", "closed"]);
 const ALLOWED_CONFIRMATION_TYPES = new Set(["message", "redirect"]);
 
 const IMPORT_PERMISSION: Record<ImportEntity, Permission> = {
-  users: "manage_users",
-  events: "manage_events",
-  forms: "manage_forms",
-  "form-submissions": "manage_forms",
-  registrations: "manage_events",
+  [ImportEntity.Users]: "manage_users",
+  [ImportEntity.Events]: "manage_events",
+  [ImportEntity.Forms]: "manage_forms",
+  [ImportEntity.FormSubmissions]: "manage_forms",
+  [ImportEntity.Registrations]: "manage_events",
 };
 
-function createInitialState(
-  message = "Provide JSON and submit import.",
-): ImportState {
-  return { ok: true, message, details: [], stats: {} };
-}
+// function createInitialState(
+//   message = "Provide JSON and submit import.",
+// ): ImportState {
+//   return { ok: true, message, details: [], stats: {} };
+// }
 
 function addStat(
-  stats: Record<string, CollectionStats>,
+  stats: Partial<Record<string, CollectionStats>>,
   collection: string,
   patch: Partial<CollectionStats>,
 ) {
-  const current = stats[collection] || { ...INITIAL_STATS };
+  const current = stats[collection] ?? { ...INITIAL_STATS };
   stats[collection] = {
-    created: current.created + (patch.created || 0),
-    updated: current.updated + (patch.updated || 0),
-    skipped: current.skipped + (patch.skipped || 0),
-    failed: current.failed + (patch.failed || 0),
+    created: current.created + (patch.created ?? 0),
+    updated: current.updated + (patch.updated ?? 0),
+    skipped: current.skipped + (patch.skipped ?? 0),
+    failed: current.failed + (patch.failed ?? 0),
   };
 }
 
 async function ensureImportPermission(
-  payload: any,
+  payload: BasePayload,
   permission: Permission,
 ): Promise<User | null> {
   const headerList = await headers();
   const { user } = await payload.auth({ headers: headerList });
 
-  if (!user || !hasPermission(user as User, permission)) {
+  if (!user || !hasPermission(user, permission)) {
     return null;
   }
 
-  return user as User;
+  return user;
 }
 
 function getImportEntity(formData: FormData): ImportEntity {
-  const value = String(formData.get("entityType") || "").trim();
-  if (
-    value === "users" ||
-    value === "events" ||
-    value === "forms" ||
-    value === "form-submissions" ||
-    value === "registrations"
-  ) {
-    return value;
-  }
+  const value = formText(formData, "entityType").trim();
+  if (isEnumValue(value, ImportEntity)) return value;
 
   throw new Error("Invalid import type selected.");
 }
 
 function getInputFormat(formData: FormData): InputFormat {
-  const value = String(formData.get("inputFormat") || "").trim();
-  if (value === "json" || value === "csv") return value;
+  const value = formText(formData, "inputFormat").trim();
+  if (isEnumValue(value, InputFormat)) return value;
   throw new Error("Invalid input format selected.");
 }
 
 async function getRawTextFromFormData(formData: FormData): Promise<string> {
-  const inlineText = String(formData.get("payloadText") || "").trim();
-  const file = formData.get("payloadFile");
-
+  const inlineText = formText(formData, "payloadText").trim();
   if (Buffer.byteLength(inlineText, "utf8") > MAX_IMPORT_BYTES) {
     throw new Error("Import payload exceeds the 5 MB limit.");
   }
+  if (inlineText) return inlineText;
 
-  let rawText = inlineText;
-
-  if (!rawText && file instanceof File && file.size > 0) {
+  const file = formData.get("payloadFile");
+  if (file instanceof File && file.size > 0) {
     if (file.size > MAX_IMPORT_BYTES) {
       throw new Error("Import file exceeds the 5 MB limit.");
     }
-    rawText = await file.text();
+    return await file.text();
   }
 
-  return rawText;
+  return "";
 }
 
-function cleanDoc(input: Record<string, unknown>): Record<string, unknown> {
-  const {
-    id,
-    _id,
-    createdAt,
-    updatedAt,
-    __v,
-    passwordResetToken,
-    passwordResetExpiration,
-    resetPasswordToken,
-    resetPasswordExpiration,
-    ...rest
-  } = input;
-
-  void id;
-  void _id;
-  void createdAt;
-  void updatedAt;
-  void __v;
-  void passwordResetToken;
-  void passwordResetExpiration;
-  void resetPasswordToken;
-  void resetPasswordExpiration;
-
-  return rest;
+function excludeKeys<E extends readonly string[]>(
+  keys: E,
+): <T extends Record<string, unknown>>(object: T) => Omit<T, E[number]> {
+  return <T extends Record<string, unknown>>(object: T) =>
+    Object.fromEntries(
+      Object.entries(object).filter(([k]) => !keys.includes(k)),
+    ) as Omit<T, E[number]>;
 }
 
-function cleanUserDoc(input: Record<string, unknown>): Record<string, unknown> {
-  const {
-    password,
-    salt,
-    hash,
-    loginAttempts,
-    lockUntil,
-    resetPasswordToken,
-    resetPasswordExpiration,
-    google_id,
-    groups,
-    ...rest
-  } = input;
-
-  void password;
-  void salt;
-  void hash;
-  void loginAttempts;
-  void lockUntil;
-  void resetPasswordToken;
-  void resetPasswordExpiration;
-  void google_id;
-  void groups;
-
-  return rest;
-}
+const cleanDoc = excludeKeys([
+  "id",
+  "_id",
+  "createdAt",
+  "updatedAt",
+  "__v",
+  "passwordResetToken",
+  "passwordResetExpiration",
+  "resetPasswordToken",
+  "resetPasswordExpiration",
+] as const);
+const cleanUserDoc = excludeKeys([
+  "password",
+  "salt",
+  "hash",
+  "loginAttempts",
+  "lockUntil",
+  "resetPasswordToken",
+  "resetPasswordExpiration",
+  "google_id",
+  "groups",
+] as const);
 
 function parseBoolean(value: unknown): boolean | undefined {
   if (typeof value === "boolean") return value;
@@ -239,20 +209,20 @@ function parseList(value: unknown): string[] {
     .filter(Boolean);
 }
 
-function parseJSONValue(value: unknown): unknown {
+function parseJSONValue<T>(value: T | string): T | undefined {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
   if (!trimmed) return undefined;
   if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return undefined;
 
   try {
-    return JSON.parse(trimmed);
+    return JSON.parse(trimmed) as T;
   } catch {
     return undefined;
   }
 }
 
-function textToLexical(text: string) {
+function textToLexical(text: string): DefaultTypedEditorState {
   return {
     root: {
       type: "root",
@@ -345,7 +315,7 @@ function parseCSV(text: string): string[][] {
   return rows;
 }
 
-function csvRowsToObjects(text: string): RowRecord[] {
+function csvRowsToObjects(text: string): Record<string, string>[] {
   const rows = parseCSV(text);
   if (rows.length < 2) return [];
 
@@ -355,10 +325,10 @@ function csvRowsToObjects(text: string): RowRecord[] {
     return header || `column_${idx + 1}`;
   });
 
-  const docs: RowRecord[] = [];
+  const docs: Record<string, string>[] = [];
   for (let i = 1; i < rows.length; i += 1) {
     const values = rows[i];
-    const record: RowRecord = {};
+    const record: Record<string, string> = {};
 
     headers.forEach((header, idx) => {
       record[header] = (values[idx] || "").trim();
@@ -562,8 +532,7 @@ function normalizeFormSubmissionsFromCSV(
 
     if (existing) {
       const submissionData =
-        (existing.submissionData as Array<{ field: string; value: string }>) ||
-        [];
+        (existing.submissionData as { field: string; value: string }[]) || [];
       if (!Array.isArray(parsedSubmissionData) && row.field) {
         submissionData.push({ field: row.field, value: row.value || "" });
       }
@@ -616,7 +585,7 @@ type ResolvedRefs =
   { event: number | string; user: number | string } | { error: string };
 
 async function resolveRegistrationRefs(
-  payload: any,
+  payload: Payload,
   doc: Record<string, unknown>,
 ): Promise<ResolvedRefs> {
   const rawEvent = doc.event;
@@ -644,7 +613,7 @@ async function resolveRegistrationRefs(
       return { error: `no event with id \`${eventId}\`.` };
     }
   } else {
-    const name = String(rawEvent).trim();
+    const name = toText(rawEvent).trim();
     const found = await payload.find({
       collection: "events",
       where: { name: { equals: name } },
@@ -679,7 +648,7 @@ async function resolveRegistrationRefs(
       return { error: `no user with id \`${userId}\`.` };
     }
   } else {
-    const email = String(rawUser).trim().toLowerCase();
+    const email = toText(rawUser).trim().toLowerCase();
     const found = await payload.find({
       collection: "users",
       where: { email: { equals: email } },
@@ -700,16 +669,17 @@ function normalizeDocsByEntity(
   format: InputFormat,
   rawText: string,
 ): Record<string, unknown>[] {
-  if (format === "json") {
-    const parsed = JSON.parse(rawText);
+  if (format === InputFormat.JSON) {
+    const parsed: unknown = JSON.parse(rawText);
     return parseJSONDocsByEntity(parsed, entity).map(doc => cleanDoc(doc));
   }
 
   const rows = csvRowsToObjects(rawText);
-  if (entity === "users") return normalizeUsersFromCSV(rows);
-  if (entity === "events") return normalizeEventsFromCSV(rows);
-  if (entity === "forms") return normalizeFormsFromCSV(rows);
-  if (entity === "registrations") return normalizeRegistrationsFromCSV(rows);
+  if (entity === ImportEntity.Users) return normalizeUsersFromCSV(rows);
+  if (entity === ImportEntity.Events) return normalizeEventsFromCSV(rows);
+  if (entity === ImportEntity.Forms) return normalizeFormsFromCSV(rows);
+  if (entity === ImportEntity.Registrations)
+    return normalizeRegistrationsFromCSV(rows);
   return normalizeFormSubmissionsFromCSV(rows);
 }
 
@@ -723,7 +693,7 @@ function normalizeDocsByEntity(
   inside `importUsers` would double every lookup for no gain.
 */
 async function validateUsers(
-  payload: any,
+  payload: Payload,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
@@ -820,7 +790,7 @@ async function validateUsers(
 
 // Async and row-rewriting for the same reason as validateUsers above.
 async function validateEvents(
-  payload: any,
+  payload: Payload,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
@@ -906,7 +876,7 @@ function validateForms(
         : undefined;
     const redirectURL =
       row.redirect && typeof row.redirect === "object"
-        ? String((row.redirect as Record<string, unknown>).url || "")
+        ? toText((row.redirect as Record<string, unknown>).url)
         : "";
 
     if (!title) {
@@ -971,7 +941,7 @@ function validateFormSubmissions(
 }
 
 async function validateRegistrations(
-  payload: any,
+  payload: Payload,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
@@ -1019,24 +989,25 @@ async function validateRegistrations(
 // — resolving tag labels, emails and event names — not just against the row's
 // own shape.
 async function validateDocsByEntity(
-  payload: any,
+  payload: Payload,
   entity: ImportEntity,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
   actor: User,
 ): Promise<boolean> {
-  if (entity === "users")
+  if (entity === ImportEntity.Users)
     return validateUsers(payload, rows, details, stats, actor);
-  if (entity === "events") return validateEvents(payload, rows, details, stats);
-  if (entity === "forms") return validateForms(rows, details, stats);
-  if (entity === "registrations")
+  if (entity === ImportEntity.Events)
+    return validateEvents(payload, rows, details, stats);
+  if (entity === ImportEntity.Forms) return validateForms(rows, details, stats);
+  if (entity === ImportEntity.Registrations)
     return validateRegistrations(payload, rows, details, stats);
   return validateFormSubmissions(rows, details, stats);
 }
 
 async function importUsers(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1061,10 +1032,7 @@ async function importUsers(
       });
 
       if (existing.totalDocs > 0) {
-        if (
-          !isSuperadmin(actor) &&
-          isPrivilegedUser(existing.docs[0] as User)
-        ) {
+        if (!isSuperadmin(actor) && isPrivilegedUser(existing.docs[0])) {
           throw new Error("Only superadmins can update privileged users.");
         }
 
@@ -1091,7 +1059,7 @@ async function importUsers(
 
         await payload.create({
           collection: "users",
-          data: createData,
+          data: createData as unknown as NewDoc<"users">,
           overrideAccess: true,
         });
 
@@ -1105,7 +1073,7 @@ async function importUsers(
 }
 
 async function importEvents(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1145,7 +1113,7 @@ async function importEvents(
       } else {
         await payload.create({
           collection: "events",
-          data: doc,
+          data: doc as unknown as NewDoc<"events">,
           overrideAccess: true,
         });
         stats.created += 1;
@@ -1158,7 +1126,7 @@ async function importEvents(
 }
 
 async function importForms(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1191,7 +1159,7 @@ async function importForms(
       } else {
         await payload.create({
           collection: "forms",
-          data: doc,
+          data: doc as unknown as NewDoc<"forms">,
           overrideAccess: true,
         });
         stats.created += 1;
@@ -1204,7 +1172,7 @@ async function importForms(
 }
 
 async function importFormSubmissions(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1214,7 +1182,7 @@ async function importFormSubmissions(
       const doc = cleanDoc(rawDoc);
       await payload.create({
         collection: "form-submissions",
-        data: doc,
+        data: doc as unknown as NewDoc<"form-submissions">,
         overrideAccess: true,
       });
       stats.created += 1;
@@ -1235,7 +1203,7 @@ async function importFormSubmissions(
   invitation to an event that already happened.
 */
 async function importRegistrations(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1297,7 +1265,7 @@ async function importRegistrations(
       } else {
         await payload.create({
           collection: "registrations",
-          data,
+          data: data as unknown as NewDoc<"registrations">,
           overrideAccess: true,
           context,
         });
@@ -1365,22 +1333,30 @@ export async function importDataAction(
       };
     }
 
-    if (entity === "users")
-      await importUsers(payload, rows, collectionStats, details, user);
-    if (entity === "events")
-      await importEvents(payload, rows, collectionStats, details);
-    if (entity === "forms")
-      await importForms(payload, rows, collectionStats, details);
-    if (entity === "form-submissions")
-      await importFormSubmissions(payload, rows, collectionStats, details);
-    if (entity === "registrations") {
-      await importRegistrations(
-        payload,
-        rows,
-        collectionStats,
-        details,
-        notifyOnImport,
-      );
+    switch (entity) {
+      case ImportEntity.Users:
+        await importUsers(payload, rows, collectionStats, details, user);
+        break;
+      case ImportEntity.Events:
+        await importEvents(payload, rows, collectionStats, details);
+        break;
+      case ImportEntity.Forms:
+        await importForms(payload, rows, collectionStats, details);
+        break;
+      case ImportEntity.FormSubmissions:
+        await importFormSubmissions(payload, rows, collectionStats, details);
+        break;
+      case ImportEntity.Registrations: {
+        await importRegistrations(
+          payload,
+          rows,
+          collectionStats,
+          details,
+          notifyOnImport,
+        );
+      }
+      default:
+        break;
     }
 
     const hasFailures = Object.values(stats).some(entry => entry.failed > 0);

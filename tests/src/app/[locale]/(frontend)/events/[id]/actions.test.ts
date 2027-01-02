@@ -17,12 +17,14 @@ const payloadMock = {
 };
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => ({ mocked: true })),
+  headers: vi.fn(() => Promise.resolve({ mocked: true })),
 }));
 vi.mock("@/libs/user-action-gate", () => ({
-  checkUserActionGate: vi.fn(async () => ({ allowed: true })),
+  checkUserActionGate: vi.fn(() => Promise.resolve({ allowed: true })),
 }));
 
 describe("event attendance actions", () => {
@@ -67,7 +69,7 @@ describe("event attendance actions", () => {
       collection: "registrations",
       id: 55,
       data: { status: "confirmed" },
-      req: expect.objectContaining({ transactionID: "tx" }),
+      req: expect.objectContaining({ transactionID: "tx" }) as unknown,
     });
     expect(result).toEqual({ success: true, message: "Attendance confirmed!" });
   });
@@ -86,7 +88,7 @@ describe("event attendance actions", () => {
       collection: "registrations",
       id: 99,
       data: { status: "declined" },
-      req: expect.objectContaining({ transactionID: "tx" }),
+      req: expect.objectContaining({ transactionID: "tx" }) as unknown,
     });
     expect(result).toEqual({
       success: true,
@@ -121,7 +123,7 @@ describe("event attendance actions", () => {
             user: 7,
             status: mode,
             submission: 11,
-          }),
+          }) as unknown,
         }),
       );
       expect(payloadMock.db.commitTransaction).toHaveBeenCalledWith("tx");

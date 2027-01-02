@@ -34,8 +34,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "rimraf .next",
-    "fclean": "pnpm run clean && rimraf node_modules",
-    "re": "pnpm run clean && pnpm run build"
+    "fclean": "pnpm run clean && pnpm purge",
+    "re": "pnpm run clean && pnpm run build",
+    "prepare": "node .husky/install.mjs"
   },
   "dependencies": {
     "@floating-ui/react": "0.27.20",
@@ -78,11 +79,13 @@
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "^10.2.0",
     "happy-dom": "^21.0.4",
+    "husky": "^9.1.7",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",
     "rimraf": "^6.1.7",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },

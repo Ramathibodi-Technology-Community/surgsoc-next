@@ -1,3 +1,5 @@
+import { getErrorMessage } from "@/libs/utils";
+import type { Where } from "payload";
 import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
@@ -8,7 +10,7 @@ import {
   isSuperadmin,
   isUserRole,
 } from "@/libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 import { findTags } from "@/libs/tags";
 
 const BULK_ASSIGN_LIMIT = 1000;
@@ -28,12 +30,17 @@ export async function POST(req: NextRequest) {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
 
-  if (!hasPermission(user as User, "manage_users")) {
+  if (!hasPermission(user, "manage_users")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
   try {
-    const { mode, groupId, userIds, filters } = await req.json();
+    const { mode, groupId, userIds, filters } = (await req.json()) as {
+      mode?: unknown;
+      groupId?: number | string;
+      userIds?: unknown;
+      filters?: Record<string, unknown>;
+    };
 
     if (mode !== "selected" && mode !== "all") {
       return NextResponse.json({ error: "Invalid mode" }, { status: 400 });
@@ -73,7 +80,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unknown Group ID" }, { status: 400 });
     }
 
-    if (isPrivilegedGroup(group) && !isSuperadmin(user as User)) {
+    if (isPrivilegedGroup(group) && !isSuperadmin(user)) {
       return NextResponse.json(
         { error: "Only superadmins can assign privileged groups" },
         { status: 403 },
@@ -81,7 +88,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Fetch target user docs in ONE query instead of N+1 round-trips
-    let targetUsers: Array<{ id: string | number; groups?: unknown }> = [];
+    let targetUsers: { id: string | number; groups?: unknown }[] = [];
 
     if (mode === "selected" && Array.isArray(userIds) && userIds.length > 0) {
       const result = await payload.find({
@@ -93,7 +100,7 @@ export async function POST(req: NextRequest) {
       targetUsers = result.docs;
     } else if (mode === "all") {
       // Build query based on (validated) filters
-      const where: any = {};
+      const where: Where = {};
       if (
         filters?.role &&
         typeof filters.role === "string" &&
@@ -161,7 +168,7 @@ export async function POST(req: NextRequest) {
 
     // Run updates in bounded parallel batches to respect Postgres connection pool
     const BATCH_SIZE = 10;
-    const failedIds: Array<{ id: string | number; error: string }> = [];
+    const failedIds: { id: string | number; error: string }[] = [];
     let successCount = 0;
 
     for (let i = 0; i < usersNeedingUpdate.length; i += BATCH_SIZE) {
@@ -177,7 +184,7 @@ export async function POST(req: NextRequest) {
           return payload.update({
             collection: "users",
             id: u.id,
-            data: { groups: [...currentGroups, groupId] } as any,
+            data: { groups: [...currentGroups, groupId] as number[] },
             context: { skipGroupSync: true },
           });
         }),
@@ -188,7 +195,7 @@ export async function POST(req: NextRequest) {
         } else {
           failedIds.push({
             id: batch[idx].id,
-            error: r.reason?.message ?? "Unknown error",
+            error: getErrorMessage(r.reason),
           });
         }
       });

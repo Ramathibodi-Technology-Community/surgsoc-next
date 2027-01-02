@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { sessionRegistration } from "@/libs/event-application";
+import { Event } from "@/__generated__/payload-types";
 
-const day = (extra: Record<string, unknown> = {}) =>
+const day = <T extends Partial<Event>>(extra?: T) =>
   ({
     id: 2,
     date_begin: "2999-01-02T09:00:00Z",
     date_end: "2999-01-02T17:00:00Z",
     ...extra,
-  }) as any;
-const group = (extra: Record<string, unknown> = {}) =>
-  ({ id: 1, event_structure: "multi_day", ...extra }) as any;
+  }) as Pick<Event, "id" | "date_begin" | "date_end"> & T;
+const group = <T extends Partial<Event>>(extra?: T) =>
+  ({ id: 1, event_structure: "multi_day", ...extra }) as Pick<
+    Event,
+    "id" | "event_structure"
+  > &
+    T;
 
 describe("sessionRegistration", () => {
   it("is open when neither the group nor the session is closed", () => {

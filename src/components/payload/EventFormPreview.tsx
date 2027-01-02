@@ -2,23 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { useFormFields, useConfig } from "@payloadcms/ui";
-import PayloadForm from "@/components/PayloadForm";
+import PayloadForm, { type FormType } from "@/components/PayloadForm";
+import { idOf, type Relation } from "@/libs/form-assignment-lifecycle";
 
 export function EventFormPreview() {
-  const formId = useFormFields(([fields]) => fields.subscription_form?.value);
+  const value = useFormFields(([fields]) => fields.subscription_form?.value);
+  const formId = idOf(value as Relation);
   const { config } = useConfig();
-  const [form, setForm] = useState<any>(null);
+  const [form, setForm] = useState<FormType | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setForm(null);
     if (formId)
-      fetch(
-        `${config.routes.api}/forms/${typeof formId === "object" ? (formId as any).id : formId}`,
-        { signal: controller.signal },
-      )
-        .then(r => (r.ok ? r.json() : null))
+      fetch(`${config.routes.api}/forms/${formId}`, {
+        signal: controller.signal,
+      })
+        .then(r => (r.ok ? (r.json() as Promise<FormType>) : null))
         .then(setForm)
-        .catch(() => {});
+        .catch(() => undefined);
     return () => controller.abort();
   }, [formId, config.routes.api]);
   if (!form) return null;
@@ -28,7 +29,7 @@ export function EventFormPreview() {
       <PayloadForm
         form={form}
         preview
-        onSubmit={async () => {}}
+        onSubmit={() => Promise.resolve()}
       />
     </section>
   );

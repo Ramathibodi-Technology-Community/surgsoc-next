@@ -1,7 +1,9 @@
+import type { FieldAccessArgs, FieldHookArgs } from "payload";
+import type { Attending } from "@/__generated__/payload-types";
 import { CollectionConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
 import { tagLabel, tagsOfKind } from "../libs/tags";
-import { User } from "@/payload-types";
+import { User } from "@/__generated__/payload-types";
 import { isSampleField } from "@/libs/sample-data";
 
 export const Attendings: CollectionConfig = {
@@ -9,15 +11,12 @@ export const Attendings: CollectionConfig = {
   admin: { useAsTitle: "display_name", group: "Content" },
   access: {
     read: ({ req: { user } }) => {
-      if (user && hasPermission(user as User, "manage_content")) return true;
+      if (user && hasPermission(user, "manage_content")) return true;
       return { is_visible: { equals: true } };
     },
-    create: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
-    delete: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   fields: [
     {
@@ -102,9 +101,8 @@ export const Attendings: CollectionConfig = {
         after establishing the caller may see it.
       */
       access: {
-        read: ({ req: { user }, doc }) => {
-          if (user && hasPermission(user as User, "manage_content"))
-            return true;
+        read: ({ req: { user }, doc }: FieldAccessArgs<Attending>) => {
+          if (user && hasPermission(user, "manage_content")) return true;
           return doc?.is_secretary === true;
         },
       },
@@ -136,7 +134,7 @@ export const Attendings: CollectionConfig = {
       admin: { hidden: true },
       hooks: {
         afterRead: [
-          async ({ data, req }) => {
+          async ({ data, req }: FieldHookArgs<Attending>) => {
             let titleStr = tagLabel(data?.title) || "";
 
             // Depth 0 leaves the relationship as a bare id. Only then is the

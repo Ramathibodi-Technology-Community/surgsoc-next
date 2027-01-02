@@ -1,5 +1,6 @@
 "use server";
 
+import { formText } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
@@ -13,15 +14,15 @@ export async function submitFeedbackRequest(formData: FormData) {
     redirect("/login");
   }
 
-  const type = String(formData.get("type") || "feature");
-  const title = String(formData.get("title") || "").trim();
-  const description = String(formData.get("description") || "").trim();
+  const type = formText(formData, "type") || "feature";
+  const title = formText(formData, "title").trim();
+  const description = formText(formData, "description").trim();
 
   if (!title || !description) {
     return;
   }
 
-  await (payload as any).create({
+  await payload.create({
     collection: "feature-requests",
     data: {
       type: type === "bug" ? "bug" : "feature",

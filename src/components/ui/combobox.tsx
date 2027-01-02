@@ -11,7 +11,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/libs/utils";
 
-type Option = { value: string; label: string };
+interface Option {
+  value: string;
+  label: string;
+}
 
 // A Select you can type into, for lists too long to scroll (every member).
 // ponytail: filters in memory; move to a server search if the list reaches thousands.

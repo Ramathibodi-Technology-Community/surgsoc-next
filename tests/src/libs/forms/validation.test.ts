@@ -1,5 +1,7 @@
+import type { User } from "@/__generated__/payload-types";
 import { describe, expect, it } from "vitest";
 import {
+  type FormDefinition,
   validateFormAnswers,
   validateFormDefinition,
 } from "@/libs/forms/validation";
@@ -8,7 +10,7 @@ import { prefillFormData } from "@/libs/forms/prefillUserData";
 const field = { blockType: "text", name: "reason", required: true };
 describe("canonical form validation", () => {
   it("rejects unknown, duplicate and missing answers at the server boundary", () => {
-    const form = { fields: [field] };
+    const form = { fields: [field] } as FormDefinition;
     expect(() =>
       validateFormAnswers(form, [{ field: "unknown", value: "x" }], null),
     ).toThrow("Unknown");
@@ -44,7 +46,7 @@ describe("canonical form validation", () => {
           },
         },
       ],
-    };
+    } as FormDefinition;
     expect(
       validateFormAnswers(
         form,
@@ -64,7 +66,7 @@ describe("canonical form validation", () => {
           options: [{ value: "a" }, { value: "b" }],
         },
       ],
-    };
+    } as FormDefinition;
     expect(
       validateFormAnswers(
         form,
@@ -83,7 +85,7 @@ describe("canonical form validation", () => {
           fields: [
             { name: "rating", blockType: "slider", min: 0, max: 10, step: 2 },
           ],
-        },
+        } as FormDefinition,
         [{ field: "rating", value: "3" }],
         null,
       ),
@@ -98,7 +100,7 @@ describe("canonical form validation", () => {
               options: [{ value: "a" }, { value: "b" }],
             },
           ],
-        },
+        } as FormDefinition,
         [{ field: "ranking", value: '["a"]' }],
         null,
       ),
@@ -109,18 +111,21 @@ describe("canonical form validation", () => {
         fields: [
           { ...field, conditional: { enabled: true, source_field: "missing" } },
         ],
-      }),
+      } as FormDefinition),
     ).toThrow("conditional");
   });
   it("initializes profile blocks once with scalar relationship labels", () => {
     expect(
-      prefillFormData({ academic: { track: { id: 1, label: "MD" } } }, [
-        {
-          name: "track_value",
-          blockType: "userProfile",
-          profileField: "academic.track",
-        },
-      ]),
+      prefillFormData(
+        { academic: { track: { id: 1, label: "MD" } } } as Partial<User>,
+        [
+          {
+            name: "track_value",
+            blockType: "userProfile",
+            profileField: "academic.track",
+          },
+        ],
+      ),
     ).toEqual({ track_value: "MD" });
   });
 });

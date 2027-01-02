@@ -1,7 +1,10 @@
 import type { Payload } from "payload";
-import type { Event, User } from "@/payload-types";
+import type { Event, User } from "@/__generated__/payload-types";
 import Link from "next/link";
-import { assignmentState } from "@/libs/form-assignment-lifecycle";
+import {
+  AssignmentState,
+  assignmentState,
+} from "@/libs/form-assignment-lifecycle";
 import { hasPermission } from "@/libs/permissions";
 import { SEATED_STATUSES } from "@/libs/applicant-status";
 import { getDictionary } from "@/i18n/server";
@@ -97,11 +100,11 @@ export default async function EventOperationsOverview({
             t.reflection,
             (
               [
-                "dormant",
-                "pending",
-                "complete",
-                "overdue",
-                "cancelled",
+                AssignmentState.DORMANT,
+                AssignmentState.PENDING,
+                AssignmentState.COMPLETE,
+                AssignmentState.OVERDUE,
+                AssignmentState.CANCELLED,
               ] as const
             )
               .map(

@@ -32,7 +32,7 @@ export function ConfirmDialog({
   action: React.ReactNode;
   /** Names what is kept: "Keep accepting". */
   keep: React.ReactNode;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   /** Outlined red — for actions that take something away from members. */
   destructive?: boolean;
   /** In-flight: the one allowed disabled state. */
@@ -65,7 +65,7 @@ export function ConfirmDialog({
             <Button
               variant={destructive ? "destructive" : "default"}
               pending={pending}
-              onClick={onConfirm}>
+              onClick={() => void onConfirm()}>
               {action}
             </Button>
           </div>

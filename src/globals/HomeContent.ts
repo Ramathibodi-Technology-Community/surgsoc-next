@@ -2,7 +2,7 @@ import type { GlobalConfig } from "payload";
 import { revalidateTag } from "next/cache";
 import { HOME_CONTENT_TAG } from "../libs/site-content";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 export const HomeContent: GlobalConfig = {
   slug: "home-content",
@@ -21,8 +21,7 @@ export const HomeContent: GlobalConfig = {
   },
   access: {
     read: () => true,
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   fields: [
     {

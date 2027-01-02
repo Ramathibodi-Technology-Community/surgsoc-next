@@ -1,12 +1,13 @@
 import type { Payload, PayloadRequest, Where } from "payload";
 import { sql } from "@payloadcms/db-postgres";
-import type { Event, User } from "@/payload-types";
+import type { Event, Registration, User } from "@/__generated__/payload-types";
 import { canAssignForms, hasPermission } from "./permissions";
 import { idOf } from "./form-assignment-lifecycle";
 import { SEATED_STATUSES } from "./applicant-status";
 import { NotificationService } from "./notifications";
 import { tagPath } from "./tags";
 import { isCanonicalApplication } from "./event-applicants";
+import { RegistrationStatus } from "@/components/events/MemberSessions";
 
 export const publicEventWhere: Where = {
   and: [
@@ -22,7 +23,7 @@ export const publicEventWhere: Where = {
 export const topLevelEventWhere: Where = { parent_event: { exists: false } };
 
 export function canManageEvent(
-  user: User | null | undefined,
+  user: Pick<User, "id" | "groups" | "roles"> | null | undefined,
   event: Pick<Event, "owner"> & { parent_event?: unknown },
 ) {
   if (!user) return false;
@@ -169,7 +170,7 @@ export async function initialRegistrationStatus(
     event.registration_selection_mode === "manual" ||
     !event.registration_selection_mode
   )
-    return "applicant" as const;
+    return RegistrationStatus.APPLICANT;
   const seated = await payload.count({
     collection: "registrations",
     where: {
@@ -181,7 +182,8 @@ export async function initialRegistrationStatus(
     req,
   });
   if (!event.participant_limit || seated.totalDocs < event.participant_limit)
-    return event.registration_selection_mode;
+    return event.registration_selection_mode as
+      RegistrationStatus.ACCEPTED | RegistrationStatus.CONFIRMED;
   const waiting = await payload.count({
     collection: "registrations",
     where: {
@@ -194,7 +196,7 @@ export async function initialRegistrationStatus(
   });
   if (event.max_waiting_list && waiting.totalDocs >= event.max_waiting_list)
     throw new Error(`${event.name}: the waiting list is full.`);
-  return "subscribed" as const;
+  return RegistrationStatus.SUBSCRIBED;
 }
 
 export async function promoteWaitingList(
@@ -275,13 +277,20 @@ export async function promoteWaitingList(
 
 /** Payload/Drizzle commits via session.resolve; queue mail on that commit, never afterChange. */
 export async function queueRegistrationNotification(
-  payload: Payload,
-  registration: any,
-  req: PayloadRequest,
+  payload: Pick<Payload, "findByID"> & {
+    db: Pick<Payload["db"], "sessions">;
+    logger: Pick<Payload["logger"], "error">;
+  },
+  registration: Pick<
+    Registration,
+    "id" | "event" | "user" | "status" | "submission" | "rejection_reason"
+  > &
+    Partial<Pick<Registration, "updatedAt">>,
+  req: Pick<PayloadRequest, "transactionID" | "context">,
 ) {
   if (
     req.context?.skipNotifications ||
-    !["accepted", "confirmed", "rejected"].includes(registration.status)
+    !["accepted", "confirmed", "rejected"].includes(registration.status ?? "")
   )
     return;
   const send = async () => {

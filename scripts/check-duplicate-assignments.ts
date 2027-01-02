@@ -2,6 +2,7 @@
 // Run before the form-assignment-lifecycle migration against a database that
 // predates the (form_id, user_id) unique index — the old bulk-assign flow had
 // no transaction and no uniqueness constraint, so duplicates are plausible.
+import { idOf } from "../src/libs/form-assignment-lifecycle.js";
 import { getPayloadInstance } from "./shared.js";
 
 async function main() {
@@ -14,8 +15,8 @@ async function main() {
   });
 
   const counts = new Map<string, number>();
-  for (const doc of docs as any[]) {
-    const key = `${doc.form}:${doc.user}`;
+  for (const doc of docs) {
+    const key = `${idOf(doc.form)}:${idOf(doc.user)}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
@@ -36,7 +37,7 @@ async function main() {
 
 main()
   .then(() => process.exit(0))
-  .catch(error => {
+  .catch((error: Error) => {
     console.error(`❌ duplicate check failed: ${error.message}`);
     process.exit(1);
   });

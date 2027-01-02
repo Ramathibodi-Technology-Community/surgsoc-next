@@ -1,6 +1,7 @@
+import type { Group } from "@/__generated__/payload-types";
 import type { CollectionAfterChangeHook } from "payload";
 
-export const syncGroupMembers: CollectionAfterChangeHook = async ({
+export const syncGroupMembers: CollectionAfterChangeHook<Group> = async ({
   doc,
   previousDoc,
   req: { payload, context },
@@ -12,11 +13,11 @@ export const syncGroupMembers: CollectionAfterChangeHook = async ({
   const groupId = doc.id;
 
   // Normalize members into arrays of IDs
-  const currentMemberIds: number[] = (doc.members || []).map((m: any) =>
+  const currentMemberIds = (doc.members ?? []).map(m =>
     typeof m === "object" ? m.id : m,
   );
-  const previousMemberIds: number[] = (previousDoc?.members || []).map(
-    (m: any) => (typeof m === "object" ? m.id : m),
+  const previousMemberIds = (previousDoc?.members ?? []).map(m =>
+    typeof m === "object" ? m.id : m,
   );
 
   // Find added and removed members
@@ -36,7 +37,7 @@ export const syncGroupMembers: CollectionAfterChangeHook = async ({
       id: userId,
       depth: 0,
     });
-    const userGroupIds = (user.groups || []).map((g: any) =>
+    const userGroupIds = (user.groups ?? []).map(g =>
       typeof g === "object" ? g.id : g,
     );
 
@@ -58,7 +59,7 @@ export const syncGroupMembers: CollectionAfterChangeHook = async ({
       id: userId,
       depth: 0,
     });
-    const userGroupIds = (user.groups || []).map((g: any) =>
+    const userGroupIds = (user.groups ?? []).map(g =>
       typeof g === "object" ? g.id : g,
     );
 
@@ -66,7 +67,7 @@ export const syncGroupMembers: CollectionAfterChangeHook = async ({
       await payload.update({
         collection: "users",
         id: userId,
-        data: { groups: userGroupIds.filter((id: number) => id !== groupId) },
+        data: { groups: userGroupIds.filter(id => id !== groupId) },
         // Skip user sync to prevent endless loop
         context: { skipGroupSync: true },
       });

@@ -16,7 +16,7 @@ import StatusMark, { type StatusKey } from "./StatusMark";
  * The whole record is one link, so there is no button inside it — an explicit
  * CTA would either compete with the card or nest a second target inside it.
  */
-export type RecordProps = {
+export interface RecordProps {
   href: string;
   title: string;
   /** English-name records put the Thai name here; events use it for a venue. */
@@ -50,7 +50,7 @@ export type RecordProps = {
   className?: string;
   /** No page to go to — renders as a plain div with no chevron, e.g. person cards. */
   noLink?: boolean;
-};
+}
 
 /**
  * Constant speed, not constant duration: a fixed duration makes a long title

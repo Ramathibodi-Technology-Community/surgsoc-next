@@ -16,7 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getMissingProfileFields } from "@/libs/profile-completion";
 import { findTags } from "@/libs/tags";
 import { getBlockingForms } from "@/libs/form-blocking";
-import { assignmentState } from "@/libs/form-assignment-lifecycle";
+import { assignmentState, idOf } from "@/libs/form-assignment-lifecycle";
 
 export const metadata: Metadata = {
   title: "My Account | RASS",
@@ -105,7 +105,7 @@ export default async function AccountPage({
     getBlockingForms(payload, user.id),
   ]);
 
-  const assignments = assignmentsResult.docs.filter((assignment: any) =>
+  const assignments = assignmentsResult.docs.filter(assignment =>
     ["pending", "overdue"].includes(assignmentState(assignment)),
   );
   const registrations = registrationsResult.docs;
@@ -117,10 +117,10 @@ export default async function AccountPage({
     .map(reg =>
       typeof reg.event === "object" && reg.event !== null ? reg.event : null,
     )
-    .filter(Boolean)
-    .map(event => mapPayloadEvent(event as never));
+    .filter(event => event !== null)
+    .map(event => mapPayloadEvent(event));
 
-  const missingProfileFields = getMissingProfileFields(user as any);
+  const missingProfileFields = getMissingProfileFields(user);
   const profileComplete = missingProfileFields.length === 0;
 
   const fullName =
@@ -251,7 +251,7 @@ export default async function AccountPage({
                 </Link>
               </li>
             ))}
-            {blockingAssignments.map((assignment: any) => {
+            {blockingAssignments.map(assignment => {
               const form = assignment.form;
               const id = typeof form === "object" ? form.id : form;
               const title =
@@ -293,7 +293,7 @@ export default async function AccountPage({
           <>
             {/* Two sources, one shape — the same record the forms page uses. */}
             <div className="card-grid">
-              {assignments.map((assignment: any) => {
+              {assignments.map(assignment => {
                 const form = assignment.form;
                 const formTitle =
                   typeof form === "object" ? form.title : `Form #${form}`;
@@ -311,11 +311,11 @@ export default async function AccountPage({
               })}
 
               {registrations.map(reg => {
-                const event = reg.event as any;
+                const event = typeof reg.event === "object" ? reg.event : null;
                 return (
                   <Record
                     key={`reg-${reg.id}`}
-                    href={`/events/${event?.id}`}
+                    href={`/events/${idOf(reg.event)}`}
                     title={event?.name || t.unknown_event}
                     tag={t.tasks_event_confirmations}
                     meta={t.tasks_confirm_attendance}

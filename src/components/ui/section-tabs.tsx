@@ -12,7 +12,7 @@ import { cn } from "@/libs/utils";
   a check. Each tab is a link, so a refresh or a shared link lands on the same
   tab. Inside a single record's staff view only.
 */
-export type SectionTab = {
+export interface SectionTab {
   key: string;
   label: React.ReactNode;
   href: string;
@@ -21,7 +21,7 @@ export type SectionTab = {
   badgeTone?: "warning" | "muted";
   /** steps mode: this step is finished. */
   done?: boolean;
-};
+}
 
 export function SectionTabs({
   tabs,

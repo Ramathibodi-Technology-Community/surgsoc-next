@@ -3,7 +3,7 @@
 import React, { createContext, useContext } from "react";
 import { defaultLocale, Locale } from "./config";
 
-type Dictionary = Record<string, any>;
+type Dictionary = Record<string, unknown>;
 
 const I18nContext = createContext<{ locale: Locale; dictionary: Dictionary }>({
   locale: defaultLocale,
@@ -36,11 +36,11 @@ export function useTranslation() {
 
   function t(key: string) {
     const keys = key.split(".");
-    let current: any = dictionary;
+    let current: unknown = dictionary;
 
     for (const k of keys) {
       if (current && typeof current === "object" && k in current) {
-        current = current[k];
+        current = (current as Dictionary)[k];
       } else {
         return key; // Fallback to key if not found
       }

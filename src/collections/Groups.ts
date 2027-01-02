@@ -1,13 +1,13 @@
-import { CollectionConfig } from "payload";
+import { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import {
   hasPermission,
   isPrivilegedGroup,
   isSuperadmin,
 } from "../libs/permissions";
-import type { User } from "../payload-types";
+import type { Group, User } from "../__generated__/payload-types";
 import { syncGroupMembers } from "../hooks/sync-group-members";
 
-export const Groups: CollectionConfig = {
+export const Groups: CollectionConfig<"groups"> = {
   slug: "groups",
   admin: { useAsTitle: "name", group: "Admin" },
   access: {
@@ -17,9 +17,9 @@ export const Groups: CollectionConfig = {
     // capability model for non-staff users who rely on group-based perms.
     // Tracked as informational: the bitmask model is visible to any logged-in user.
     read: ({ req: { user } }) => !!user,
-    create: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
-    update: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
-    delete: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
+    create: ({ req: { user } }) => hasPermission(user, "manage_users"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_users"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_users"),
   },
   fields: [
     { name: "name", type: "text", required: true },
@@ -111,10 +111,14 @@ export const Groups: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data, originalDoc, req: { user } }) => {
-        if (!user || isSuperadmin(user as User)) return data;
+      ({
+        data,
+        originalDoc,
+        req: { user },
+      }: Parameters<CollectionBeforeChangeHook<Group>>[0]) => {
+        if (!user || isSuperadmin(user)) return data;
 
-        const next = { ...(originalDoc || {}), ...data };
+        const next = { ...(originalDoc ?? {}), ...data };
         if (
           (originalDoc && isPrivilegedGroup(originalDoc)) ||
           isPrivilegedGroup(next)
@@ -129,7 +133,7 @@ export const Groups: CollectionConfig = {
     ],
     beforeDelete: [
       async ({ id, req }) => {
-        if (!req.user || isSuperadmin(req.user as User)) return;
+        if (!req.user || isSuperadmin(req.user)) return;
 
         const group = await req.payload.findByID({
           collection: "groups",

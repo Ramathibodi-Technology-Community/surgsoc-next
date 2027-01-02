@@ -11,12 +11,12 @@ import {
 import { type EmblaOptionsType } from "embla-carousel";
 import { cn } from "@/libs/utils";
 
-type CarouselProps = {
+interface CarouselProps {
   slides: React.ReactNode[];
   options?: EmblaOptionsType;
   className?: string;
   slideClassName?: string;
-};
+}
 
 export default function Carousel({
   slides,

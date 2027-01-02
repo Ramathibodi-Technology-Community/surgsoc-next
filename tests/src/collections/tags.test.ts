@@ -10,9 +10,9 @@ import type { Where } from "payload";
  * `{ id: { not_equals: undefined } }` matched nothing, so seeding a venue under
  * its campus failed with "The following field is invalid: Parent".
  */
-const parentField = (Tags.fields as Array<Record<string, any>>).find(
-  f => f.name === "parent",
-)!;
+const parentField = (
+  Tags.fields as { name?: string; filterOptions: (args: unknown) => Where }[]
+).find(f => f.name === "parent")!;
 const filter = (args: {
   id?: string | number;
   data?: Record<string, unknown>;

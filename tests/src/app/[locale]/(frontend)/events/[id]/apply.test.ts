@@ -1,4 +1,5 @@
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+import type { RegistrationStatus } from "@/components/events/MemberSessions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const payloadMock = {
@@ -19,9 +20,11 @@ const payloadMock = {
 const gateMock = vi.fn();
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => ({ mocked: true })),
+  headers: vi.fn(() => Promise.resolve({ mocked: true })),
 }));
 vi.mock("@/libs/user-action-gate", () => ({ checkUserActionGate: gateMock }));
 
@@ -83,12 +86,12 @@ describe("submitEventApplication", () => {
         application_event: 3,
         selected_days: null,
       },
-      req: expect.objectContaining({ transactionID: "tx_1" }),
+      req: expect.objectContaining({ transactionID: "tx_1" }) as unknown,
     });
     expect(payloadMock.create).toHaveBeenNthCalledWith(2, {
       collection: "registrations",
       data: { event: 3, user: 7, status: "applicant", submission: 1 },
-      req: expect.objectContaining({ transactionID: "tx_1" }),
+      req: expect.objectContaining({ transactionID: "tx_1" }) as unknown,
     });
     expect(payloadMock.db.commitTransaction).toHaveBeenCalledWith("tx_1");
     expect(payloadMock.db.rollbackTransaction).not.toHaveBeenCalled();
@@ -147,9 +150,7 @@ describe("getUserEventStatuses", () => {
   it("returns nothing for an anonymous visitor without querying", async () => {
     const { getUserEventStatuses } = await import("@/libs/event");
 
-    expect(
-      await getUserEventStatuses(payloadMock as any, null, [1, 2]),
-    ).toEqual({});
+    expect(await getUserEventStatuses(payloadMock, null, [1, 2])).toEqual({});
     expect(payloadMock.find).not.toHaveBeenCalled();
   });
 
@@ -162,7 +163,7 @@ describe("getUserEventStatuses", () => {
     });
     const { getUserEventStatuses } = await import("@/libs/event");
 
-    expect(await getUserEventStatuses(payloadMock as any, 7, [1, 2])).toEqual({
+    expect(await getUserEventStatuses(payloadMock, 7, [1, 2])).toEqual({
       "1": "applicant",
       "2": "accepted",
     });
@@ -181,8 +182,9 @@ describe("getUserEventStatuses", () => {
     expect(deriveEventCta(mapPayloadEvent(doc, "applicant"))?.kind).toBe(
       "waiting_list",
     );
-    expect(deriveEventCta(mapPayloadEvent(doc, "accepted"))?.kind).toBe(
-      "confirm",
-    );
+    expect(
+      deriveEventCta(mapPayloadEvent(doc, "accepted" as RegistrationStatus))
+        ?.kind,
+    ).toBe("confirm");
   });
 });

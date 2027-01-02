@@ -1,17 +1,23 @@
 import { publicEventWhere } from "../libs/event-workflow";
 import { validateEvent, preventEventDeletion } from "../libs/event-validation";
 
-import { CollectionConfig, Where } from "payload";
+import {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  Where,
+} from "payload";
 import { canAssignForms, hasPermission } from "../libs/permissions";
 import {
+  AssignmentSource,
   idOf,
   reconcileEventReflection,
 } from "../libs/form-assignment-lifecycle";
 import { tagsOfKind } from "../libs/tags";
-import { User } from "@/payload-types";
+import { Event, User } from "@/__generated__/payload-types";
 import { isSampleField } from "@/libs/sample-data";
 
-export const Events: CollectionConfig = {
+export const Events: CollectionConfig<"events"> = {
   slug: "events",
   admin: {
     useAsTitle: "name",
@@ -34,57 +40,57 @@ export const Events: CollectionConfig = {
   },
   access: {
     read: ({ req: { user } }) => {
-      if (user && hasPermission(user as User, "manage_events")) return true;
+      if (user && hasPermission(user, "manage_events")) return true;
       return publicEventWhere;
     },
     create: ({ req: { user } }) => {
       if (!user) return false;
-      return hasPermission(user as User, "manage_events");
+      return hasPermission(user, "manage_events");
     },
     update: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       // Event owners can update their own events
       return {
         or: [
           { owner: { equals: user.id } },
           { "parent_event.owner": { equals: user.id } },
-        ],
-      } as Where;
+        ] as const,
+      };
     },
     delete: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_events")) return true;
+      if (hasPermission(user, "manage_events")) return true;
       return {
         or: [
           { owner: { equals: user.id } },
           { "parent_event.owner": { equals: user.id } },
-        ],
-      } as Where;
+        ] as const,
+      };
     },
   },
   hooks: {
     beforeDelete: [preventEventDeletion],
     beforeChange: [
       validateEvent,
-      ({ data, originalDoc, req }) => {
+      ({
+        data,
+        originalDoc,
+        req,
+      }: Parameters<CollectionBeforeChangeHook<Event>>[0]) => {
         const fields = [
           "reflection_form",
           "reflection_release_at",
           "reflection_deadline",
           "reflection_released_early_at",
           "reflection_released_early_by",
-        ];
+        ] as const;
         const changesAssignment = fields.some(
           field =>
             Object.prototype.hasOwnProperty.call(data, field) &&
             data[field] !== originalDoc?.[field],
         );
-        if (
-          changesAssignment &&
-          req.user &&
-          !canAssignForms(req.user as User)
-        ) {
+        if (changesAssignment && req.user && !canAssignForms(req.user)) {
           throw new Error(
             "Only VP, President, or superadmin can change reflection assignment settings.",
           );
@@ -93,14 +99,15 @@ export const Events: CollectionConfig = {
       },
     ],
     afterChange: [
-      async ({ doc, req }) => {
+      async ({ doc, req }: Parameters<CollectionAfterChangeHook<Event>>[0]) => {
         if (idOf(doc.reflection_form) && doc.reflection_deadline) {
           await reconcileEventReflection(
             req.payload,
             doc,
             req.user?.id,
-            (req.context?.assignmentSource as "early_release" | undefined) ||
-              "manual_reconcile",
+            (req.context?.assignmentSource as
+              AssignmentSource.EARLY_RELEASE | undefined) ||
+              AssignmentSource.MANUAL_RECONCILE,
             req,
           );
         }
@@ -315,6 +322,8 @@ export const Events: CollectionConfig = {
                 {
                   name: "max_waiting_list",
                   type: "number",
+                  // False positive: the deprecation is for `min` on relationship fields.
+                  // eslint-disable-next-line @typescript-eslint/no-deprecated
                   min: 0,
                   admin: {
                     description: "Limit size of waiting list (0 = unlimited)",
@@ -347,7 +356,7 @@ export const Events: CollectionConfig = {
                 // endpoint from leaking hidden details to unauthenticated clients.
                 read: ({ req: { user } }) => {
                   if (!user) return false;
-                  return hasPermission(user as User, "manage_events");
+                  return hasPermission(user, "manage_events");
                 },
               },
             },

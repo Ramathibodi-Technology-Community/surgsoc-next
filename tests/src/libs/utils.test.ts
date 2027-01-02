@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage, eventReturnPath } from "@/libs/utils";
+import { getErrorMessage, eventReturnPath, toText } from "@/libs/utils";
 
 describe("getErrorMessage", () => {
   it("returns message from Error instances", () => {
@@ -33,4 +33,8 @@ it("returns only local event-editor destinations", () => {
     "/en/events/1/edit/../admin",
   ])
     expect(eventReturnPath(path)).toBeUndefined();
+});
+
+it("toText stays a string when toJSON returns undefined", () => {
+  expect(toText({ toJSON: () => undefined })).toBe("");
 });

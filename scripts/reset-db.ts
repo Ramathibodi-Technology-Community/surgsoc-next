@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck — payload-types.ts may be stale; regenerate via `pnpm run generate:types`
 
 /**
  * Database Reset Script
@@ -47,15 +46,13 @@ async function resetDatabase() {
       } else {
         console.log(`   ℹ️  ${slug}: empty`);
       }
-    } catch (err: any) {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
       // Collection might not exist yet (fresh DB), skip gracefully
-      if (
-        err?.message?.includes("relation") &&
-        err?.message?.includes("does not exist")
-      ) {
+      if (message.includes("relation") && message.includes("does not exist")) {
         console.log(`   ⚠️  ${slug}: table not found (skipped)`);
       } else {
-        console.log(`   ⚠️  ${slug}: ${err?.message || err}`);
+        console.log(`   ⚠️  ${slug}: ${message}`);
       }
     }
   }

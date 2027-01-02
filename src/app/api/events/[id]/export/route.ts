@@ -100,7 +100,7 @@ export async function GET(
               `${days.find(day => day.id === other.eventId)?.name}: ${other.status}`,
           )
           .join("; ");
-        const answers = row.submission?.submissionData || [];
+        const answers = row.submission?.submissionData ?? [];
         for (const answer of answers.length
           ? answers
           : [{ field: "", value: "" }])

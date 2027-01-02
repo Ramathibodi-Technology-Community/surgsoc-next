@@ -1,12 +1,27 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import { ensureAcademicTermTag } from "./academic-term";
+import type { Event, Form, User } from "@/__generated__/payload-types";
 
-type Id = string | number;
-type Relation = Id | { id: Id } | null | undefined;
+export type Id = string | number;
+export type Relation = Id | { id: Id } | null | undefined;
 
-export type AssignmentKind = "event_reflection" | "annual_survey";
-export type AssignmentSource =
-  "automatic_event" | "annual_policy" | "early_release" | "manual_reconcile";
+export const enum AssignmentKind {
+  EVENT_REFLECTION = "event_reflection",
+  ANNUAL_SURVEY = "annual_survey",
+}
+export const enum AssignmentSource {
+  AUTOMATIC_EVENT = "automatic_event",
+  ANNUAL_POLICY = "annual_policy",
+  EARLY_RELEASE = "early_release",
+  MANUAL_RECONCILE = "manual_reconcile",
+}
+export const enum AssignmentState {
+  OVERDUE = "overdue",
+  PENDING = "pending",
+  DORMANT = "dormant",
+  COMPLETE = "complete",
+  CANCELLED = "cancelled",
+}
 
 export const MEMBER_ROLES = [
   "member",
@@ -31,21 +46,21 @@ export function assignmentState(
     deadline?: string | null;
   },
   now = new Date(),
-) {
-  if (assignment.completed) return "complete";
-  if (assignment.cancelled_at) return "cancelled";
+): AssignmentState {
+  if (assignment.completed) return AssignmentState.COMPLETE;
+  if (assignment.cancelled_at) return AssignmentState.CANCELLED;
   if (assignment.active_at && new Date(assignment.active_at) > now)
-    return "dormant";
+    return AssignmentState.DORMANT;
   if (assignment.deadline && new Date(assignment.deadline) <= now)
-    return "overdue";
-  return "pending";
+    return AssignmentState.OVERDUE;
+  return AssignmentState.PENDING;
 }
 
 export function isBlockingAssignment(
   assignment: Parameters<typeof assignmentState>[0],
   now = new Date(),
 ) {
-  return assignmentState(assignment, now) === "overdue";
+  return assignmentState(assignment, now) === AssignmentState.OVERDUE;
 }
 
 /**
@@ -71,7 +86,11 @@ async function mapWithConcurrency<T>(
   );
 }
 
-type EnsureInput = {
+/** Ids are numeric in this database; callers may still hold them as strings. */
+const numericId = (id: Id | null | undefined) =>
+  id == null ? undefined : Number(id);
+
+interface EnsureInput {
   form: Id;
   users: Id[];
   kind: AssignmentKind;
@@ -81,8 +100,8 @@ type EnsureInput = {
   sourceEvent?: Id | null;
   surveyAcademicYear?: Id | null;
   assignedBy?: Id | null;
-  req?: any;
-};
+  req?: PayloadRequest;
+}
 
 export async function ensureFormAssignments(
   payload: Payload,
@@ -101,7 +120,7 @@ export async function ensureFormAssignments(
     req: input.req,
   });
   const byUser = new Map(
-    existing.docs.map((doc: any) => [String(idOf(doc.user)), doc]),
+    existing.docs.map(doc => [String(idOf(doc.user)), doc]),
   );
   let created = 0;
   let alreadyExisting = 0;
@@ -125,10 +144,10 @@ export async function ensureFormAssignments(
               deadline: input.deadline,
               kind: input.kind,
               source: input.source,
-              source_event: input.sourceEvent ?? undefined,
-              survey_academic_year: input.surveyAcademicYear ?? undefined,
+              source_event: numericId(input.sourceEvent),
+              survey_academic_year: numericId(input.surveyAcademicYear),
               blocks_registration: true,
-            } as any,
+            },
           });
         }
         return;
@@ -139,18 +158,18 @@ export async function ensureFormAssignments(
           overrideAccess: true,
           req: input.req,
           data: {
-            form: input.form,
-            user,
-            assigned_by: input.assignedBy ?? undefined,
+            form: Number(input.form),
+            user: Number(user),
+            assigned_by: numericId(input.assignedBy),
             kind: input.kind,
             source: input.source,
             deadline: input.deadline,
             ...(input.activeAt ? { active_at: input.activeAt } : {}),
-            source_event: input.sourceEvent ?? undefined,
-            survey_academic_year: input.surveyAcademicYear ?? undefined,
+            source_event: numericId(input.sourceEvent),
+            survey_academic_year: numericId(input.surveyAcademicYear),
             completed: false,
             blocks_registration: true,
-          } as any,
+          },
         });
         created++;
       } catch (error) {
@@ -169,7 +188,7 @@ export async function ensureFormAssignments(
         else {
           failed++;
           payload.logger.error(
-            `[FormAssignment] Could not assign form ${input.form} to user ${user}: ${error}`,
+            `[FormAssignment] Could not assign form ${input.form} to user ${user}: ${error as Error}`,
           );
         }
       }
@@ -180,10 +199,19 @@ export async function ensureFormAssignments(
 
 export async function reconcileEventReflection(
   payload: Payload,
-  event: any,
+  event: Pick<
+    Event,
+    | "id"
+    | "event_structure"
+    | "reflection_form"
+    | "reflection_deadline"
+    | "reflection_release_at"
+    | "date_begin"
+    | "date_end"
+  >,
   assignedBy?: Id | null,
-  source: AssignmentSource = "automatic_event",
-  req?: any,
+  source: AssignmentSource = AssignmentSource.AUTOMATIC_EVENT,
+  req?: PayloadRequest,
 ) {
   const form = idOf(event.reflection_form);
   if (!form || !event.reflection_deadline)
@@ -206,9 +234,9 @@ export async function reconcileEventReflection(
   return ensureFormAssignments(payload, {
     form,
     users: confirmed.docs
-      .map((registration: any) => idOf(registration.user))
+      .map(registration => idOf(registration.user))
       .filter((id): id is Id => id !== null),
-    kind: "event_reflection",
+    kind: AssignmentKind.EVENT_REFLECTION,
     source,
     deadline: event.reflection_deadline,
     activeAt: event.reflection_release_at || event.date_end || event.date_begin,
@@ -222,7 +250,7 @@ export async function cancelDormantEventReflection(
   payload: Payload,
   eventId: Id,
   userId: Id,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   const assignments = await payload.find({
     collection: "form-assignments",
@@ -240,7 +268,7 @@ export async function cancelDormantEventReflection(
     overrideAccess: true,
     req,
   });
-  for (const assignment of assignments.docs as any[])
+  for (const assignment of assignments.docs)
     await payload.update({
       collection: "form-assignments",
       id: assignment.id,
@@ -256,7 +284,7 @@ export async function cancelDormantEventReflection(
 export async function cancelAnnualSurvey(
   payload: Payload,
   formId: Id,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   const assignments = await payload.find({
     collection: "form-assignments",
@@ -273,7 +301,7 @@ export async function cancelAnnualSurvey(
     overrideAccess: true,
     req,
   });
-  for (const assignment of assignments.docs as any[])
+  for (const assignment of assignments.docs)
     await payload.update({
       collection: "form-assignments",
       id: assignment.id,
@@ -287,17 +315,24 @@ export async function cancelAnnualSurvey(
 export async function currentAcademicYear(
   payload: Payload,
   now = new Date(),
-  req?: any,
+  req?: PayloadRequest,
 ) {
   return ensureAcademicTermTag(payload, now, req);
 }
 
 export async function reconcileAnnualSurvey(
   payload: Payload,
-  form: any,
+  form: Pick<
+    Form,
+    | "id"
+    | "annual_survey_enabled"
+    | "survey_academic_year"
+    | "survey_activation_at"
+    | "survey_deadline"
+  >,
   users?: Id[],
   assignedBy?: Id | null,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   if (
     !form.annual_survey_enabled ||
@@ -319,12 +354,12 @@ export async function reconcileAnnualSurvey(
         overrideAccess: true,
         req,
       })
-    ).docs.map((user: any) => user.id);
+    ).docs.map(user => user.id);
   return ensureFormAssignments(payload, {
     form: form.id,
     users: memberIds,
-    kind: "annual_survey",
-    source: "annual_policy",
+    kind: AssignmentKind.ANNUAL_SURVEY,
+    source: AssignmentSource.ANNUAL_POLICY,
     deadline: form.survey_deadline,
     activeAt: form.survey_activation_at || null,
     surveyAcademicYear: year.id,
@@ -335,11 +370,10 @@ export async function reconcileAnnualSurvey(
 
 export async function reconcileAnnualSurveysForUser(
   payload: Payload,
-  user: any,
-  req?: any,
+  user: Pick<User, "id" | "roles"> | null | undefined,
+  req?: PayloadRequest,
 ) {
-  if (!user?.roles?.some((role: string) => MEMBER_ROLES.includes(role)))
-    return [];
+  if (!user?.roles?.some(role => MEMBER_ROLES.includes(role))) return [];
   const year = await currentAcademicYear(payload, new Date(), req);
   if (!year) return [];
   const forms = await payload.find({
@@ -356,7 +390,7 @@ export async function reconcileAnnualSurveysForUser(
     req,
   });
   return Promise.all(
-    forms.docs.map((form: any) =>
+    forms.docs.map(form =>
       reconcileAnnualSurvey(payload, form, [user.id], undefined, req),
     ),
   );

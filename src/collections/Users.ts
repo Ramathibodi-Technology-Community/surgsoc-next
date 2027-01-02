@@ -1,10 +1,17 @@
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  FieldHookArgs,
+  Payload,
+} from "payload";
+import { toText } from "@/libs/utils";
 import { CollectionConfig } from "payload";
 import { portfolioField } from "../libs/fields/portfolio";
 import { contactFields } from "../libs/fields/contacts";
 import { tagsOfKind } from "../libs/tags";
 import { isSampleField } from "@/libs/sample-data";
 // import { isAdmin, isAdminOrSuperadmin, isFieldAdmin, isSelfOrAdmin, isStaff } from '../libs/access' // Replaced by granular permissions
-import { User } from "@/payload-types";
+import { User } from "@/__generated__/payload-types";
 import {
   hasPermission,
   isPrivilegedGroup,
@@ -32,7 +39,7 @@ const groupId = (group: unknown): string | null => {
 };
 
 async function hasPrivilegedIdentity(
-  payload: any,
+  payload: Payload,
   user: Partial<User>,
 ): Promise<boolean> {
   if (user.roles?.some(role => PRIVILEGED_ROLES.has(role))) return true;
@@ -40,8 +47,7 @@ async function hasPrivilegedIdentity(
   const groups = Array.isArray(user.groups) ? user.groups : [];
   if (
     groups.some(
-      group =>
-        typeof group === "object" && group && isPrivilegedGroup(group as any),
+      group => typeof group === "object" && group && isPrivilegedGroup(group),
     )
   ) {
     return true;
@@ -96,12 +102,12 @@ export const Users: CollectionConfig = {
     // Without this, Payload's default lets any logged-in user (visitor,
     // member, ...) open the /admin panel UI itself, gated only afterward by
     // per-collection read access.
-    admin: ({ req: { user } }) => isPrivilegedUser(user as User),
+    admin: ({ req: { user } }) => isPrivilegedUser(user!),
     read: ({ req: { user } }) => {
       if (!user) return false;
       if (
-        hasPermission(user as User, "view_users") ||
-        hasPermission(user as User, "manage_users")
+        hasPermission(user, "view_users") ||
+        hasPermission(user, "manage_users")
       )
         return true;
       return { id: { equals: user.id } };
@@ -110,16 +116,15 @@ export const Users: CollectionConfig = {
       // OAuth flow sets a context flag
       if (req.context?.isOAuthFlow) return true;
       // Admins can create users via admin panel
-      if (req.user && hasPermission(req.user as User, "manage_users"))
-        return true;
+      if (req.user && hasPermission(req.user, "manage_users")) return true;
       return false;
     },
     update: ({ req: { user } }) => {
       if (!user) return false;
-      if (hasPermission(user as User, "manage_users")) return true;
+      if (hasPermission(user, "manage_users")) return true;
       return { id: { equals: user.id } };
     },
-    delete: ({ req: { user } }) => hasPermission(user as User, "manage_users"),
+    delete: ({ req: { user } }) => hasPermission(user, "manage_users"),
   },
   hooks: {
     beforeOperation: [
@@ -141,6 +146,8 @@ export const Users: CollectionConfig = {
         the toggle was on stays redeemable after it is switched off, until it
         expires.
       */
+      // Payload marks the legacy "read" value deprecated, which flags the whole union.
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       async ({ operation }) => {
         if (operation !== "forgotPassword") return;
 
@@ -161,7 +168,7 @@ export const Users: CollectionConfig = {
       },
     ],
     beforeChange: [
-      async args => {
+      async (args: Parameters<CollectionBeforeChangeHook<User>>[0]) => {
         const actor = args.req.user as User | null | undefined;
 
         if (!args.req.context?.isOAuthFlow) {
@@ -180,7 +187,7 @@ export const Users: CollectionConfig = {
         }
 
         if (actor && !isSuperadmin(actor)) {
-          const target = args.originalDoc as User | undefined;
+          const target = args.originalDoc;
           const editingSelf = target && String(target.id) === String(actor.id);
 
           if (
@@ -193,12 +200,10 @@ export const Users: CollectionConfig = {
 
           if (Array.isArray(args.data?.roles)) {
             const before = new Set(
-              (target?.roles || []).filter(role => PRIVILEGED_ROLES.has(role)),
+              (target?.roles ?? []).filter(role => PRIVILEGED_ROLES.has(role)),
             );
             const after = new Set(
-              args.data.roles.filter((role: string) =>
-                PRIVILEGED_ROLES.has(role),
-              ),
+              args.data.roles.filter(role => PRIVILEGED_ROLES.has(role)),
             );
             if (
               before.size !== after.size ||
@@ -210,7 +215,7 @@ export const Users: CollectionConfig = {
 
           if (Array.isArray(args.data?.groups)) {
             const before = new Set(
-              (target?.groups || []).map(groupId).filter(Boolean),
+              (target?.groups ?? []).map(groupId).filter(Boolean),
             );
             const after = new Set(
               args.data.groups.map(groupId).filter(Boolean),
@@ -240,17 +245,17 @@ export const Users: CollectionConfig = {
           !hasPermission(actor, "manage_users") &&
           Array.isArray(args.data?.roles) &&
           JSON.stringify(args.data.roles) !==
-            JSON.stringify(args.originalDoc?.roles || [])
+            JSON.stringify(args.originalDoc?.roles ?? [])
         ) {
           throw new Error("Only user managers can assign roles.");
         }
 
         const merged = {
-          ...(args.originalDoc || {}),
+          ...(args.originalDoc ?? {}),
           ...(args.data || {}),
           academic: {
-            ...(args.originalDoc?.academic || {}),
-            ...(args.data?.academic || {}),
+            ...(args.originalDoc?.academic ?? {}),
+            ...(args.data?.academic ?? {}),
           },
         } as Record<string, unknown>;
 
@@ -268,7 +273,7 @@ export const Users: CollectionConfig = {
           (args.req.context?.isOAuthFlow
             ? args.data.student_email_verified
             : args.originalDoc?.student_email_verified) === true &&
-          isStudentEmail(String(merged.email || "")) &&
+          isStudentEmail(toText(merged.email)) &&
           getMissingProfileFields(merged).length === 0
         ) {
           args.data.roles = ["member"];
@@ -280,20 +285,14 @@ export const Users: CollectionConfig = {
         const effectiveRoles = incomingRoles ?? existingRoles;
 
         const requiresCompleteProfile = effectiveRoles.some(
-          (role: string) => role !== "visitor",
+          role => role !== "visitor",
         );
 
         if (requiresCompleteProfile) {
           // Existing members may carry legacy gaps (e.g. old-format student IDs),
           // so for them only block a save that blanks a field that was filled.
-          const alreadyMissing = existingRoles.some(
-            (role: string) => role !== "visitor",
-          )
-            ? new Set(
-                getMissingProfileFields(
-                  (args.originalDoc || {}) as Record<string, unknown>,
-                ),
-              )
+          const alreadyMissing = existingRoles.some(role => role !== "visitor")
+            ? new Set(getMissingProfileFields(args.originalDoc ?? {}))
             : new Set<string>();
           const missing = getMissingProfileFields(merged).filter(
             label => !alreadyMissing.has(label),
@@ -304,11 +303,16 @@ export const Users: CollectionConfig = {
         }
 
         if (args.req.context?.skipGroupSync) return args.data;
-        return syncUserGroups(args);
+        return syncUserGroups(args) as Promise<Partial<User>>;
       },
     ],
     afterChange: [
-      async ({ doc, previousDoc, operation, req }) => {
+      async ({
+        doc,
+        previousDoc,
+        operation,
+        req,
+      }: Parameters<CollectionAfterChangeHook<User>>[0]) => {
         const rolesChanged =
           operation === "create" ||
           JSON.stringify(previousDoc?.roles) !== JSON.stringify(doc.roles);
@@ -317,7 +321,7 @@ export const Users: CollectionConfig = {
           await reconcileAnnualSurveysForUser(req.payload, doc, req);
         } catch (error) {
           req.payload.logger.error(
-            `[Users] Annual survey reconciliation failed for user ${doc.id}: ${error}`,
+            `[Users] Annual survey reconciliation failed for user ${doc.id}: ${error as Error}`,
           );
         }
       },
@@ -359,8 +363,7 @@ export const Users: CollectionConfig = {
           "Changing roles auto-syncs the user's groups. Admin role is equivalent to President.",
       },
       access: {
-        update: ({ req: { user } }) =>
-          hasPermission(user as User, "manage_users"),
+        update: ({ req: { user } }) => hasPermission(user, "manage_users"),
       },
       required: true,
     },
@@ -372,8 +375,7 @@ export const Users: CollectionConfig = {
       saveToJWT: true,
       admin: { position: "sidebar" },
       access: {
-        update: ({ req: { user } }) =>
-          hasPermission(user as User, "manage_users"),
+        update: ({ req: { user } }) => hasPermission(user, "manage_users"),
       },
     },
     {
@@ -383,7 +385,7 @@ export const Users: CollectionConfig = {
       filterOptions: () => tagsOfKind("department"),
       admin: {
         description: "Auto-syncs to the group linked to this tag.",
-        condition: data => {
+        condition: (data: Partial<User>) => {
           if (
             data?.roles?.includes("staff") ||
             data?.roles?.includes("staff_probation") ||
@@ -396,16 +398,15 @@ export const Users: CollectionConfig = {
       },
       access: {
         read: () => true,
-        update: ({ req: { user } }) =>
-          hasPermission(user as User, "manage_users"),
+        update: ({ req: { user } }) => hasPermission(user, "manage_users"),
       },
     },
     {
       name: "google_id",
       type: "text",
       access: {
-        read: ({ req: { user } }) => isSuperadmin(user as User),
-        update: ({ req: { user } }) => isSuperadmin(user as User),
+        read: ({ req: { user } }) => isSuperadmin(user),
+        update: ({ req: { user } }) => isSuperadmin(user),
       },
       admin: { readOnly: true },
       index: true,
@@ -438,7 +439,7 @@ export const Users: CollectionConfig = {
           },
         ],
         afterRead: [
-          ({ data }) => {
+          ({ data }: FieldHookArgs<User>) => {
             if (!data?.dob) return null;
             const dob = new Date(data.dob);
             const ageDifMs = Date.now() - dob.getTime();
@@ -465,7 +466,7 @@ export const Users: CollectionConfig = {
       admin: { hidden: true },
       hooks: {
         afterRead: [
-          ({ data }) => {
+          ({ data }: FieldHookArgs<User>) => {
             if (data?.name_thai?.first_name && data?.name_thai?.last_name) {
               return `${data.name_thai.first_name} ${data.name_thai.last_name}`;
             }
@@ -515,7 +516,7 @@ export const Users: CollectionConfig = {
     {
       name: "contact",
       type: "group",
-      fields: contactFields.filter(f => (f as any).name !== "email"),
+      fields: contactFields.filter(f => !("name" in f) || f.name !== "email"),
     },
     {
       name: "social_media",

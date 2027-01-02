@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const payloadMock = {
@@ -9,9 +10,11 @@ const payloadMock = {
 };
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => ({ mocked: true })),
+  headers: vi.fn(() => Promise.resolve({ mocked: true })),
 }));
 
 describe("POST /api/admin/bulk-assign", () => {
@@ -27,13 +30,13 @@ describe("POST /api/admin/bulk-assign", () => {
     payloadMock.auth.mockResolvedValue({ user: null });
     const { POST } = await import("@/app/api/admin/bulk-assign/route");
 
-    const req = new Request("http://localhost/api/admin/bulk-assign", {
+    const req = new NextRequest("http://localhost/api/admin/bulk-assign", {
       method: "POST",
       body: JSON.stringify({ mode: "all", groupId: "g1" }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "Unauthorized" });
   });
@@ -42,13 +45,13 @@ describe("POST /api/admin/bulk-assign", () => {
     payloadMock.auth.mockResolvedValue({ user: { id: 1, roles: ["admin"] } });
     const { POST } = await import("@/app/api/admin/bulk-assign/route");
 
-    const req = new Request("http://localhost/api/admin/bulk-assign", {
+    const req = new NextRequest("http://localhost/api/admin/bulk-assign", {
       method: "POST",
       body: JSON.stringify({ mode: "all" }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Missing Group ID" });
   });
@@ -57,13 +60,13 @@ describe("POST /api/admin/bulk-assign", () => {
     payloadMock.auth.mockResolvedValue({ user: { id: 1, roles: ["admin"] } });
     const { POST } = await import("@/app/api/admin/bulk-assign/route");
 
-    const req = new Request("http://localhost/api/admin/bulk-assign", {
+    const req = new NextRequest("http://localhost/api/admin/bulk-assign", {
       method: "POST",
       body: JSON.stringify({ mode: "everyone", groupId: "g1" }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid mode" });
     expect(payloadMock.findByID).not.toHaveBeenCalled();
@@ -74,13 +77,13 @@ describe("POST /api/admin/bulk-assign", () => {
     payloadMock.findByID.mockRejectedValue(new Error("database unavailable"));
     const { POST } = await import("@/app/api/admin/bulk-assign/route");
 
-    const req = new Request("http://localhost/api/admin/bulk-assign", {
+    const req = new NextRequest("http://localhost/api/admin/bulk-assign", {
       method: "POST",
       body: JSON.stringify({ mode: "all", groupId: "g1" }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Internal Server Error" });
   });
@@ -103,7 +106,7 @@ describe("POST /api/admin/bulk-assign", () => {
 
     const { POST } = await import("@/app/api/admin/bulk-assign/route");
 
-    const req = new Request("http://localhost/api/admin/bulk-assign", {
+    const req = new NextRequest("http://localhost/api/admin/bulk-assign", {
       method: "POST",
       body: JSON.stringify({
         mode: "selected",
@@ -113,8 +116,8 @@ describe("POST /api/admin/bulk-assign", () => {
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
-    const body = await res.json();
+    const res = await POST(req);
+    const body: unknown = await res.json();
 
     expect(res.status).toBe(200);
     expect(payloadMock.find).toHaveBeenCalledTimes(1);
@@ -153,7 +156,13 @@ describe("POST /api/admin/bulk-assign", () => {
     };
 
     // findTags sends { and: [{ kind: { equals } }, ...] }; users send anything else.
-    const kindAwareFind = ({ collection, where }: any) => {
+    const kindAwareFind = ({
+      collection,
+      where,
+    }: {
+      collection: string;
+      where: { and: { kind: { equals: string } }[] };
+    }) => {
       if (collection === "tags") {
         const kind = where.and[0].kind.equals;
         return Promise.resolve({ docs: TAGS[kind] ?? [] });
@@ -171,12 +180,12 @@ describe("POST /api/admin/bulk-assign", () => {
       payloadMock.find.mockImplementation(kindAwareFind);
 
       const { POST } = await import("@/app/api/admin/bulk-assign/route");
-      const req = new Request("http://localhost/api/admin/bulk-assign", {
+      const req = new NextRequest("http://localhost/api/admin/bulk-assign", {
         method: "POST",
         body: JSON.stringify({ mode: "all", groupId: "g1", filters }),
         headers: { "content-type": "application/json" },
       });
-      return POST(req as any);
+      return POST(req);
     };
 
     it("matches a year tag on the user field rather than a group", async () => {

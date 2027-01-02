@@ -6,27 +6,37 @@ import StatusMark, { type StatusKey } from "@/components/StatusMark";
 import SessionButton from "./SessionButtons";
 import { eventWhen, mapPayloadEvent } from "@/libs/event";
 import { formatStamp } from "@/libs/utils";
-import type { Event } from "@/payload-types";
+import type { Event } from "@/__generated__/payload-types";
 import type { getDictionary } from "@/i18n/server";
 
-export type MemberSession = {
+export const enum RegistrationStatus {
+  CONFIRMED = "confirmed",
+  PARTICIPANT = "participant",
+  ACCEPTED = "accepted",
+  APPLICANT = "applicant",
+  SUBSCRIBED = "subscribed",
+  REJECTED = "rejected",
+  DECLINED = "declined",
+  WITHDRAWN = "withdrawn",
+}
+export interface MemberSession {
   day: Event;
-  status?: string;
+  status?: RegistrationStatus;
   open: boolean;
   opensAt?: string | null;
   reflection?: { id: number; formId: number; deadline?: string | null } | null;
-};
+}
 type T = Awaited<ReturnType<typeof getDictionary>>["events"];
 
-const MARK: Record<string, StatusKey> = {
-  confirmed: "complete",
-  participant: "complete",
-  accepted: "pending",
-  applicant: "pending",
-  subscribed: "waitlist",
-  rejected: "cancelled",
-  declined: "cancelled",
-  withdrawn: "closed",
+const MARK: Record<RegistrationStatus, StatusKey> = {
+  [RegistrationStatus.CONFIRMED]: "complete",
+  [RegistrationStatus.PARTICIPANT]: "complete",
+  [RegistrationStatus.ACCEPTED]: "pending",
+  [RegistrationStatus.APPLICANT]: "pending",
+  [RegistrationStatus.SUBSCRIBED]: "waitlist",
+  [RegistrationStatus.REJECTED]: "cancelled",
+  [RegistrationStatus.DECLINED]: "cancelled",
+  [RegistrationStatus.WITHDRAWN]: "closed",
 };
 const HELD = [
   "applicant",
@@ -84,12 +94,12 @@ export default function MemberSessions({
                 <span className="text-meta text-muted-foreground">{label}</span>
               )}
             </div>
-            {status === "accepted" && (
+            {status === RegistrationStatus.ACCEPTED && (
               <p className="text-body text-secondary-foreground">
                 {t.session.accepted_note}
               </p>
             )}
-            {status === "confirmed" && detail && (
+            {status === RegistrationStatus.CONFIRMED && detail && (
               <div className="rounded-lg border border-border bg-background p-3.5 text-body">
                 <div className="mb-1 flex items-center gap-1.5 text-meta text-accent">
                   <Lock
@@ -119,7 +129,7 @@ export default function MemberSessions({
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              {status === "accepted" && (
+              {status === RegistrationStatus.ACCEPTED && (
                 <SessionButton
                   dayId={day.id}
                   kind="confirm"
@@ -127,7 +137,8 @@ export default function MemberSessions({
                   outline={false}
                 />
               )}
-              {(status === "accepted" || status === "confirmed") && (
+              {(status === RegistrationStatus.ACCEPTED ||
+                status === RegistrationStatus.CONFIRMED) && (
                 <SessionButton
                   dayId={day.id}
                   kind="leave"
@@ -136,7 +147,7 @@ export default function MemberSessions({
                   keep={t.session.keep}
                 />
               )}
-              {status === "subscribed" && (
+              {status === RegistrationStatus.SUBSCRIBED && (
                 <SessionButton
                   dayId={day.id}
                   kind="withdraw"
@@ -145,7 +156,7 @@ export default function MemberSessions({
                   keep={t.session.keep}
                 />
               )}
-              {status === "applicant" && (
+              {status === RegistrationStatus.APPLICANT && (
                 <SessionButton
                   dayId={day.id}
                   kind="withdraw"

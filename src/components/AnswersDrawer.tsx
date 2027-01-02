@@ -48,7 +48,7 @@ export default function AnswersDrawer({
   position?: string;
 }) {
   const known = new Set(fields.map(field => field.name));
-  const extra = (rows || []).filter(row => !known.has(row.field));
+  const extra = (rows ?? []).filter(row => !known.has(row.field));
   return (
     <Sheet
       open={open}
@@ -59,7 +59,7 @@ export default function AnswersDrawer({
         <SheetHeader className="px-6 pt-6 pb-2">
           <SheetTitle className="panel-title text-xl">{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
-          {(onPrev || onNext) && (
+          {(onPrev ?? onNext) && (
             <div className="flex items-center gap-1 pt-1">
               <Button
                 type="button"

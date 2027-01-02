@@ -38,8 +38,8 @@ function makeArgs(
       payload: {
         // Honours the type filter the hook sends, so AUTO_GROUP_TYPES is
         // exercised here rather than assumed.
-        find: vi.fn(
-          async ({ where }: { where: { type: { in: string[] } } }) => ({
+        find: vi.fn(({ where }: { where: { type: { in: string[] } } }) =>
+          Promise.resolve({
             docs: GROUPS.filter(g => where.type.in.includes(g.type)),
           }),
         ),
@@ -102,10 +102,9 @@ describe("syncUserGroups", () => {
   });
 
   it("leaves groups alone when the caller opts out", async () => {
-    const args = makeArgs({
-      roles: ["admin"],
-      groups: [MANUAL_GROUP_ID],
-    }) as Record<string, any>;
+    const args = makeArgs({ roles: ["admin"], groups: [MANUAL_GROUP_ID] }) as {
+      req: { context?: object };
+    };
     args.req.context = { skipGroupSync: true };
 
     const result = (await syncUserGroups(args as never)) as Record<

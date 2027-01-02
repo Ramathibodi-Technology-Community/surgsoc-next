@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck — payload-types.ts may be stale; regenerate via `pnpm run generate:types`
 
 /**
  * Seeds the shared `tags` vocabulary.
@@ -16,6 +15,8 @@
  * Usage: pnpm run db:seed:tags
  */
 
+import type { Tag } from "../src/__generated__/payload-types.js";
+import type { Payload } from "payload";
 import { getPayloadInstance } from "./shared.js";
 
 const EVENT_TYPES = [
@@ -303,12 +304,21 @@ const VOCABULARY = [
   })),
 ];
 
+interface TagSeed {
+  kind: string;
+  slug: string;
+  label: string;
+  label_th?: string;
+  sort_order?: number;
+  parent?: number;
+}
+
 /**
  * Upsert on slug. Deliberately does NOT overwrite `label_th` or `active` —
  * those are editor decisions, and a re-seed must not silently un-retire a tag
  * or wipe a translation someone typed in the admin panel.
  */
-export async function upsertTag(payload, row) {
+export async function upsertTag(payload: Payload, row: TagSeed) {
   const found = await payload.find({
     collection: "tags",
     where: { slug: { equals: row.slug } },
@@ -321,7 +331,7 @@ export async function upsertTag(payload, row) {
       collection: "tags",
       id: found.docs[0].id,
       data: {
-        kind: row.kind,
+        kind: row.kind as Tag["kind"],
         label: row.label,
         sort_order: row.sort_order,
         parent: row.parent,
@@ -335,15 +345,15 @@ export async function upsertTag(payload, row) {
 
   const created = await payload.create({
     collection: "tags",
-    data: { active: true, ...row },
+    data: { active: true, ...row, kind: row.kind as Tag["kind"] },
     overrideAccess: true,
   });
   return created.id;
 }
 
 /** Locations, campuses → buildings → rooms, each level giving the next a parent id. */
-async function seedLocations(payload) {
-  const campusIds = {};
+async function seedLocations(payload: Payload) {
+  const campusIds: Record<string, number> = {};
   for (const [slug, label, label_th] of CAMPUSES) {
     // Online sorts last so the physical campuses lead the dropdown.
     const sort_order =
@@ -357,7 +367,7 @@ async function seedLocations(payload) {
     });
   }
 
-  const buildingIds = {};
+  const buildingIds: Record<string, number> = {};
   for (const [campus, slug, label, label_th] of BUILDINGS) {
     buildingIds[slug] = await upsertTag(payload, {
       kind: "location",
@@ -388,7 +398,7 @@ async function seedLocations(payload) {
 }
 
 /** Hide superseded rows without touching the records that still hold them. */
-async function retireTags(payload) {
+async function retireTags(payload: Payload) {
   let retired = 0;
   for (const slug of RETIRED) {
     const { docs } = await payload.find({
@@ -409,8 +419,8 @@ async function retireTags(payload) {
   return retired;
 }
 
-export async function seedTags(payloadInstance?) {
-  const payload = payloadInstance || (await getPayloadInstance());
+export async function seedTags(payloadInstance?: Payload) {
+  const payload = payloadInstance ?? (await getPayloadInstance());
 
   console.log("\n🏷  Seeding tag vocabulary...");
   for (const row of VOCABULARY) await upsertTag(payload, row);
@@ -422,8 +432,8 @@ export async function seedTags(payloadInstance?) {
 }
 
 /** Every tag's id keyed by slug, for seeds that need to reference one. */
-export async function tagIdsBySlug(payloadInstance?) {
-  const payload = payloadInstance || (await getPayloadInstance());
+export async function tagIdsBySlug(payloadInstance?: Payload) {
+  const payload = payloadInstance ?? (await getPayloadInstance());
   const { docs } = await payload.find({
     collection: "tags",
     limit: 500,

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import type { Form as FormType } from "@payloadcms/plugin-form-builder/types";
+import type { Form, User } from "@/__generated__/payload-types";
 import FormField from "./FormField";
 import StatusMark from "./StatusMark";
 import { Button } from "./ui/button";
@@ -11,13 +11,27 @@ import { getHiddenFields } from "@/libs/forms/conditionalLogic";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 import { useTranslation } from "@/i18n/client";
 
-interface Props {
+/** What rendering a form needs; previews and editors pass less than a saved form. */
+export type FormType = Partial<
+  Pick<
+    Form,
+    | "fields"
+    | "submitButtonLabel"
+    | "confirmationType"
+    | "confirmationMessage"
+    | "redirect"
+    | "publish"
+  >
+>;
+
+type Submit = (data: Record<string, unknown>) => Promise<void>;
+type Props = {
   form: FormType;
-  onSubmit: (data: Record<string, unknown>) => Promise<void>;
-  preview?: boolean;
   children?: React.ReactNode;
-  user?: any;
-}
+  user?: Partial<User> | null;
+} & (
+  { preview: true; onSubmit?: Submit } | { preview?: false; onSubmit: Submit }
+);
 
 export default function PayloadForm({
   form,
@@ -39,29 +53,29 @@ export default function PayloadForm({
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
+    (e: React.SubmitEvent) => {
       e.preventDefault();
-      if (preview) return;
+      if (preview || !onSubmit) return;
       setIsSubmitting(true);
       setError(null);
-      try {
-        await onSubmit(formData);
-        // "Go to a link" on the After sending tab: members leave for the link instead of seeing the message.
-        const redirectUrl =
-          (form as { confirmationType?: string; redirect?: { url?: string } })
-            .confirmationType === "redirect"
-            ? (form as { redirect?: { url?: string } }).redirect?.url
-            : null;
-        if (redirectUrl) {
-          window.location.assign(redirectUrl);
-          return;
-        }
-        setSuccess(true);
-        setFormData({});
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Submission failed");
-      }
-      setIsSubmitting(false);
+      onSubmit(formData)
+        .then(() => {
+          // "Go to a link" on the After sending tab: members leave for the link instead of seeing the message.
+          const redirectUrl =
+            form.confirmationType === "redirect" ? form.redirect?.url : null;
+          if (redirectUrl) {
+            window.location.assign(redirectUrl);
+            return;
+          }
+          setSuccess(true);
+          setFormData({});
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : "Submission failed");
+        })
+        .finally(() => {
+          setIsSubmitting(false);
+        });
     },
     [formData, onSubmit, preview],
   );
@@ -71,9 +85,7 @@ export default function PayloadForm({
     affordance that cannot be honoured — the page that hosts this component
     already blocks the second attempt, so the link only leads back to a refusal.
   */
-  const allowMultiple =
-    (form as { publish?: { allow_multiple_submissions?: boolean } }).publish
-      ?.allow_multiple_submissions === true;
+  const allowMultiple = form.publish?.allow_multiple_submissions === true;
 
   if (success) {
     /*
@@ -116,7 +128,7 @@ export default function PayloadForm({
     );
   }
 
-  const hiddenFields = getHiddenFields(form.fields || [], formData);
+  const hiddenFields = getHiddenFields(form.fields ?? [], formData);
   const Container = preview ? "div" : "form";
 
   return (
@@ -192,12 +204,12 @@ export function FormFieldList({
   onChange,
 }: {
   form: FormType;
-  user?: any;
+  user?: Partial<User> | null;
   data: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
 }) {
   const { t } = useTranslation();
-  const hidden = getHiddenFields(form.fields || [], data);
+  const hidden = getHiddenFields(form.fields ?? [], data);
   return (
     <div className="space-y-6">
       {form.fields?.map((field, i) => {
@@ -218,5 +230,5 @@ export function FormFieldList({
   );
 }
 
-export const initialFormData = (form: FormType, user: any) =>
+export const initialFormData = (form: FormType, user?: Partial<User> | null) =>
   form.fields ? prefillFormData(user, form.fields) : {};

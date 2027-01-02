@@ -64,11 +64,11 @@ export async function getSiteSettings() {
   let global: Record<string, unknown> = {};
 
   try {
-    global = (await (payload as any).findGlobal({
+    global = (await payload.findGlobal({
       slug: "site-settings",
       depth: 0,
       overrideAccess: true,
-    })) as Record<string, unknown>;
+    })) as unknown as Record<string, unknown>;
   } catch (error) {
     // During rollout, globals tables may not exist yet; use defaults instead of crashing.
     if (!isMissingRelationError(error, "site_settings")) {

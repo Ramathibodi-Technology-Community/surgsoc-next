@@ -1,10 +1,11 @@
 "use client";
 
+import type { User } from "@/__generated__/payload-types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { BATCHABLE_STATUSES, SEATED_STATUSES } from "@/libs/applicant-status";
-import { requestApplicantAction } from "@/libs/applicant-actions";
+import { Decision, requestApplicantAction } from "@/libs/applicant-actions";
 import StatusMark, { type StatusKey } from "@/components/StatusMark";
 import { Button } from "@/components/ui/button";
 import { Eye, MoreHorizontal } from "lucide-react";
@@ -15,7 +16,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import AnswersDrawer from "@/components/AnswersDrawer";
-import { answerOf, type AnswerField } from "@/libs/forms/answers";
+import {
+  answerOf,
+  type AnswerField,
+  type AnswerRow,
+} from "@/libs/forms/answers";
 
 const STATUS_MARK: Record<string, StatusKey> = {
   applicant: "applied",
@@ -28,12 +33,16 @@ const STATUS_MARK: Record<string, StatusKey> = {
   withdrawn: "withdrawn",
 };
 
+type ApplicantUser = Pick<User, "id" | "email" | "name_english"> & {
+  academic?: { student_id?: string | null };
+};
+
 export interface Applicant {
   id: string;
-  user: any;
+  user: number | ApplicantUser;
   status: string;
   createdAt: string;
-  submission?: any;
+  submission?: { submissionData?: AnswerRow[] | null } | null;
   integrityWarning?: string;
 }
 
@@ -60,7 +69,7 @@ export default function ApplicantPoolManager({
   const { t, locale } = useTranslation();
   const label = (status: string) => t(`events.applicants.status.${status}`);
   const filtered = applicants;
-  const run = async (action: "accept" | "reject", ids: string[]) => {
+  const run = async (action: Decision, ids: string[]) => {
     if (pending.length) return;
     setPending(ids);
     setError("");
@@ -94,7 +103,7 @@ export default function ApplicantPoolManager({
       ? [row.user.name_english?.first_name, row.user.name_english?.last_name]
           .filter(Boolean)
           .join(" ") || row.user.email
-      : row.user;
+      : String(row.user);
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">
@@ -110,7 +119,7 @@ export default function ApplicantPoolManager({
           <span className="flex-1" />
           <Button
             pending={busy}
-            onClick={() => run("accept", selected)}>
+            onClick={() => void run(Decision.ACCEPT, selected)}>
             {t("events.accept")}
           </Button>
           <Button
@@ -142,7 +151,7 @@ export default function ApplicantPoolManager({
           </label>
           <Button
             pending={busy}
-            onClick={() => run("reject", rejectIds)}>
+            onClick={() => void run(Decision.REJECT, rejectIds)}>
             {t("events.reject")}
           </Button>
           <Button
@@ -296,7 +305,9 @@ export default function ApplicantPoolManager({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onSelect={() => run("accept", [row.id])}>
+                              onSelect={() =>
+                                void run(Decision.ACCEPT, [row.id])
+                              }>
                               {t("events.accept")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -398,10 +409,12 @@ export default function ApplicantPoolManager({
                   <Button
                     disabled={busy}
                     aria-busy={pending.includes(row.id)}
-                    onClick={async () => {
-                      await run("accept", [row.id]);
-                      setViewing(nextWaiting?.id ?? null);
-                    }}>
+                    onClick={() =>
+                      void (async () => {
+                        await run(Decision.ACCEPT, [row.id]);
+                        setViewing(nextWaiting?.id ?? null);
+                      })()
+                    }>
                     {nextWaiting
                       ? t("events.applicants.accept_next")
                       : t("events.accept")}

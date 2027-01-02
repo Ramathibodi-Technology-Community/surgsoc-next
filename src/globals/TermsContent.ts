@@ -1,6 +1,6 @@
 import type { GlobalConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "@/payload-types";
+import type { User } from "@/__generated__/payload-types";
 
 export const TermsContent: GlobalConfig = {
   slug: "terms-content",
@@ -8,8 +8,7 @@ export const TermsContent: GlobalConfig = {
   admin: { group: "Content" },
   access: {
     read: () => true,
-    update: ({ req: { user } }) =>
-      hasPermission(user as User, "manage_content"),
+    update: ({ req: { user } }) => hasPermission(user, "manage_content"),
   },
   fields: [
     {

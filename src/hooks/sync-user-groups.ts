@@ -1,5 +1,6 @@
+import type { User } from "@/__generated__/payload-types";
 import type { CollectionBeforeChangeHook } from "payload";
-import { tagId, type TagRef } from "../libs/tags";
+import { tagId } from "../libs/tags";
 
 // ── Role → group slug mapping ────────────────────────
 // A single user role may map to multiple group slugs.
@@ -35,7 +36,7 @@ const ROLE_GROUP_SLUGS: Record<string, string[]> = {
 */
 const AUTO_GROUP_TYPES = ["system", "role", "department"];
 
-export const syncUserGroups: CollectionBeforeChangeHook = async ({
+export const syncUserGroups: CollectionBeforeChangeHook<User> = async ({
   data,
   originalDoc,
   req: { payload, context },
@@ -45,16 +46,15 @@ export const syncUserGroups: CollectionBeforeChangeHook = async ({
   if (context?.skipGroupSync) return data;
 
   // For partial updates, merge data with originalDoc
-  const roles =
-    data.roles !== undefined ? data.roles : originalDoc?.roles || [];
+  const roles = data.roles ?? originalDoc?.roles ?? [];
   const department =
     data.department !== undefined ? data.department : originalDoc?.department;
 
   const inputGroups =
-    data.groups !== undefined ? data.groups : originalDoc?.groups || [];
+    data.groups !== undefined ? data.groups : (originalDoc?.groups ?? []);
 
   // 1. Current group IDs on the user
-  const currentGroupIds: number[] = (inputGroups || []).map((g: any) =>
+  const currentGroupIds = (inputGroups ?? []).map(g =>
     typeof g === "object" ? g.id : g,
   );
 
@@ -96,7 +96,7 @@ export const syncUserGroups: CollectionBeforeChangeHook = async ({
   const newAutoGroupIds = autoGroups.docs
     .filter(g => {
       if (uniqueSlugs.has(g.slug)) return true;
-      const linked = tagId((g as { tag?: TagRef }).tag);
+      const linked = tagId(g.tag);
       return linked !== null && targetTagIds.has(linked);
     })
     .map(g => g.id);

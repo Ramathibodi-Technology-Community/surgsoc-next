@@ -3,10 +3,10 @@ import { RootPage } from "@payloadcms/next/views";
 import { importMap } from "./importMap";
 import { connection } from "next/server";
 
-type Args = {
+interface Args {
   params: Promise<{ segments: string[] }>;
-  searchParams: Promise<{ [key: string]: string | string[] }>;
-};
+  searchParams: Promise<Record<string, string | string[]>>;
+}
 
 // Same reasoning as the (payload) layout: every admin view reads `new Date()`
 // while authenticating the session, which cacheComponents refuses to

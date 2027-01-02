@@ -1,12 +1,12 @@
 "use server";
 
+import { getErrorMessage } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 
-export type ResetPasswordState = {
-  success: boolean;
-  error?: "missing_token" | "mismatch" | "error";
-};
+export type ResetPasswordErrorState = "missing_token" | "mismatch" | "error";
+export type ResetPasswordState =
+  { success: true } | { success: false; error: ResetPasswordErrorState };
 
 export async function resetPassword(
   _prevState: ResetPasswordState | null,
@@ -37,8 +37,8 @@ export async function resetPassword(
     }
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Reset password error:", error?.message || error);
+  } catch (error) {
+    console.error("Reset password error:", getErrorMessage(error));
     return { success: false, error: "error" };
   }
 }
