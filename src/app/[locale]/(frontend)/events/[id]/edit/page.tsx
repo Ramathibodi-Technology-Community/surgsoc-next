@@ -263,17 +263,17 @@ export default async function EditEvent({
       people?.docs.map(person => ({
         value: String(person.id),
         label: personName(person)!,
-      })) || [],
+      })) ?? [],
     coordinator:
       people?.docs.map(person => ({
         value: String(person.id),
         label: personName(person)!,
-      })) || [],
+      })) ?? [],
     groups:
       groups?.docs.map(group => ({
         value: String(group.id),
         label: group.name,
-      })) || [],
+      })) ?? [],
   };
 
   // Relations go to the sheets as IDs; everything else as stored.

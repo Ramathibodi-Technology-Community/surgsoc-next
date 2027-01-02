@@ -236,7 +236,7 @@ export default function EventView({
             </>
           )}
 
-          {showJoining && (event.participantDetail || edit) && (
+          {showJoining && (event.participantDetail ?? edit) && (
             <div className="mt-7 rounded-md border border-primary/40 bg-primary/10 p-5">
               <div className="mb-3 flex items-baseline gap-4">
                 <h2 className="panel-title flex-1 text-accent">

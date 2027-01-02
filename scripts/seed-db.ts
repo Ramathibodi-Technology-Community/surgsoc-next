@@ -22,7 +22,7 @@ import type { Payload } from "payload";
  * Usage: pnpm run db:seed:groups
  */
 export async function seedGroups(payloadInstance?: Payload) {
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
   const tag = await tagIdsBySlug(payload);
 
   console.log("\n📁 Seeding Groups...");
@@ -525,7 +525,7 @@ export async function seedDatabase(payloadInstance?: Payload) {
   console.log("🌱 Seeding database...\n");
   console.log("────────────────────────────────────────");
 
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
 
   // Tags first — groups link to them, and users, events and attendings all
   // hold them. Nothing below can resolve until the vocabulary exists.

@@ -175,7 +175,7 @@ export default function FormEditor({
   ownerEmail?: string;
 }) {
   const [draft, setDraft] = useState<Draft>(
-    form || {
+    form ?? {
       title: "",
       fields: [],
       submitButtonLabel: "Submit",
@@ -192,7 +192,7 @@ export default function FormEditor({
   const [deleting, setDeleting] = useState(false);
   // Fields whose name the user chose to set by hand; every other name follows its label.
   const [customName, setCustomName] = useState<(string | number)[]>(() =>
-    (form?.fields || []).flatMap(f => (autoNamed(f) || !f.id ? [] : [f.id])),
+    (form?.fields ?? []).flatMap(f => (autoNamed(f) || !f.id ? [] : [f.id])),
   );
   const router = useRouter();
   const { t, locale } = useTranslation();
@@ -695,7 +695,7 @@ export default function FormEditor({
                 ) && (
                   <div>
                     <p>{t("forms.editor.options")}</p>
-                    {(field.options || []).map((option, optionIndex) => (
+                    {(field.options ?? []).map((option, optionIndex) => (
                       <div
                         className="my-2 flex gap-2"
                         key={option.id || optionIndex}>
@@ -758,7 +758,7 @@ export default function FormEditor({
                       onClick={() =>
                         update(editing, {
                           options: [
-                            ...(field.options || []),
+                            ...(field.options ?? []),
                             { label: "", value: "" },
                           ],
                         })

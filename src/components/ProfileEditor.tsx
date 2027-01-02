@@ -287,11 +287,11 @@ export default function ProfileEditor({
     change.
   */
   const [portfolio, setPortfolio] = useState<PortfolioRow[]>(
-    user.portfolio || [],
+    user.portfolio ?? [],
   );
   const [socialMedia, setSocialMedia] = useState<
     NonNullable<User["social_media"]>
-  >(user.social_media || []);
+  >(user.social_media ?? []);
   const { t, locale } = useTranslation();
   const label = (key: string) => getFieldLabel(t, key);
 

@@ -66,7 +66,7 @@ export function prefillFormData(
     if (!field.name) return;
     if (field.defaultValue != null) prefilled[field.name] = field.defaultValue;
     else if (field.blockType === "ranking")
-      prefilled[field.name] = (field.options || []).map(option => option.value);
+      prefilled[field.name] = (field.options ?? []).map(option => option.value);
     else if (field.blockType === "slider" && field.variant === "slider")
       prefilled[field.name] = field.min ?? 1;
 

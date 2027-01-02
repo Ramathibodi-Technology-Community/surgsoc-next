@@ -34,8 +34,19 @@ export default defineConfig([
 
       "@typescript-eslint/no-deprecated": "error",
 
-      // TODO: set as error (default; just remove these)
-      "@typescript-eslint/prefer-nullish-coalescing": "warn",
+      // `||` on text, numbers and booleans is often deliberate here: an empty
+      // form value or a 0 should fall through too, and `??` would keep it.
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "error",
+        {
+          ignorePrimitives: {
+            string: true,
+            number: true,
+            boolean: true,
+            bigint: true,
+          },
+        },
+      ],
     },
   },
   globalIgnores([

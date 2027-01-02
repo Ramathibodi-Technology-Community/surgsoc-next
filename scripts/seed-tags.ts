@@ -420,7 +420,7 @@ async function retireTags(payload: Payload) {
 }
 
 export async function seedTags(payloadInstance?: Payload) {
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
 
   console.log("\n🏷  Seeding tag vocabulary...");
   for (const row of VOCABULARY) await upsertTag(payload, row);
@@ -433,7 +433,7 @@ export async function seedTags(payloadInstance?: Payload) {
 
 /** Every tag's id keyed by slug, for seeds that need to reference one. */
 export async function tagIdsBySlug(payloadInstance?: Payload) {
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
   const { docs } = await payload.find({
     collection: "tags",
     limit: 500,

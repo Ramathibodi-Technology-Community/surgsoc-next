@@ -347,7 +347,7 @@ export default function EventEditor({
               <select
                 multiple
                 className="field"
-                value={(draft.groups || []).map(group => String(id(group)))}
+                value={(draft.groups ?? []).map(group => String(id(group)))}
                 onChange={e =>
                   change(
                     "groups",

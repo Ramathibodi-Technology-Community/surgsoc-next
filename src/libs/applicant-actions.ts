@@ -9,7 +9,7 @@ interface BatchResult {
 export function describeBatchError(body: BatchResult): string {
   return [
     body.error,
-    ...(body.failedIds || []).map(row => `${row.id}: ${row.error}`),
+    ...(body.failedIds ?? []).map(row => `${row.id}: ${row.error}`),
     body.lockedIds?.length ? `Locked: ${body.lockedIds.join(", ")}` : "",
     body.mismatchedIds?.length
       ? `Wrong event: ${body.mismatchedIds.join(", ")}`

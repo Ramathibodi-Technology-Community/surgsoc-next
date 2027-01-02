@@ -470,7 +470,7 @@ export default buildConfig({
 
                 if (form) {
                   const respondent =
-                    req.user ||
+                    req.user ??
                     (data.user
                       ? await req.payload.findByID({
                           collection: "users",
@@ -480,7 +480,7 @@ export default buildConfig({
                       : null);
                   data.submissionData = validateFormAnswers(
                     form as unknown as FormDefinition,
-                    data.submissionData || [],
+                    data.submissionData ?? [],
                     respondent,
                   );
                   if (req.user && !req.context?.eventApplication) {

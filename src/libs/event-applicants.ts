@@ -56,8 +56,8 @@ export async function loadEventApplicants(
     const submission =
       typeof row.submission === "object" ? row.submission : null;
     const valid = isCanonicalApplication(submission, idOf(row.user), parent);
-    const answers = submission?.submissionData || [];
-    const order = (form?.fields || [])
+    const answers = submission?.submissionData ?? [];
+    const order = (form?.fields ?? [])
       .map(field => ("name" in field ? field.name : ""))
       .filter(Boolean);
     const known = answers
@@ -87,7 +87,7 @@ export async function loadEventApplicants(
         : null,
       sessionAnswers:
         typeof row.session_submission === "object" && row.session_submission
-          ? row.session_submission.submissionData || []
+          ? (row.session_submission.submissionData ?? [])
           : null,
       integrityWarning: valid
         ? undefined

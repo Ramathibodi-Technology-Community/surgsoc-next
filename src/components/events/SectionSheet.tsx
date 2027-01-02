@@ -204,7 +204,7 @@ export default function SectionSheet({
           </Select>
         );
       case "multiselect": {
-        const chosen = (value as number[] | undefined) || [];
+        const chosen = (value as number[] | undefined) ?? [];
         return (
           <div
             className="flex flex-col divide-y divide-border rounded-md border border-border"

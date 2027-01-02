@@ -118,7 +118,7 @@ export const Groups: CollectionConfig<"groups"> = {
       }: Parameters<CollectionBeforeChangeHook<Group>>[0]) => {
         if (!user || isSuperadmin(user)) return data;
 
-        const next = { ...(originalDoc || {}), ...data };
+        const next = { ...(originalDoc ?? {}), ...data };
         if (
           (originalDoc && isPrivilegedGroup(originalDoc)) ||
           isPrivilegedGroup(next)

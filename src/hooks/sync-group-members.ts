@@ -13,10 +13,10 @@ export const syncGroupMembers: CollectionAfterChangeHook<Group> = async ({
   const groupId = doc.id;
 
   // Normalize members into arrays of IDs
-  const currentMemberIds = (doc.members || []).map(m =>
+  const currentMemberIds = (doc.members ?? []).map(m =>
     typeof m === "object" ? m.id : m,
   );
-  const previousMemberIds = (previousDoc?.members || []).map(m =>
+  const previousMemberIds = (previousDoc?.members ?? []).map(m =>
     typeof m === "object" ? m.id : m,
   );
 
@@ -37,7 +37,7 @@ export const syncGroupMembers: CollectionAfterChangeHook<Group> = async ({
       id: userId,
       depth: 0,
     });
-    const userGroupIds = (user.groups || []).map(g =>
+    const userGroupIds = (user.groups ?? []).map(g =>
       typeof g === "object" ? g.id : g,
     );
 
@@ -59,7 +59,7 @@ export const syncGroupMembers: CollectionAfterChangeHook<Group> = async ({
       id: userId,
       depth: 0,
     });
-    const userGroupIds = (user.groups || []).map(g =>
+    const userGroupIds = (user.groups ?? []).map(g =>
       typeof g === "object" ? g.id : g,
     );
 

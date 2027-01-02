@@ -200,7 +200,7 @@ export const Users: CollectionConfig = {
 
           if (Array.isArray(args.data?.roles)) {
             const before = new Set(
-              (target?.roles || []).filter(role => PRIVILEGED_ROLES.has(role)),
+              (target?.roles ?? []).filter(role => PRIVILEGED_ROLES.has(role)),
             );
             const after = new Set(
               args.data.roles.filter(role => PRIVILEGED_ROLES.has(role)),
@@ -215,7 +215,7 @@ export const Users: CollectionConfig = {
 
           if (Array.isArray(args.data?.groups)) {
             const before = new Set(
-              (target?.groups || []).map(groupId).filter(Boolean),
+              (target?.groups ?? []).map(groupId).filter(Boolean),
             );
             const after = new Set(
               args.data.groups.map(groupId).filter(Boolean),
@@ -245,17 +245,17 @@ export const Users: CollectionConfig = {
           !hasPermission(actor, "manage_users") &&
           Array.isArray(args.data?.roles) &&
           JSON.stringify(args.data.roles) !==
-            JSON.stringify(args.originalDoc?.roles || [])
+            JSON.stringify(args.originalDoc?.roles ?? [])
         ) {
           throw new Error("Only user managers can assign roles.");
         }
 
         const merged = {
-          ...(args.originalDoc || {}),
+          ...(args.originalDoc ?? {}),
           ...(args.data || {}),
           academic: {
-            ...(args.originalDoc?.academic || {}),
-            ...(args.data?.academic || {}),
+            ...(args.originalDoc?.academic ?? {}),
+            ...(args.data?.academic ?? {}),
           },
         } as Record<string, unknown>;
 
@@ -292,7 +292,7 @@ export const Users: CollectionConfig = {
           // Existing members may carry legacy gaps (e.g. old-format student IDs),
           // so for them only block a save that blanks a field that was filled.
           const alreadyMissing = existingRoles.some(role => role !== "visitor")
-            ? new Set(getMissingProfileFields(args.originalDoc || {}))
+            ? new Set(getMissingProfileFields(args.originalDoc ?? {}))
             : new Set<string>();
           const missing = getMissingProfileFields(merged).filter(
             label => !alreadyMissing.has(label),

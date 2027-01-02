@@ -63,7 +63,7 @@ export default function FormMessageEditor({
   onChange: (value: RichMessage) => void;
 }) {
   const { t } = useTranslation();
-  const [initial] = useState(value || emptyMessage);
+  const [initial] = useState(value ?? emptyMessage);
   const content = useMemo(() => <RichText data={initial} />, [initial]);
   const supported = (node: StoredNode): boolean =>
     !!node &&

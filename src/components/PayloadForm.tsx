@@ -127,7 +127,7 @@ export default function PayloadForm({
     );
   }
 
-  const hiddenFields = getHiddenFields(form.fields || [], formData);
+  const hiddenFields = getHiddenFields(form.fields ?? [], formData);
   const Container = preview ? "div" : "form";
 
   return (
@@ -208,7 +208,7 @@ export function FormFieldList({
   onChange: (next: Record<string, unknown>) => void;
 }) {
   const { t } = useTranslation();
-  const hidden = getHiddenFields(form.fields || [], data);
+  const hidden = getHiddenFields(form.fields ?? [], data);
   return (
     <div className="space-y-6">
       {form.fields?.map((field, i) => {

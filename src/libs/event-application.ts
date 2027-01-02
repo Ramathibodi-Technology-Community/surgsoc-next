@@ -198,18 +198,17 @@ export async function applyToEvent(
         value: Array.isArray(value) ? JSON.stringify(value) : toText(value),
       }));
     let submission = onFile?.docs[0];
-    if (!submission)
-      submission = await payload.create({
-        collection: "form-submissions",
-        data: {
-          form: Number(formId),
-          user: user!.id,
-          application_event: event.id,
-          selected_days: multiDay ? ordered.map(day => day.id) : null,
-          submissionData: pack(data),
-        },
-        req,
-      });
+    submission ??= await payload.create({
+      collection: "form-submissions",
+      data: {
+        form: Number(formId),
+        user: user!.id,
+        application_event: event.id,
+        selected_days: multiDay ? ordered.map(day => day.id) : null,
+        submissionData: pack(data),
+      },
+      req,
+    });
     for (const day of ordered) {
       const extra = multiDay ? idOf(day.subscription_form) : null;
       req.context.sessionAnswers = true;

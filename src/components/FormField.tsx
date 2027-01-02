@@ -79,7 +79,7 @@ export default function FormField({
       return (
         <RadioGroupField
           label={label}
-          options={field.options || []}
+          options={field.options ?? []}
           layout={field.layout ?? undefined}
           value={value as string | undefined}
           onChange={onChange}
@@ -91,7 +91,7 @@ export default function FormField({
       return (
         <CheckboxGroupField
           label={label}
-          options={field.options || []}
+          options={field.options ?? []}
           minSelect={field.minSelect ?? undefined}
           maxSelect={field.maxSelect ?? undefined}
           value={value as string[] | undefined}
@@ -121,9 +121,9 @@ export default function FormField({
       return (
         <RankingField
           label={label}
-          options={field.options?.map(o => o.value) || []}
+          options={field.options?.map(o => o.value) ?? []}
           labels={Object.fromEntries(
-            (field.options || []).map(option => [option.value, option.label]),
+            (field.options ?? []).map(option => [option.value, option.label]),
           )}
           value={value as string[] | undefined}
           onChange={onChange}

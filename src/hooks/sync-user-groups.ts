@@ -46,16 +46,15 @@ export const syncUserGroups: CollectionBeforeChangeHook<User> = async ({
   if (context?.skipGroupSync) return data;
 
   // For partial updates, merge data with originalDoc
-  const roles =
-    data.roles !== undefined ? data.roles : originalDoc?.roles || [];
+  const roles = data.roles ?? originalDoc?.roles ?? [];
   const department =
     data.department !== undefined ? data.department : originalDoc?.department;
 
   const inputGroups =
-    data.groups !== undefined ? data.groups : originalDoc?.groups || [];
+    data.groups !== undefined ? data.groups : (originalDoc?.groups ?? []);
 
   // 1. Current group IDs on the user
-  const currentGroupIds = (inputGroups || []).map(g =>
+  const currentGroupIds = (inputGroups ?? []).map(g =>
     typeof g === "object" ? g.id : g,
   );
 

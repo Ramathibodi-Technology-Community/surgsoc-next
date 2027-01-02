@@ -114,7 +114,7 @@ export async function seedDevData(payloadInstance?: Payload) {
   // Fail before any writes, not mid-seed with half the data already inserted.
   const adminEmail = seedAdminEmail();
 
-  const payload = payloadInstance || (await getPayloadInstance());
+  const payload = payloadInstance ?? (await getPayloadInstance());
 
   console.log("\n────────────────────────────────────────");
   console.log("🧪 Seeding dev fixtures (full feature coverage)...");

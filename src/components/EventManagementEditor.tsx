@@ -127,7 +127,7 @@ export default async function EventManagementEditor({
     "loa_form",
   ])
     editable[field] = idOf(editable[field] as Relation);
-  editable.groups = event?.groups?.map(group => idOf(group)) || [];
+  editable.groups = event?.groups?.map(group => idOf(group)) ?? [];
   if (!relationshipAccess)
     for (const key of ["owner", "coordinator", "groups"]) delete editable[key];
   if (!id && parentId) {
