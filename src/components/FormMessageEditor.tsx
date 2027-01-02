@@ -46,6 +46,11 @@ export const emptyMessage: RichMessage = {
   },
 };
 
+const hasContent = (message: RichMessage) =>
+  (message.root.children as unknown as StoredNode[]).some(
+    node => node.type !== "paragraph" || !!node.children?.length,
+  );
+
 /**
  * `execCommand` is deprecated but has no standard replacement for formatting a
  * contenteditable with native undo, and every browser still supports it.
@@ -64,7 +69,19 @@ export default function FormMessageEditor({
 }) {
   const { t } = useTranslation();
   const [initial] = useState(value ?? emptyMessage);
-  const content = useMemo(() => <RichText data={initial} />, [initial]);
+  // RichText renders nothing for an empty message. Typing then landed beside its
+  // wrapper, where save() does not look, so start from a real paragraph.
+  const content = useMemo(
+    () =>
+      hasContent(initial) ? (
+        <RichText data={initial} />
+      ) : (
+        <p>
+          <br />
+        </p>
+      ),
+    [initial],
+  );
   const supported = (node: StoredNode): boolean =>
     !!node &&
     [
