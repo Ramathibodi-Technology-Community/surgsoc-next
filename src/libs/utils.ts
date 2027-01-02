@@ -17,7 +17,8 @@ export function toText(value: unknown): string {
   if (typeof value === "string") return value;
   if (Array.isArray(value)) return value.map(toText).join(",");
   if (value instanceof Date) return value.toString();
-  if (typeof value === "object") return JSON.stringify(value);
+  // JSON.stringify returns undefined when a toJSON() does, whatever its type says.
+  if (typeof value === "object") return JSON.stringify(value) ?? "";
   // eslint-disable-next-line @typescript-eslint/no-base-to-string -- objects are handled above
   return String(value);
 }

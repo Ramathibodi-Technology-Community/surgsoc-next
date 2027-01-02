@@ -24,13 +24,14 @@ export type FormType = Partial<
   >
 >;
 
-interface Props {
+type Submit = (data: Record<string, unknown>) => Promise<void>;
+type Props = {
   form: FormType;
-  onSubmit?: (data: Record<string, unknown>) => Promise<void>;
-  preview?: boolean;
   children?: React.ReactNode;
   user?: Partial<User> | null;
-}
+} & (
+  { preview: true; onSubmit?: Submit } | { preview?: false; onSubmit: Submit }
+);
 
 export default function PayloadForm({
   form,
@@ -54,10 +55,10 @@ export default function PayloadForm({
   const handleSubmit = useCallback(
     (e: React.SubmitEvent) => {
       e.preventDefault();
-      if (preview) return;
+      if (preview || !onSubmit) return;
       setIsSubmitting(true);
       setError(null);
-      onSubmit?.(formData)
+      onSubmit(formData)
         .then(() => {
           // "Go to a link" on the After sending tab: members leave for the link instead of seeing the message.
           const redirectUrl =
