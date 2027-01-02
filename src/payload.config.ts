@@ -4,16 +4,13 @@ import {
   type FormDefinition,
   POLICY_FIELDS,
 } from "./libs/forms/validation";
-import { type Block, buildConfig } from "payload";
+import { buildConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
 import { fileURLToPath } from "url";
 import sharp from "sharp";
-import {
-  formBuilderPlugin,
-  fields as defaultFormFields,
-} from "@payloadcms/plugin-form-builder";
+import { formBuilderPlugin } from "@payloadcms/plugin-form-builder";
 import { resendAdapter } from "@payloadcms/email-resend";
 
 import { Users } from "./collections/Users";
@@ -23,14 +20,7 @@ import { Registrations } from "./collections/Registrations";
 import { FormAssignments } from "./collections/FormAssignments";
 import { AcademicTerms } from "./collections/AcademicTerms";
 
-// Form Builder Custom Blocks
-import {
-  SliderBlock,
-  RankingBlock,
-  CheckboxGroupBlock,
-  UserProfileBlock,
-  conditionalGroup,
-} from "./blocks/form-fields";
+import { formBlocks } from "./blocks/form-fields/formBlocks";
 
 import { User } from "./__generated__/payload-types";
 import {
@@ -53,24 +43,13 @@ import { SiteSettings } from "./globals/SiteSettings";
 import { FeatureRequests } from "./collections/FeatureRequests";
 import { assertAppEnv } from "./libs/env";
 import { RegistrationStatus } from "./components/events/MemberSessions";
-import type {
-  BeforeEmail,
-  FieldConfig,
-} from "@payloadcms/plugin-form-builder/types";
+import type { BeforeEmail } from "@payloadcms/plugin-form-builder/types";
 import type {
   CollectionBeforeChangeHook,
   CollectionAfterChangeHook,
   EmailField,
   CollectionSlug,
 } from "payload";
-
-// The plugin deep-merges our per-field config over its default block with
-// `arrayMerge: (_, source) => source`, so a bare `{ fields: [conditionalGroup] }`
-// WIPES the block's own name/label/required/options fields. Spread them back in.
-const withConditional = (slug: keyof typeof defaultFormFields) =>
-  ({
-    fields: [...(defaultFormFields[slug] as Block).fields, conditionalGroup],
-  }) satisfies FieldConfig;
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -137,26 +116,7 @@ export default buildConfig({
   sharp,
   plugins: [
     formBuilderPlugin({
-      fields: {
-        // Vanilla fields — add conditionalGroup to each so conditional logic works on all types
-        text: withConditional("text"),
-        textarea: withConditional("textarea"),
-        select: withConditional("select"),
-        radio: withConditional("radio"),
-        number: withConditional("number"),
-        email: withConditional("email"),
-        checkbox: withConditional("checkbox"),
-        date: withConditional("date"),
-        message: withConditional("message"),
-        state: false,
-        country: false,
-        payment: false,
-        // Custom blocks (already include conditionalGroup internally)
-        slider: SliderBlock,
-        ranking: RankingBlock,
-        checkboxGroup: CheckboxGroupBlock,
-        userProfile: UserProfileBlock,
-      },
+      fields: formBlocks,
       formOverrides: {
         access: {
           read: () => true,
