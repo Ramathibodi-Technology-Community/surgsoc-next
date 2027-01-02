@@ -65,8 +65,6 @@ export const FormResponsesTab: React.FC = () => {
       }
     };
 
-    // NOTE: Why twice?
-    void fetchSubmissions();
     void fetchSubmissions();
   }, [formId, routes.api]);
 
