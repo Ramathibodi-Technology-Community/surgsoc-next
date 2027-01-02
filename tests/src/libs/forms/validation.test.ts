@@ -1,3 +1,4 @@
+import type { User } from "@/__generated__/payload-types";
 import { describe, expect, it } from "vitest";
 import {
   type FormDefinition,
@@ -115,13 +116,16 @@ describe("canonical form validation", () => {
   });
   it("initializes profile blocks once with scalar relationship labels", () => {
     expect(
-      prefillFormData({ academic: { track: { id: 1, label: "MD" } } }, [
-        {
-          name: "track_value",
-          blockType: "userProfile",
-          profileField: "academic.track",
-        },
-      ]),
+      prefillFormData(
+        { academic: { track: { id: 1, label: "MD" } } } as Partial<User>,
+        [
+          {
+            name: "track_value",
+            blockType: "userProfile",
+            profileField: "academic.track",
+          },
+        ],
+      ),
     ).toEqual({ track_value: "MD" });
   });
 });

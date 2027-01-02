@@ -136,7 +136,9 @@ describe("data import authorization", () => {
     expect(payloadMock.update).toHaveBeenCalledWith(
       expect.objectContaining({ collection: "users", id: 7 }),
     );
-    const written = payloadMock.update.mock.calls[0][0].data;
+    const [{ data: written }] = payloadMock.update.mock.calls[0] as [
+      { data: unknown },
+    ];
     expect(written).not.toHaveProperty("password");
     expect(written).not.toHaveProperty("google_id");
     expect(written).not.toHaveProperty("groups");

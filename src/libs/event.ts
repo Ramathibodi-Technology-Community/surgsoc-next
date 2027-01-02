@@ -1,3 +1,4 @@
+import { idOf, type Relation } from "./form-assignment-lifecycle";
 import { ResourceScheduling, registrationCutoff } from "./resource-scheduling";
 import { tagLabel, tagPath, tagRootLabel } from "./tags";
 import type { Payload } from "payload";
@@ -64,25 +65,25 @@ export interface Event {
   participantCount?: number;
   registrationStatus?: EventRegistrationStatus;
   eventPhase?: EventPhase;
-  reflectionOpen?: boolean;
-  reflection_form?: string | { id: string };
+  reflectionOpen?: boolean | null;
+  reflection_form?: Relation;
   reflection_submitted?: boolean;
   user_status?: EventUserStatus;
-  date_begin?: string;
-  date_end?: string;
-  subscription_form?: string | { id: string };
-  opens_at?: string;
-  closes_at?: string;
-  status_override?: "auto" | "open" | "closed";
+  date_begin?: string | null;
+  date_end?: string | null;
+  subscription_form?: Relation;
+  opens_at?: string | null;
+  closes_at?: string | null;
+  status_override?: "auto" | "open" | "closed" | null;
   description?: string;
   eventType?: string;
   department?: string;
   coordinatorName?: string;
-  participantLimit?: number;
-  registrationOpensAt?: string;
-  registrationClosesAt?: string;
+  participantLimit?: number | null;
+  registrationOpensAt?: string | null;
+  registrationClosesAt?: string | null;
   participantDetail?: SerializedLexicalState | null;
-  loa_form?: string | { id: string };
+  loa_form?: Relation;
 }
 
 export function deriveEventCta(
@@ -126,15 +127,8 @@ export function deriveEventCta(
     reflectionOpen &&
     event.reflection_submitted !== true;
 
-  const getFormId = (
-    form: string | { id: string } | undefined,
-  ): string | null => {
-    if (!form) return null;
-    return typeof form === "object" && form !== null ? form.id : form;
-  };
-
   if (reflectionPending && event.reflection_form) {
-    const formId = getFormId(event.reflection_form);
+    const formId = idOf(event.reflection_form);
     if (formId) {
       return {
         kind: "reflect",
@@ -150,7 +144,7 @@ export function deriveEventCta(
   }
 
   if (userStatus === RegistrationStatus.ACCEPTED) {
-    const loaFormId = getFormId(event.loa_form);
+    const loaFormId = idOf(event.loa_form);
     return {
       kind: "confirm",
       label: "Confirm Attendance",
@@ -170,7 +164,7 @@ export function deriveEventCta(
   }
 
   if (userStatus === RegistrationStatus.CONFIRMED) {
-    const loaFormId = getFormId(event.loa_form);
+    const loaFormId = idOf(event.loa_form);
     return {
       kind: "participant",
       // No tick in the string — this label is rendered beside a StatusMark,
@@ -323,8 +317,16 @@ export function isOptimizedPosterUrl(url: string): boolean {
   }
 }
 
+/**
+ * An event document. Partial because callers also map previews and unsaved drafts.
+ * Older rows may hold `location` as plain text.
+ */
+export type EventInput = { id: number | string } & Partial<
+  Omit<PayloadEvent, "id" | "location">
+> & { location?: PayloadEvent["location"] | string };
+
 export const mapPayloadEvent = (
-  doc: any,
+  doc: EventInput,
   userStatus?: EventUserStatus,
 ): Event => {
   const toDisplayText = (value: unknown): string => {
@@ -385,8 +387,7 @@ export const mapPayloadEvent = (
         )
       : undefined,
     name: toDisplayText(doc.name) || "Untitled Event",
-    date:
-      doc.date_begin || doc.date_end || doc.date || new Date().toISOString(),
+    date: doc.date_begin || doc.date_end || new Date().toISOString(),
     date_begin: doc.date_begin,
     date_end: doc.date_end,
     venue,
@@ -410,7 +411,7 @@ export const mapPayloadEvent = (
     reflectionOpen: doc.is_reflection_open,
     reflection_form: doc.reflection_form,
     subscription_form: doc.subscription_form,
-    user_status: userStatus ?? doc.user_status,
+    user_status: userStatus,
     status_override: doc.status_override,
     description: toDisplayText(doc.description),
     /* Labels are editor copy now, so they render exactly as typed — the old

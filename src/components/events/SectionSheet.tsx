@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { saveEvent } from "@/app/[locale]/(frontend)/events/manage/actions";
 import { type SectionField } from "@/libs/event-sections";
-import FormMessageEditor from "@/components/FormMessageEditor";
+import FormMessageEditor, {
+  type RichMessage,
+} from "@/components/FormMessageEditor";
 import {
   Sheet,
   SheetContent,
@@ -164,7 +166,7 @@ export default function SectionSheet({
       case "richtext":
         return (
           <FormMessageEditor
-            value={value}
+            value={value as RichMessage | null | undefined}
             onChange={next => set(field.name, next)}
           />
         );

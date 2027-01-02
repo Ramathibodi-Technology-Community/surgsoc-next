@@ -1,14 +1,20 @@
 #!/usr/bin/env node
+import type { CollectionSlug, Payload, Where } from "payload";
 import assert from "node:assert/strict";
 import { getPayloadInstance } from "./shared.js";
 import {
   assignmentState,
+  idOf,
   reconcileAnnualSurvey,
   reconcileEventReflection,
 } from "../src/libs/form-assignment-lifecycle.js";
 import { getBlockingForms } from "../src/libs/form-blocking.js";
 
-const one = async (payload: any, collection: any, where: any) => {
+const one = async <T extends CollectionSlug>(
+  payload: Payload,
+  collection: T,
+  where: Where,
+) => {
   const result = await payload.find({
     collection,
     where,
@@ -19,9 +25,6 @@ const one = async (payload: any, collection: any, where: any) => {
   assert.equal(result.totalDocs, 1, `${collection} fixture missing`);
   return result.docs[0];
 };
-
-const idOf = (value: any) =>
-  typeof value === "object" && value ? value.id : value;
 
 async function main() {
   const payload = await getPayloadInstance();
@@ -47,7 +50,7 @@ async function main() {
     one(payload, "users", { email: { equals: "late-member@test.com" } }),
   ]);
 
-  const assignmentFor = async (event: any, user: any) => {
+  const assignmentFor = async (event: { id: number }, user: { id: number }) => {
     const result = await payload.find({
       collection: "form-assignments",
       where: {
@@ -109,10 +112,9 @@ async function main() {
     depth: 0,
     overrideAccess: true,
   });
-  const count = (form: any) =>
-    surveys.docs.filter(
-      (row: any) => String(idOf(row.form)) === String(form.id),
-    ).length;
+  const count = (form: { id: number }) =>
+    surveys.docs.filter(row => String(idOf(row.form)) === String(form.id))
+      .length;
   assert.equal(
     count(immediate),
     1,
@@ -134,7 +136,7 @@ async function main() {
     "late member does not receive last academic year survey",
   );
   const futureRow = surveys.docs.find(
-    (row: any) => String(idOf(row.form)) === String(future.id),
+    row => String(idOf(row.form)) === String(future.id),
   );
   assert.ok(futureRow, "future survey assignment missing");
   assert.equal(
@@ -144,7 +146,7 @@ async function main() {
   );
   assert.ok(
     (await getBlockingForms(payload, lateMember.id)).some(
-      (row: any) => String(idOf(row.form)) === String(overdue.id),
+      row => String(idOf(row.form)) === String(overdue.id),
     ),
     "overdue annual survey blocks registration",
   );
@@ -165,9 +167,7 @@ async function main() {
     depth: 0,
     overrideAccess: true,
   });
-  const pairs = all.docs.map(
-    (row: any) => `${idOf(row.form)}:${idOf(row.user)}`,
-  );
+  const pairs = all.docs.map(row => `${idOf(row.form)}:${idOf(row.user)}`);
   assert.equal(
     new Set(pairs).size,
     pairs.length,
@@ -180,7 +180,7 @@ async function main() {
 
 main()
   .then(() => process.exit(0))
-  .catch(error => {
+  .catch((error: Error) => {
     console.error(`❌ assignment seed verification failed: ${error.message}`);
     process.exit(1);
   });

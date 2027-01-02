@@ -78,9 +78,7 @@ export async function checkUserActionGate(
   }
 
   // 3. Profile Completion
-  const missing = getMissingProfileFields(
-    user as unknown as Record<string, unknown>,
-  );
+  const missing = getMissingProfileFields(user);
   if (missing.length > 0) {
     return {
       allowed: false,

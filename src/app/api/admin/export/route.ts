@@ -1,10 +1,10 @@
+import type { Where } from "payload";
 import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
 import { findTags } from "@/libs/tags";
 import { hasPermission, isUserRole } from "@/libs/permissions";
-import type { User } from "@/__generated__/payload-types";
 
 import { csvCell } from "@/libs/csv";
 
@@ -17,7 +17,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { collection, filters } = await req.json();
+    const { collection, filters } = (await req.json()) as {
+      collection: string;
+      filters?: { role?: unknown; eventId?: number | string };
+    };
 
     if (!["users", "registrations"].includes(collection)) {
       return NextResponse.json(
@@ -26,11 +29,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let docs: any[] = [];
     let csvContent = "";
 
     if (collection === "users") {
-      const where: any = {};
+      const where: Where = {};
       // Validate the role filter against the known allowlist to prevent injection
       // of unexpected operators into the where clause.
       if (isUserRole(filters?.role)) {
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest) {
         limit: 5000,
         depth: 0,
       });
-      docs = result.docs;
+      const docs = result.docs;
 
       /*
         Departments are tags now. Resolved through one lookup keyed by id
@@ -67,7 +69,7 @@ export async function POST(req: NextRequest) {
           `${doc.name_thai?.first_name || ""} ${doc.name_thai?.last_name || ""}`.trim();
         const nickname = doc.name_thai?.nickname || "";
         const roles = (doc.roles || []).join(";");
-        const phone = doc.contact?.phone || "";
+        const phone = doc.contact?.phone_number || "";
 
         const row = [
           csvCell(doc.id),
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
         limit: 5000,
         depth: 1, // depth 1 to get user details
       });
-      docs = result.docs;
+      const docs = result.docs;
 
       // CSV Header
       csvContent =
@@ -108,7 +110,7 @@ export async function POST(req: NextRequest) {
           ? `${u.name_thai.first_name || ""} ${u.name_thai.last_name || ""}`.trim()
           : "";
         const nickname = u.name_thai?.nickname || "";
-        const phone = u.contact?.phone || "";
+        const phone = u.contact?.phone_number || "";
         const studentId = u.academic?.student_id || "";
         const year = u.academic?.year || "";
 

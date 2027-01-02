@@ -1,5 +1,6 @@
 "use client";
 
+import type { Form, User } from "@/__generated__/payload-types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Plus } from "lucide-react";
@@ -14,16 +15,14 @@ export interface ApplySession {
   name: string;
   when: string;
   note?: string;
-  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
-  form: any | null;
+  form: Form | null;
 }
 
 interface Props {
   eventId: number;
-  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
-  common: any | null;
+  common: Form | null;
   sessions: ApplySession[];
-  user: any;
+  user: User | null;
   preselect?: number[];
 }
 

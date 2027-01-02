@@ -141,7 +141,7 @@ export async function GET(request: Request) {
           name_english: { first_name: givenName, last_name: familyName },
           // name_thai and academic fields are now optional
           // The profile completion gate will prompt users to fill them
-        } as any,
+        },
         context: { isOAuthFlow: true },
       });
     }

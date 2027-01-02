@@ -1,3 +1,5 @@
+import { getErrorMessage } from "@/libs/utils";
+import type { Where } from "payload";
 import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
@@ -33,7 +35,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { mode, groupId, userIds, filters } = await req.json();
+    const { mode, groupId, userIds, filters } = (await req.json()) as {
+      mode?: unknown;
+      groupId?: number | string;
+      userIds?: unknown;
+      filters?: Record<string, unknown>;
+    };
 
     if (mode !== "selected" && mode !== "all") {
       return NextResponse.json({ error: "Invalid mode" }, { status: 400 });
@@ -93,7 +100,7 @@ export async function POST(req: NextRequest) {
       targetUsers = result.docs;
     } else if (mode === "all") {
       // Build query based on (validated) filters
-      const where: any = {};
+      const where: Where = {};
       if (
         filters?.role &&
         typeof filters.role === "string" &&
@@ -177,7 +184,7 @@ export async function POST(req: NextRequest) {
           return payload.update({
             collection: "users",
             id: u.id,
-            data: { groups: [...currentGroups, groupId] } as any,
+            data: { groups: [...currentGroups, groupId] as number[] },
             context: { skipGroupSync: true },
           });
         }),
@@ -188,7 +195,7 @@ export async function POST(req: NextRequest) {
         } else {
           failedIds.push({
             id: batch[idx].id,
-            error: r.reason?.message ?? "Unknown error",
+            error: getErrorMessage(r.reason),
           });
         }
       });

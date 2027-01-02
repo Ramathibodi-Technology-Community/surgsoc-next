@@ -1,8 +1,9 @@
 "use client";
 
+import type { User } from "@/__generated__/payload-types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import PayloadForm from "./PayloadForm";
+import PayloadForm, { type FormType } from "./PayloadForm";
 import { submitEventApplication } from "@/app/[locale]/(frontend)/events/[id]/actions";
 import { useTranslation } from "@/i18n/client";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,8 +16,8 @@ export default function EventApplicationForm({
   days,
 }: {
   eventId: number;
-  form: any;
-  user: any;
+  form: FormType;
+  user: User | null;
   days?: { id: number; name: string; date_begin: string }[];
 }) {
   const [selected, setSelected] = useState<number[]>([]);

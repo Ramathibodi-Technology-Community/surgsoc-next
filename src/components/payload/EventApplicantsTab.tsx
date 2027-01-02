@@ -8,11 +8,18 @@ import { I18nProvider } from "@/i18n/client";
 import events from "@/i18n/locales/en/events.json";
 import thaiEvents from "@/i18n/locales/th/events.json";
 
+/** Body of GET /api/events/[id]/applicants. */
+interface ApplicantsResponse {
+  applicants: React.ComponentProps<typeof ApplicantPoolManager>["applicants"];
+  participantLimit: number;
+  days?: { id: number; name: string }[];
+}
+
 export const EventApplicantsTab = () => {
   const { id } = useDocumentInfo();
   const { i18n } = useTranslation();
   const locale = i18n.language === "th" ? "th" : "en";
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<ApplicantsResponse | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -23,7 +30,7 @@ export const EventApplicantsTab = () => {
         });
         if (!response.ok)
           throw new Error("You cannot view this event’s applicants.");
-        setData(await response.json());
+        setData((await response.json()) as ApplicantsResponse);
         setError("");
       } catch (failure) {
         if (!signal?.aborted)
@@ -49,7 +56,7 @@ export const EventApplicantsTab = () => {
       locale={locale}
       dictionary={{ events: locale === "th" ? thaiEvents : events }}>
       <div className={styles.container}>
-        {data.days?.map((day: any) => (
+        {data.days?.map(day => (
           <a
             className="mr-4"
             key={day.id}

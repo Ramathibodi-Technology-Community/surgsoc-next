@@ -39,9 +39,7 @@ test.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
           academic: { student_id: "1234567", year: year.id },
         },
       });
-      expect(
-        getMissingProfileFields(promoted as unknown as Record<string, unknown>),
-      ).toEqual([]);
+      expect(getMissingProfileFields(promoted)).toEqual([]);
       expect(promoted.roles).toEqual(["member"]);
     } finally {
       if (userId) await payload.delete({ collection: "users", id: userId });

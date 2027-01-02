@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const payloadMock = {
@@ -25,13 +26,13 @@ describe("POST /api/admin/export", () => {
     payloadMock.auth.mockResolvedValue({ user: null });
     const { POST } = await import("@/app/api/admin/export/route");
 
-    const req = new Request("http://localhost/api/admin/export", {
+    const req = new NextRequest("http://localhost/api/admin/export", {
       method: "POST",
       body: JSON.stringify({ collection: "users" }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "Unauthorized" });
   });
@@ -39,7 +40,7 @@ describe("POST /api/admin/export", () => {
   it("uses export_data rather than a job-title role", async () => {
     const { POST } = await import("@/app/api/admin/export/route");
     const request = () =>
-      new Request("http://localhost/api/admin/export", {
+      new NextRequest("http://localhost/api/admin/export", {
         method: "POST",
         body: JSON.stringify({ collection: "events" }),
         headers: { "content-type": "application/json" },
@@ -48,7 +49,7 @@ describe("POST /api/admin/export", () => {
     payloadMock.auth.mockResolvedValue({
       user: { id: 2, roles: ["vp"], groups: [] },
     });
-    expect((await POST(request() as any)).status).toBe(403);
+    expect((await POST(request())).status).toBe(403);
 
     payloadMock.auth.mockResolvedValue({
       user: {
@@ -57,20 +58,20 @@ describe("POST /api/admin/export", () => {
         groups: [{ slug: "data", permissions: { export_data: true } }],
       },
     });
-    expect((await POST(request() as any)).status).toBe(400);
+    expect((await POST(request())).status).toBe(400);
   });
 
   it("returns 400 for invalid collection", async () => {
     payloadMock.auth.mockResolvedValue({ user: { id: 1, roles: ["admin"] } });
     const { POST } = await import("@/app/api/admin/export/route");
 
-    const req = new Request("http://localhost/api/admin/export", {
+    const req = new NextRequest("http://localhost/api/admin/export", {
       method: "POST",
       body: JSON.stringify({ collection: "events" }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid collection" });
   });
@@ -92,7 +93,7 @@ describe("POST /api/admin/export", () => {
 
     const { POST } = await import("@/app/api/admin/export/route");
 
-    const req = new Request("http://localhost/api/admin/export", {
+    const req = new NextRequest("http://localhost/api/admin/export", {
       method: "POST",
       body: JSON.stringify({
         collection: "users",
@@ -101,7 +102,7 @@ describe("POST /api/admin/export", () => {
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     const text = await res.text();
 
     expect(res.status).toBe(200);
@@ -117,13 +118,13 @@ describe("POST /api/admin/export", () => {
     payloadMock.auth.mockResolvedValue({ user: { id: 1, roles: ["admin"] } });
     const { POST } = await import("@/app/api/admin/export/route");
 
-    const req = new Request("http://localhost/api/admin/export", {
+    const req = new NextRequest("http://localhost/api/admin/export", {
       method: "POST",
       body: JSON.stringify({ collection: "registrations", filters: {} }),
       headers: { "content-type": "application/json" },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
       error: "Event ID required for registration export",

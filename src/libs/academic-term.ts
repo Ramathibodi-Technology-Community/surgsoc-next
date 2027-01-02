@@ -1,3 +1,4 @@
+import type { PayloadRequest } from "payload";
 import type { Payload } from "payload";
 
 /**
@@ -20,7 +21,7 @@ export function currentAcademicTermLabel(now = new Date()): string {
 export async function ensureAcademicTermTag(
   payload: Payload,
   now = new Date(),
-  req?: any,
+  req?: PayloadRequest,
 ) {
   const label = currentAcademicTermLabel(now);
   const existing = await payload.find({

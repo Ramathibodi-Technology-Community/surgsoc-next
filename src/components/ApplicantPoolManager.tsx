@@ -1,5 +1,6 @@
 "use client";
 
+import type { User } from "@/__generated__/payload-types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
@@ -15,7 +16,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import AnswersDrawer from "@/components/AnswersDrawer";
-import { answerOf, type AnswerField } from "@/libs/forms/answers";
+import {
+  answerOf,
+  type AnswerField,
+  type AnswerRow,
+} from "@/libs/forms/answers";
 
 const STATUS_MARK: Record<string, StatusKey> = {
   applicant: "applied",
@@ -28,12 +33,16 @@ const STATUS_MARK: Record<string, StatusKey> = {
   withdrawn: "withdrawn",
 };
 
+type ApplicantUser = Pick<User, "id" | "email" | "name_english"> & {
+  academic?: { student_id?: string | null };
+};
+
 export interface Applicant {
   id: string;
-  user: any;
+  user: number | ApplicantUser;
   status: string;
   createdAt: string;
-  submission?: any;
+  submission?: { submissionData?: AnswerRow[] | null } | null;
   integrityWarning?: string;
 }
 
@@ -94,7 +103,7 @@ export default function ApplicantPoolManager({
       ? [row.user.name_english?.first_name, row.user.name_english?.last_name]
           .filter(Boolean)
           .join(" ") || row.user.email
-      : row.user;
+      : String(row.user);
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">

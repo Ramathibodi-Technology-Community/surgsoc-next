@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest, Where } from "payload";
 import { sql } from "@payloadcms/db-postgres";
-import type { Event, User } from "@/__generated__/payload-types";
+import type { Event, Registration, User } from "@/__generated__/payload-types";
 import { canAssignForms, hasPermission } from "./permissions";
 import { idOf } from "./form-assignment-lifecycle";
 import { SEATED_STATUSES } from "./applicant-status";
@@ -281,12 +281,16 @@ export async function queueRegistrationNotification(
     db: Pick<Payload["db"], "sessions">;
     logger: Pick<Payload["logger"], "error">;
   },
-  registration: any,
+  registration: Pick<
+    Registration,
+    "id" | "event" | "user" | "status" | "submission" | "rejection_reason"
+  > &
+    Partial<Pick<Registration, "updatedAt">>,
   req: Pick<PayloadRequest, "transactionID" | "context">,
 ) {
   if (
     req.context?.skipNotifications ||
-    !["accepted", "confirmed", "rejected"].includes(registration.status)
+    !["accepted", "confirmed", "rejected"].includes(registration.status ?? "")
   )
     return;
   const send = async () => {

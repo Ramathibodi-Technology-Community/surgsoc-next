@@ -1,5 +1,6 @@
 "use server";
 
+import { getErrorMessage } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { cookies } from "next/headers";
@@ -43,8 +44,8 @@ export async function loginWithEmail(
     }
 
     return { success: false, message: "Invalid email or password." };
-  } catch (error: any) {
-    console.error("Email login error:", error?.message || error);
+  } catch (error) {
+    console.error("Email login error:", getErrorMessage(error));
     return { success: false, message: "Invalid email or password." };
   }
 }

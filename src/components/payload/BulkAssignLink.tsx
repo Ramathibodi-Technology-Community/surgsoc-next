@@ -72,9 +72,9 @@ export const BulkAssignLink: React.FC = () => {
     if (isOpen) {
       fetch("/api/groups?limit=100")
         .then(res => res.json())
-        .then(data => {
+        .then((data: { docs?: GroupOption[] }) => {
           if (data.docs) {
-            setGroups(data.docs.map((g: any) => ({ id: g.id, name: g.name })));
+            setGroups(data.docs.map(g => ({ id: g.id, name: g.name })));
           }
         })
         .catch(err => console.error("Failed to fetch groups", err));
@@ -85,14 +85,12 @@ export const BulkAssignLink: React.FC = () => {
       TAG_FILTERS.forEach(({ key }) => {
         fetch(`/api/tags?where[kind][equals]=${key}&sort=sort_order&limit=100`)
           .then(res => res.json())
-          .then(data => {
-            if (data.docs) {
+          .then((data: { docs?: TagOption[] }) => {
+            const { docs } = data;
+            if (docs) {
               setTagOptions(prev => ({
                 ...prev,
-                [key]: data.docs.map((t: any) => ({
-                  id: t.id,
-                  label: t.label,
-                })),
+                [key]: docs.map(t => ({ id: t.id, label: t.label })),
               }));
             }
           })
@@ -126,7 +124,7 @@ export const BulkAssignLink: React.FC = () => {
         }),
       });
 
-      const result = await res.json();
+      const result = (await res.json()) as { message?: string; error?: string };
       if (res.ok) {
         toast.success(result.message || "Assigned successfully");
         setIsOpen(false);

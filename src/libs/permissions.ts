@@ -143,9 +143,9 @@ export const formSubmissionAccess = {
 
 /** A group is privileged if it is admin/superadmin or grants any permission. */
 export function isPrivilegedGroup(
-  group: Pick<Group, "slug" | "permissions">,
+  group: Partial<Pick<Group, "slug" | "permissions">>,
 ): boolean {
-  if (["admin", "superadmin"].includes(group.slug)) return true;
+  if (["admin", "superadmin"].includes(group.slug ?? "")) return true;
   const perms = group.permissions as Record<string, unknown> | null | undefined;
   return !!perms && Object.values(perms).some(v => v === true);
 }

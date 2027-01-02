@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest } from "payload";
 import { ensureAcademicTermTag } from "./academic-term";
-import { FormDefinition } from "./forms/validation";
+import type { Event, Form, User } from "@/__generated__/payload-types";
 
 export type Id = string | number;
 export type Relation = Id | { id: Id } | null | undefined;
@@ -86,6 +86,10 @@ async function mapWithConcurrency<T>(
   );
 }
 
+/** Ids are numeric in this database; callers may still hold them as strings. */
+const numericId = (id: Id | null | undefined) =>
+  id == null ? undefined : Number(id);
+
 interface EnsureInput {
   form: Id;
   users: Id[];
@@ -96,7 +100,7 @@ interface EnsureInput {
   sourceEvent?: Id | null;
   surveyAcademicYear?: Id | null;
   assignedBy?: Id | null;
-  req?: any;
+  req?: PayloadRequest;
 }
 
 export async function ensureFormAssignments(
@@ -116,7 +120,7 @@ export async function ensureFormAssignments(
     req: input.req,
   });
   const byUser = new Map(
-    existing.docs.map((doc: any) => [String(idOf(doc.user)), doc]),
+    existing.docs.map(doc => [String(idOf(doc.user)), doc]),
   );
   let created = 0;
   let alreadyExisting = 0;
@@ -140,10 +144,10 @@ export async function ensureFormAssignments(
               deadline: input.deadline,
               kind: input.kind,
               source: input.source,
-              source_event: input.sourceEvent ?? undefined,
-              survey_academic_year: input.surveyAcademicYear ?? undefined,
+              source_event: numericId(input.sourceEvent),
+              survey_academic_year: numericId(input.surveyAcademicYear),
               blocks_registration: true,
-            } as any,
+            },
           });
         }
         return;
@@ -154,18 +158,18 @@ export async function ensureFormAssignments(
           overrideAccess: true,
           req: input.req,
           data: {
-            form: input.form,
-            user,
-            assigned_by: input.assignedBy ?? undefined,
+            form: Number(input.form),
+            user: Number(user),
+            assigned_by: numericId(input.assignedBy),
             kind: input.kind,
             source: input.source,
             deadline: input.deadline,
             ...(input.activeAt ? { active_at: input.activeAt } : {}),
-            source_event: input.sourceEvent ?? undefined,
-            survey_academic_year: input.surveyAcademicYear ?? undefined,
+            source_event: numericId(input.sourceEvent),
+            survey_academic_year: numericId(input.surveyAcademicYear),
             completed: false,
             blocks_registration: true,
-          } as any,
+          },
         });
         created++;
       } catch (error) {
@@ -195,10 +199,19 @@ export async function ensureFormAssignments(
 
 export async function reconcileEventReflection(
   payload: Payload,
-  event: any,
+  event: Pick<
+    Event,
+    | "id"
+    | "event_structure"
+    | "reflection_form"
+    | "reflection_deadline"
+    | "reflection_release_at"
+    | "date_begin"
+    | "date_end"
+  >,
   assignedBy?: Id | null,
   source: AssignmentSource = AssignmentSource.AUTOMATIC_EVENT,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   const form = idOf(event.reflection_form);
   if (!form || !event.reflection_deadline)
@@ -221,7 +234,7 @@ export async function reconcileEventReflection(
   return ensureFormAssignments(payload, {
     form,
     users: confirmed.docs
-      .map((registration: any) => idOf(registration.user))
+      .map(registration => idOf(registration.user))
       .filter((id): id is Id => id !== null),
     kind: AssignmentKind.EVENT_REFLECTION,
     source,
@@ -237,7 +250,7 @@ export async function cancelDormantEventReflection(
   payload: Payload,
   eventId: Id,
   userId: Id,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   const assignments = await payload.find({
     collection: "form-assignments",
@@ -255,7 +268,7 @@ export async function cancelDormantEventReflection(
     overrideAccess: true,
     req,
   });
-  for (const assignment of assignments.docs as any[])
+  for (const assignment of assignments.docs)
     await payload.update({
       collection: "form-assignments",
       id: assignment.id,
@@ -271,7 +284,7 @@ export async function cancelDormantEventReflection(
 export async function cancelAnnualSurvey(
   payload: Payload,
   formId: Id,
-  req?: any,
+  req?: PayloadRequest,
 ) {
   const assignments = await payload.find({
     collection: "form-assignments",
@@ -288,7 +301,7 @@ export async function cancelAnnualSurvey(
     overrideAccess: true,
     req,
   });
-  for (const assignment of assignments.docs as any[])
+  for (const assignment of assignments.docs)
     await payload.update({
       collection: "form-assignments",
       id: assignment.id,
@@ -302,14 +315,21 @@ export async function cancelAnnualSurvey(
 export async function currentAcademicYear(
   payload: Payload,
   now = new Date(),
-  req?: any,
+  req?: PayloadRequest,
 ) {
   return ensureAcademicTermTag(payload, now, req);
 }
 
 export async function reconcileAnnualSurvey(
   payload: Payload,
-  form: FormDefinition,
+  form: Pick<
+    Form,
+    | "id"
+    | "annual_survey_enabled"
+    | "survey_academic_year"
+    | "survey_activation_at"
+    | "survey_deadline"
+  >,
   users?: Id[],
   assignedBy?: Id | null,
   req?: PayloadRequest,
@@ -350,11 +370,10 @@ export async function reconcileAnnualSurvey(
 
 export async function reconcileAnnualSurveysForUser(
   payload: Payload,
-  user: any,
-  req?: any,
+  user: Pick<User, "id" | "roles"> | null | undefined,
+  req?: PayloadRequest,
 ) {
-  if (!user?.roles?.some((role: string) => MEMBER_ROLES.includes(role)))
-    return [];
+  if (!user?.roles?.some(role => MEMBER_ROLES.includes(role))) return [];
   const year = await currentAcademicYear(payload, new Date(), req);
   if (!year) return [];
   const forms = await payload.find({
@@ -371,7 +390,7 @@ export async function reconcileAnnualSurveysForUser(
     req,
   });
   return Promise.all(
-    forms.docs.map((form: any) =>
+    forms.docs.map(form =>
       reconcileAnnualSurvey(payload, form, [user.id], undefined, req),
     ),
   );

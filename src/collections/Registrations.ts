@@ -1,3 +1,8 @@
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  TypeWithID,
+} from "payload";
 import {
   lockEvent,
   promoteWaitingList,
@@ -6,9 +11,9 @@ import {
 import { SEATED_STATUSES } from "../libs/applicant-status";
 import { isCanonicalApplication } from "../libs/event-applicants";
 
-import { CollectionConfig, Where } from "payload";
+import { CollectionConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
-import type { User } from "../__generated__/payload-types";
+import type { Registration } from "../__generated__/payload-types";
 import {
   cancelDormantEventReflection,
   reconcileEventReflection,
@@ -16,7 +21,14 @@ import {
   AssignmentSource,
 } from "../libs/form-assignment-lifecycle";
 
-export const Registrations: CollectionConfig = {
+type BeforeChangeArgs<T extends TypeWithID> = Parameters<
+  CollectionBeforeChangeHook<T>
+>[0];
+type AfterChangeArgs<T extends TypeWithID> = Parameters<
+  CollectionAfterChangeHook<T>
+>[0];
+
+export const Registrations: CollectionConfig<"registrations"> = {
   slug: "registrations",
   // One registration per member per event; closes the find-then-create race.
   indexes: [{ fields: ["event", "user"], unique: true }],
@@ -47,7 +59,7 @@ export const Registrations: CollectionConfig = {
         delete data.status;
         return data;
       },
-      async ({ data, originalDoc, req }) => {
+      async ({ data, originalDoc, req }: BeforeChangeArgs<Registration>) => {
         const eventId = idOf(data.event ?? originalDoc?.event);
         if (!eventId) throw new Error("An event is required.");
         let event = await req.payload.findByID({
@@ -74,14 +86,14 @@ export const Registrations: CollectionConfig = {
         const submissionId = idOf(data.submission ?? originalDoc?.submission);
         const terminating =
           !!originalDoc?.id &&
-          ["withdrawn", "declined", "rejected"].includes(data.status) &&
-          ["event", "user", "submission"].every(
+          ["withdrawn", "declined", "rejected"].includes(data.status ?? "") &&
+          (["event", "user", "submission"] as const).every(
             field =>
               !Object.hasOwn(data, field) ||
               String(idOf(data[field])) === String(idOf(originalDoc[field])),
           );
         if (
-          SEATED_STATUSES.includes(data.status) &&
+          SEATED_STATUSES.includes(data.status ?? "") &&
           data.status !== originalDoc?.status &&
           !submissionId
         )
@@ -143,7 +155,12 @@ export const Registrations: CollectionConfig = {
       },
     ],
     afterChange: [
-      async ({ doc, previousDoc, req, req: { payload } }) => {
+      async ({
+        doc,
+        previousDoc,
+        req,
+        req: { payload },
+      }: AfterChangeArgs<Registration>) => {
         // Status changed?
         if (doc.status === previousDoc?.status) return;
 
@@ -209,8 +226,8 @@ export const Registrations: CollectionConfig = {
           }
         }
         if (
-          SEATED_STATUSES.includes(previousDoc?.status) &&
-          !SEATED_STATUSES.includes(doc.status)
+          SEATED_STATUSES.includes(previousDoc?.status ?? "") &&
+          !SEATED_STATUSES.includes(doc.status ?? "")
         )
           await promoteWaitingList(payload, event, req);
       },
@@ -252,7 +269,7 @@ export const Registrations: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       required: true,
-      defaultValue: ({ user }: any) => user?.id,
+      defaultValue: ({ user }) => user?.id,
     },
     {
       name: "status",

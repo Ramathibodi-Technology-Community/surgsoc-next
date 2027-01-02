@@ -22,7 +22,7 @@ export async function submitFeedbackRequest(formData: FormData) {
     return;
   }
 
-  await (payload as any).create({
+  await payload.create({
     collection: "feature-requests",
     data: {
       type: type === "bug" ? "bug" : "feature",

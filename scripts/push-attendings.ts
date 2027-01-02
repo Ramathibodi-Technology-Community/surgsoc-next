@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck — payload-types.ts may be stale; regenerate via `pnpm run generate:types`
 
 /**
  * Pushes ONLY the `attendings` collection — no users, events, groups, or the

@@ -1,7 +1,15 @@
-export function describeBatchError(body: any): string {
+interface BatchResult {
+  success?: boolean;
+  error?: string;
+  failedIds?: { id: number | string; error: string }[];
+  lockedIds?: (number | string)[];
+  mismatchedIds?: (number | string)[];
+}
+
+export function describeBatchError(body: BatchResult): string {
   return [
     body.error,
-    ...(body.failedIds || []).map((row: any) => `${row.id}: ${row.error}`),
+    ...(body.failedIds || []).map(row => `${row.id}: ${row.error}`),
     body.lockedIds?.length ? `Locked: ${body.lockedIds.join(", ")}` : "",
     body.mismatchedIds?.length
       ? `Wrong event: ${body.mismatchedIds.join(", ")}`
@@ -29,7 +37,7 @@ export async function requestApplicantAction(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, registrationIds, rejectionReason }),
   });
-  const body = await response.json();
+  const body = (await response.json()) as BatchResult;
   if (!response.ok || body.success === false)
     throw new Error(
       describeBatchError(body) || "Could not update registrations.",

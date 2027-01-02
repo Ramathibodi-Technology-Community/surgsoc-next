@@ -1,5 +1,7 @@
 "use server";
 
+import type { NewDoc } from "@/libs/payload";
+import type { Payload } from "payload";
 import crypto from "crypto";
 import { ImportEntity, InputFormat } from "./types";
 import { headers } from "next/headers";
@@ -214,7 +216,7 @@ function parseJSONValue<T>(value: T | string): T | undefined {
   if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return undefined;
 
   try {
-    return JSON.parse(trimmed);
+    return JSON.parse(trimmed) as T;
   } catch {
     return undefined;
   }
@@ -583,7 +585,7 @@ type ResolvedRefs =
   { event: number | string; user: number | string } | { error: string };
 
 async function resolveRegistrationRefs(
-  payload: any,
+  payload: Payload,
   doc: Record<string, unknown>,
 ): Promise<ResolvedRefs> {
   const rawEvent = doc.event;
@@ -668,7 +670,7 @@ function normalizeDocsByEntity(
   rawText: string,
 ): Record<string, unknown>[] {
   if (format === InputFormat.JSON) {
-    const parsed = JSON.parse(rawText);
+    const parsed: unknown = JSON.parse(rawText);
     return parseJSONDocsByEntity(parsed, entity).map(doc => cleanDoc(doc));
   }
 
@@ -691,7 +693,7 @@ function normalizeDocsByEntity(
   inside `importUsers` would double every lookup for no gain.
 */
 async function validateUsers(
-  payload: any,
+  payload: Payload,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
@@ -788,7 +790,7 @@ async function validateUsers(
 
 // Async and row-rewriting for the same reason as validateUsers above.
 async function validateEvents(
-  payload: any,
+  payload: Payload,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
@@ -939,7 +941,7 @@ function validateFormSubmissions(
 }
 
 async function validateRegistrations(
-  payload: any,
+  payload: Payload,
   rows: Record<string, unknown>[],
   details: string[],
   stats: Record<string, CollectionStats>,
@@ -987,7 +989,7 @@ async function validateRegistrations(
 // — resolving tag labels, emails and event names — not just against the row's
 // own shape.
 async function validateDocsByEntity(
-  payload: any,
+  payload: Payload,
   entity: ImportEntity,
   rows: Record<string, unknown>[],
   details: string[],
@@ -1005,7 +1007,7 @@ async function validateDocsByEntity(
 }
 
 async function importUsers(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1030,10 +1032,7 @@ async function importUsers(
       });
 
       if (existing.totalDocs > 0) {
-        if (
-          !isSuperadmin(actor) &&
-          isPrivilegedUser(existing.docs[0] as User)
-        ) {
+        if (!isSuperadmin(actor) && isPrivilegedUser(existing.docs[0])) {
           throw new Error("Only superadmins can update privileged users.");
         }
 
@@ -1060,7 +1059,7 @@ async function importUsers(
 
         await payload.create({
           collection: "users",
-          data: createData,
+          data: createData as unknown as NewDoc<"users">,
           overrideAccess: true,
         });
 
@@ -1074,7 +1073,7 @@ async function importUsers(
 }
 
 async function importEvents(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1114,7 +1113,7 @@ async function importEvents(
       } else {
         await payload.create({
           collection: "events",
-          data: doc,
+          data: doc as unknown as NewDoc<"events">,
           overrideAccess: true,
         });
         stats.created += 1;
@@ -1127,7 +1126,7 @@ async function importEvents(
 }
 
 async function importForms(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1160,7 +1159,7 @@ async function importForms(
       } else {
         await payload.create({
           collection: "forms",
-          data: doc,
+          data: doc as unknown as NewDoc<"forms">,
           overrideAccess: true,
         });
         stats.created += 1;
@@ -1173,7 +1172,7 @@ async function importForms(
 }
 
 async function importFormSubmissions(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1183,7 +1182,7 @@ async function importFormSubmissions(
       const doc = cleanDoc(rawDoc);
       await payload.create({
         collection: "form-submissions",
-        data: doc,
+        data: doc as unknown as NewDoc<"form-submissions">,
         overrideAccess: true,
       });
       stats.created += 1;
@@ -1204,7 +1203,7 @@ async function importFormSubmissions(
   invitation to an event that already happened.
 */
 async function importRegistrations(
-  payload: any,
+  payload: Payload,
   docs: Record<string, unknown>[],
   stats: CollectionStats,
   details: string[],
@@ -1266,7 +1265,7 @@ async function importRegistrations(
       } else {
         await payload.create({
           collection: "registrations",
-          data,
+          data: data as unknown as NewDoc<"registrations">,
           overrideAccess: true,
           context,
         });

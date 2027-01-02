@@ -1,5 +1,6 @@
 "use server";
 
+import { getErrorMessage } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 
@@ -36,8 +37,8 @@ export async function resetPassword(
     }
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Reset password error:", error?.message || error);
+  } catch (error) {
+    console.error("Reset password error:", getErrorMessage(error));
     return { success: false, error: "error" };
   }
 }

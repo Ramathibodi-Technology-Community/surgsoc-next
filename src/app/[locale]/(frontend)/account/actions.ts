@@ -156,7 +156,7 @@ export async function updateProfile(
     const portfolioJson = formData.get("portfolio_json");
     if (typeof portfolioJson === "string" && portfolioJson) {
       try {
-        rawPortfolio = JSON.parse(portfolioJson);
+        rawPortfolio = JSON.parse(portfolioJson) as unknown[];
       } catch {
         /* ignore */
       }
@@ -166,7 +166,7 @@ export async function updateProfile(
     const socialMediaJson = formData.get("social_media_json");
     if (typeof socialMediaJson === "string" && socialMediaJson) {
       try {
-        rawSocialMedia = JSON.parse(socialMediaJson);
+        rawSocialMedia = JSON.parse(socialMediaJson) as unknown[];
       } catch {
         /* ignore */
       }

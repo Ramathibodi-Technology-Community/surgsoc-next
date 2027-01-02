@@ -47,14 +47,14 @@ export const FormResponsesTab: React.FC = () => {
           `${routes.api}/form-submissions?where[form][equals]=${formId}&limit=1000`,
           { credentials: "include" },
         );
-        const data = await res.json();
+        const data = (await res.json()) as { docs?: Submission[] };
 
         if (data.docs) {
           setSubmissions(data.docs);
 
           // Extract all unique field names for columns
           const fieldNames = new Set<string>();
-          data.docs.forEach((sub: Submission) => {
+          data.docs.forEach(sub => {
             sub.submissionData?.forEach(item => fieldNames.add(item.field));
           });
           setColumns(Array.from(fieldNames));
@@ -76,7 +76,7 @@ export const FormResponsesTab: React.FC = () => {
     const rows = submissions.map(sub => {
       const userData =
         typeof sub.user === "object"
-          ? (sub.user as any)?.email
+          ? sub.user?.email
           : sub.user || "Anonymous";
       const date = new Date(sub.createdAt).toISOString();
       const fieldValues = columns.map(col => {
@@ -105,9 +105,9 @@ export const FormResponsesTab: React.FC = () => {
     const data = submissions.map(sub => {
       const userData =
         typeof sub.user === "object"
-          ? (sub.user as any)?.email
+          ? sub.user?.email
           : sub.user || "Anonymous";
-      const formattedSubmission: Record<string, any> = {
+      const formattedSubmission: Record<string, unknown> = {
         User: userData,
         Date: new Date(sub.createdAt).toISOString(),
       };

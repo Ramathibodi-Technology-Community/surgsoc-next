@@ -1,7 +1,12 @@
 import { publicEventWhere } from "../libs/event-workflow";
 import { validateEvent, preventEventDeletion } from "../libs/event-validation";
 
-import { CollectionConfig, Where } from "payload";
+import {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  Where,
+} from "payload";
 import { canAssignForms, hasPermission } from "../libs/permissions";
 import {
   AssignmentSource,
@@ -9,10 +14,10 @@ import {
   reconcileEventReflection,
 } from "../libs/form-assignment-lifecycle";
 import { tagsOfKind } from "../libs/tags";
-import { User } from "@/__generated__/payload-types";
+import { Event, User } from "@/__generated__/payload-types";
 import { isSampleField } from "@/libs/sample-data";
 
-export const Events: CollectionConfig = {
+export const Events: CollectionConfig<"events"> = {
   slug: "events",
   admin: {
     useAsTitle: "name",
@@ -68,14 +73,18 @@ export const Events: CollectionConfig = {
     beforeDelete: [preventEventDeletion],
     beforeChange: [
       validateEvent,
-      ({ data, originalDoc, req }) => {
+      ({
+        data,
+        originalDoc,
+        req,
+      }: Parameters<CollectionBeforeChangeHook<Event>>[0]) => {
         const fields = [
           "reflection_form",
           "reflection_release_at",
           "reflection_deadline",
           "reflection_released_early_at",
           "reflection_released_early_by",
-        ];
+        ] as const;
         const changesAssignment = fields.some(
           field =>
             Object.prototype.hasOwnProperty.call(data, field) &&
@@ -90,7 +99,7 @@ export const Events: CollectionConfig = {
       },
     ],
     afterChange: [
-      async ({ doc, req }) => {
+      async ({ doc, req }: Parameters<CollectionAfterChangeHook<Event>>[0]) => {
         if (idOf(doc.reflection_form) && doc.reflection_deadline) {
           await reconcileEventReflection(
             req.payload,

@@ -38,7 +38,7 @@ export const FormAssignments: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       admin: { readOnly: true },
-      defaultValue: ({ user }: any) => user?.id,
+      defaultValue: ({ user }) => user?.id,
     },
     {
       name: "deadline",

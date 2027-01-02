@@ -19,7 +19,7 @@ export async function getBlockingForms(
     depth: 1,
   });
 
-  return assignments.docs.filter((assignment: any) =>
+  return assignments.docs.filter(assignment =>
     assignment.kind
       ? isBlockingAssignment(assignment)
       : assignment.blocks_registration === true &&

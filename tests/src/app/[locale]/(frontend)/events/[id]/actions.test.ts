@@ -69,7 +69,7 @@ describe("event attendance actions", () => {
       collection: "registrations",
       id: 55,
       data: { status: "confirmed" },
-      req: expect.objectContaining({ transactionID: "tx" }),
+      req: expect.objectContaining({ transactionID: "tx" }) as unknown,
     });
     expect(result).toEqual({ success: true, message: "Attendance confirmed!" });
   });
@@ -88,7 +88,7 @@ describe("event attendance actions", () => {
       collection: "registrations",
       id: 99,
       data: { status: "declined" },
-      req: expect.objectContaining({ transactionID: "tx" }),
+      req: expect.objectContaining({ transactionID: "tx" }) as unknown,
     });
     expect(result).toEqual({
       success: true,
@@ -123,7 +123,7 @@ describe("event attendance actions", () => {
             user: 7,
             status: mode,
             submission: 11,
-          }),
+          }) as unknown,
         }),
       );
       expect(payloadMock.db.commitTransaction).toHaveBeenCalledWith("tx");

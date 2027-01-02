@@ -74,7 +74,7 @@ export const FeatureRequests: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       admin: { position: "sidebar", readOnly: true },
-      defaultValue: ({ user }: any) => user?.id,
+      defaultValue: ({ user }) => user?.id,
     },
   ],
 };

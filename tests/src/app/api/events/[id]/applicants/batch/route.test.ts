@@ -92,7 +92,7 @@ describe("POST /api/events/[id]/applicants/batch", () => {
 
     const res = await POST(req, { params: Promise.resolve({ id: "2" }) });
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = (await res.json()) as Record<string, unknown>;
     expect(body.error).toMatch(/do not belong/i);
     expect(body.mismatchedIds).toEqual([999]);
     expect(payloadMock.update).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe("POST /api/events/[id]/applicants/batch", () => {
     });
 
     const res = await POST(req, { params: Promise.resolve({ id: "2" }) });
-    const body = await res.json();
+    const body = (await res.json()) as Record<string, unknown>;
 
     expect(res.status).toBe(200);
     expect(payloadMock.update).toHaveBeenCalledTimes(2);
@@ -128,7 +128,10 @@ describe("POST /api/events/[id]/applicants/batch", () => {
       expect.objectContaining({
         collection: "registrations",
         id: 101,
-        data: expect.objectContaining({ status: "accepted", selected_by: 5 }),
+        data: expect.objectContaining({
+          status: "accepted",
+          selected_by: 5,
+        }) as unknown,
       }),
     );
     expect(body).toMatchObject({ success: true, updated: 2, failedIds: [] });
@@ -155,7 +158,7 @@ describe("POST /api/events/[id]/applicants/batch", () => {
     expect(res.status).toBe(200);
     expect(payloadMock.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: "rejected" }),
+        data: expect.objectContaining({ status: "rejected" }) as unknown,
       }),
     );
   });
@@ -198,7 +201,7 @@ describe("POST /api/events/[id]/applicants/batch", () => {
 
     const res = await POST(req, { params: Promise.resolve({ id: "4" }) });
     expect(res.status).toBe(400);
-    expect((await res.json()).lockedIds).toEqual([302]);
+    expect(await res.json()).toMatchObject({ lockedIds: [302] });
     expect(payloadMock.update).not.toHaveBeenCalled();
   });
 });

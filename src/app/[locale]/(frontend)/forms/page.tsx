@@ -1,3 +1,4 @@
+import type { Form } from "@/__generated__/payload-types";
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
 import { hasPermission } from "@/libs/permissions";
@@ -60,7 +61,7 @@ export default async function FormsPage({
     }),
   ]);
 
-  const pending = assignmentsResult.docs.filter((a: any) =>
+  const pending = assignmentsResult.docs.filter(a =>
     ["pending", "overdue"].includes(assignmentState(a)),
   );
   const submissions = submissionsResult.docs;
@@ -70,10 +71,10 @@ export default async function FormsPage({
 
   // Both collections point at a `form` relationship that may or may not be
   // populated depending on depth — normalise once rather than at each use.
-  const formOf = (record: any) => {
+  const formOf = (record: { form: number | Form }) => {
     const form = record.form;
     return typeof form === "object" && form !== null
-      ? { id: form.id, title: form.title as string }
+      ? { id: form.id, title: form.title }
       : { id: form, title: `Form #${form}` };
   };
 
@@ -117,7 +118,7 @@ export default async function FormsPage({
           </div>
         ) : (
           <div className="card-grid">
-            {pending.map((assignment: any) => {
+            {pending.map(assignment => {
               const form = formOf(assignment);
               const due = assignment.deadline
                 ? new Date(assignment.deadline)
@@ -161,7 +162,7 @@ export default async function FormsPage({
           </div>
         ) : (
           <div className="card-grid">
-            {submissions.map((sub: any) => {
+            {submissions.map(sub => {
               const form = formOf(sub);
               return (
                 <Record

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import type { Form as FormType } from "@payloadcms/plugin-form-builder/types";
+import type { Form, User } from "@/__generated__/payload-types";
 import FormField from "./FormField";
 import StatusMark from "./StatusMark";
 import { Button } from "./ui/button";
@@ -11,12 +11,25 @@ import { getHiddenFields } from "@/libs/forms/conditionalLogic";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 import { useTranslation } from "@/i18n/client";
 
+/** What rendering a form needs; previews and editors pass less than a saved form. */
+export type FormType = Partial<
+  Pick<
+    Form,
+    | "fields"
+    | "submitButtonLabel"
+    | "confirmationType"
+    | "confirmationMessage"
+    | "redirect"
+    | "publish"
+  >
+>;
+
 interface Props {
   form: FormType;
   onSubmit?: (data: Record<string, unknown>) => Promise<void>;
   preview?: boolean;
   children?: React.ReactNode;
-  user?: any;
+  user?: Partial<User> | null;
 }
 
 export default function PayloadForm({
@@ -56,7 +69,7 @@ export default function PayloadForm({
           setSuccess(true);
           setFormData({});
         })
-        .catch(err => {
+        .catch((err: unknown) => {
           setError(err instanceof Error ? err.message : "Submission failed");
         })
         .finally(() => {
@@ -71,9 +84,7 @@ export default function PayloadForm({
     affordance that cannot be honoured — the page that hosts this component
     already blocks the second attempt, so the link only leads back to a refusal.
   */
-  const allowMultiple =
-    (form as { publish?: { allow_multiple_submissions?: boolean } }).publish
-      ?.allow_multiple_submissions === true;
+  const allowMultiple = form.publish?.allow_multiple_submissions === true;
 
   if (success) {
     /*
@@ -85,7 +96,6 @@ export default function PayloadForm({
         states what is now on record; the exclamation adds nothing the check
         mark has not already carried.
       */
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const confirmation = form.confirmationMessage;
 
     return (
@@ -193,7 +203,7 @@ export function FormFieldList({
   onChange,
 }: {
   form: FormType;
-  user?: any;
+  user?: Partial<User> | null;
   data: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
 }) {
@@ -219,5 +229,5 @@ export function FormFieldList({
   );
 }
 
-export const initialFormData = (form: FormType, user: any) =>
+export const initialFormData = (form: FormType, user?: Partial<User> | null) =>
   form.fields ? prefillFormData(user, form.fields) : {};

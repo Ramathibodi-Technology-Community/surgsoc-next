@@ -39,12 +39,7 @@ describe("FormField block-type dispatch", () => {
     expect(fixture, `no fixture for block type "${blockType}"`).toBeDefined();
 
     const rendered = FormField({
-      field: {
-        blockType,
-        name: blockType,
-        label: blockType,
-        ...fixture,
-      } as never,
+      field: { blockType, name: blockType, label: blockType, ...fixture },
       value: undefined,
       onChange: () => undefined,
     });

@@ -1,10 +1,31 @@
 "use client";
 
+import type { Form } from "@/__generated__/payload-types";
 import { useMemo, useRef, useState } from "react";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 import { useTranslation } from "@/i18n/client";
 
-const paragraph = (children: any[]) => ({
+/** Lexical rich text as Payload stores it; every rich text field has this shape. */
+export type RichMessage = NonNullable<Form["confirmationMessage"]>;
+interface NodeData {
+  type: string;
+  version: number;
+  [key: string]: unknown;
+}
+/** The parts of a stored node that decide whether the simple editor can hold it. */
+interface StoredNode {
+  type: string;
+  style?: string;
+  textStyle?: string;
+  indent?: number;
+  direction?: string | null;
+  start?: number;
+  format?: number | string;
+  fields?: { linkType?: string; newTab?: boolean } | null;
+  children?: StoredNode[];
+}
+
+const paragraph = (children: NodeData[]): NodeData => ({
   type: "paragraph",
   version: 1,
   children,
@@ -14,7 +35,7 @@ const paragraph = (children: any[]) => ({
   textFormat: 0,
   textStyle: "",
 });
-export const emptyMessage = {
+export const emptyMessage: RichMessage = {
   root: {
     type: "root",
     version: 1,
@@ -38,13 +59,13 @@ export default function FormMessageEditor({
   value,
   onChange,
 }: {
-  value: any;
-  onChange: (value: any) => void;
+  value: RichMessage | null | undefined;
+  onChange: (value: RichMessage) => void;
 }) {
   const { t } = useTranslation();
   const [initial] = useState(value || emptyMessage);
   const content = useMemo(() => <RichText data={initial} />, [initial]);
-  const supported = (node: any): boolean =>
+  const supported = (node: StoredNode): boolean =>
     !!node &&
     [
       "root",
@@ -59,20 +80,20 @@ export default function FormMessageEditor({
     !node.textStyle &&
     !node.indent &&
     node.direction !== "rtl" &&
-    !(node.type === "list" && node.start > 1) &&
+    !(node.type === "list" && (node.start ?? 1) > 1) &&
     (!node.format ||
       (typeof node.format === "number" && !(node.format & ~11))) &&
     (!node.fields ||
       (node.fields.linkType === "custom" && !node.fields.newTab)) &&
     !(
       node.type === "listitem" &&
-      node.children?.some((child: any) => child.type === "list")
+      node.children?.some(child => child.type === "list")
     ) &&
     (!node.children || node.children.every(supported));
   const editable = supported(initial.root);
   const editor = useRef<HTMLDivElement>(null);
   const save = () => {
-    const inline = (node: Node, format = 0): any[] => {
+    const inline = (node: Node, format = 0): NodeData[] => {
       if (node.nodeType === Node.TEXT_NODE)
         return [
           {
@@ -115,7 +136,7 @@ export default function FormMessageEditor({
       root.children.length === 1 && root.firstElementChild?.tagName === "DIV"
         ? root.firstElementChild
         : root;
-    const blocks = Array.from(container.childNodes).flatMap<any>(node => {
+    const blocks = Array.from(container.childNodes).flatMap<NodeData>(node => {
       if (node instanceof HTMLElement && ["UL", "OL"].includes(node.tagName))
         return [
           {

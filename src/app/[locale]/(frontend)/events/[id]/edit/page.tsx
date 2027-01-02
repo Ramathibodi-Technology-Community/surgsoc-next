@@ -383,7 +383,9 @@ export default async function EditEvent({
         : null;
     reflectionFields = answerFields(
       reflectionForm ??
-        (detailed.docs.find(row => typeof row.form === "object")?.form as any),
+        detailed.docs
+          .map(row => row.form)
+          .find(form => typeof form === "object"),
     );
     reflectionRows = detailed.docs
       .filter(row => assignmentState(row) !== AssignmentState.CANCELLED)

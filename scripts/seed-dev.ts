@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @ts-nocheck — payload-types.ts may be stale; regenerate via `pnpm run generate:types`
 
 /**
  * Dev Seed — full-coverage test data.
@@ -15,9 +14,11 @@
  * Runs automatically as part of `pnpm run db:seed` / `db:refresh`.
  */
 
+import type { NewDoc } from "../src/libs/payload.js";
+import type { User } from "../src/__generated__/payload-types.js";
 import { SEATED_STATUSES } from "../src/libs/applicant-status";
 import { getPayloadInstance, seedAdminEmail, seedPassword } from "./shared.js";
-import type { Payload } from "payload";
+import type { CollectionSlug, Payload, Where } from "payload";
 import { upsertTag, tagIdsBySlug } from "./seed-tags.js";
 import { currentAcademicTermLabel } from "../src/libs/academic-term.js";
 
@@ -69,11 +70,19 @@ const rich = (...paragraphs: string[]) => ({
  */
 const SAMPLE_FLAGGED = new Set(["users", "events", "attendings"]);
 
+interface AnnualSurvey {
+  title: string;
+  survey_academic_year: number;
+  survey_activation_at?: string;
+  survey_deadline: string;
+  [field: string]: unknown;
+}
+
 /** find-or-create keyed on `where`. Returns the doc id either way. */
 async function upsert(
   payload: Payload,
-  collection: string,
-  where: Record<string, unknown>,
+  collection: CollectionSlug,
+  where: Where,
   data: Record<string, unknown>,
   label: string,
   context?: Record<string, unknown>,
@@ -91,7 +100,9 @@ async function upsert(
   }
   const doc = await payload.create({
     collection,
-    data: SAMPLE_FLAGGED.has(collection) ? { ...data, is_sample: true } : data,
+    data: (SAMPLE_FLAGGED.has(collection)
+      ? { ...data, is_sample: true }
+      : data) as unknown as NewDoc<typeof collection>,
     overrideAccess: true,
     ...(context ? { context } : {}),
   });
@@ -108,7 +119,7 @@ export async function seedDevData(payloadInstance?: Payload) {
   console.log("\n────────────────────────────────────────");
   console.log("🧪 Seeding dev fixtures (full feature coverage)...");
 
-  const idOf = async (collection: string, where: Record<string, unknown>) => {
+  const idOf = async (collection: CollectionSlug, where: Where) => {
     const res = await payload.find({
       collection,
       where,
@@ -427,7 +438,7 @@ export async function seedDevData(payloadInstance?: Payload) {
   // Fill out the two accounts most likely to be opened on /account so every
   // profile section (portfolio, socials, interests, contact, DOB) renders.
   console.log("\n🧑‍💼 Enriching profiles...");
-  for (const [id, extras] of [
+  const profileExtras: [number, Partial<User>][] = [
     [
       superadmin,
       {
@@ -477,7 +488,8 @@ export async function seedDevData(payloadInstance?: Payload) {
         ],
       },
     ],
-  ] as const) {
+  ];
+  for (const [id, extras] of profileExtras) {
     if (!id) continue;
     await payload.update({
       collection: "users",
@@ -745,7 +757,7 @@ export async function seedDevData(payloadInstance?: Payload) {
     fields: [{ blockType: "text", name: "answer", label: "Answer" }],
   };
 
-  const annualSurveyNow = {
+  const annualSurveyNow: AnnualSurvey = {
     title: "Annual Survey — immediate activation",
     confirmationType: "message",
     confirmationMessage: rich("Thanks for completing the annual survey."),
@@ -757,7 +769,7 @@ export async function seedDevData(payloadInstance?: Payload) {
       { blockType: "text", name: "answer", label: "Answer", required: true },
     ],
   };
-  const annualSurveyFuture = {
+  const annualSurveyFuture: AnnualSurvey = {
     title: "Annual Survey — future activation",
     confirmationType: "message",
     confirmationMessage: rich("Thanks for completing the annual survey."),
@@ -770,7 +782,7 @@ export async function seedDevData(payloadInstance?: Payload) {
       { blockType: "text", name: "answer", label: "Answer", required: true },
     ],
   };
-  const annualSurveyPrevious = {
+  const annualSurveyPrevious: AnnualSurvey = {
     title: "Annual Survey — previous year",
     confirmationType: "message",
     confirmationMessage: rich("Thanks for completing the annual survey."),
@@ -782,7 +794,7 @@ export async function seedDevData(payloadInstance?: Payload) {
       { blockType: "text", name: "answer", label: "Answer", required: true },
     ],
   };
-  const annualSurveyOverdue = {
+  const annualSurveyOverdue: AnnualSurvey = {
     title: "Annual Survey — overdue blocker",
     confirmationType: "message",
     confirmationMessage: rich("Thanks for completing the annual survey."),
@@ -947,7 +959,6 @@ export async function seedDevData(payloadInstance?: Payload) {
       registration_closes_at: at(30),
       status_override: "auto",
       max_waiting_list: 5,
-      subscription_form: formIds["Workshop Application Form"],
       loa_form: formIds["Leave of Absence Request"],
     },
     {
@@ -1112,7 +1123,7 @@ export async function seedDevData(payloadInstance?: Payload) {
         "reflection_released_early_by",
       ]
         .filter(field => Object.prototype.hasOwnProperty.call(event, field))
-        .map(field => [field, (event as any)[field]]),
+        .map(field => [field, (event as Record<string, unknown>)[field]]),
     );
     if (Object.keys(lifecycle).length > 0) {
       await payload.update({
@@ -1338,7 +1349,7 @@ export async function seedDevData(payloadInstance?: Payload) {
     // A form takes one response per member, so each group asks its own copy of the application.
     { ...applicationForm, title: "Group application (common questions)" },
     { ...applicationForm, title: "Group application (past series)" },
-  ] as any[])
+  ])
     groupForms[form.title] = await upsert(
       payload,
       "forms",

@@ -1,8 +1,9 @@
 "use client";
 
+import { toText } from "@/libs/utils";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import React from "react";
-import type { FormFieldBlock } from "@payloadcms/plugin-form-builder/types";
+import type { User } from "@/__generated__/payload-types";
 import RadioGroupField from "./FormFields/RadioGroupField";
 import CheckboxGroupField from "./FormFields/CheckboxGroupField";
 import SliderField from "./FormFields/SliderField";
@@ -23,28 +24,28 @@ import { RichText } from "@payloadcms/richtext-lexical/react";
 
 /** Extended form field with all block-type-specific properties */
 interface ExtendedFormField {
-  name?: string;
-  label?: string;
-  required?: boolean;
+  name?: string | null;
+  label?: string | null;
+  required?: boolean | null;
   blockType: string;
   // Standard options (select, radio, checkboxGroup)
-  options?: { label: string; value: string }[];
+  options?: { label: string; value: string }[] | null;
   // checkboxGroup
-  minSelect?: number;
-  maxSelect?: number;
+  minSelect?: number | null;
+  maxSelect?: number | null;
   // slider
-  variant?: "rating" | "stars" | "slider";
-  min?: number;
-  max?: number;
-  step?: number;
-  showLabels?: boolean;
-  minLabel?: string;
-  maxLabel?: string;
+  variant?: "rating" | "stars" | "slider" | null;
+  min?: number | null;
+  max?: number | null;
+  step?: number | null;
+  showLabels?: boolean | null;
+  minLabel?: string | null;
+  maxLabel?: string | null;
   // radio
-  layout?: "vertical" | "horizontal";
+  layout?: "vertical" | "horizontal" | null;
   // userProfile
-  profileField?: string;
-  readOnly?: boolean;
+  profileField?: string | null;
+  readOnly?: boolean | null;
   // message (static richText, no input)
   message?: unknown;
   // legacy backward-compat marker on text/number/textarea blocks
@@ -52,25 +53,25 @@ interface ExtendedFormField {
 }
 
 interface Props {
-  field: FormFieldBlock;
-  value: any;
-  onChange: (value: any) => void;
-  user?: any;
+  field: ExtendedFormField;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  user?: Partial<User> | null;
   /** Localised instruction for ranking fields; passed in so this stays hook-free. */
   rankingHint?: string;
 }
 
 export default function FormField({
-  field: fieldProp,
+  field,
   value,
   onChange,
   user,
   rankingHint,
 }: Props) {
-  const field: ExtendedFormField = fieldProp satisfies ExtendedFormField;
   const fieldName = field.name || "";
   const label = field.label || fieldName;
-  const required = field.required;
+  const required = field.required ?? undefined;
+  const text = toText(value);
 
   switch (field.blockType) {
     // ── New first-class block types ─────────────────────────────────────
@@ -79,8 +80,8 @@ export default function FormField({
         <RadioGroupField
           label={label}
           options={field.options || []}
-          layout={field.layout}
-          value={value}
+          layout={field.layout ?? undefined}
+          value={value as string | undefined}
           onChange={onChange}
           required={required}
         />
@@ -91,9 +92,9 @@ export default function FormField({
         <CheckboxGroupField
           label={label}
           options={field.options || []}
-          minSelect={field.minSelect}
-          maxSelect={field.maxSelect}
-          value={value}
+          minSelect={field.minSelect ?? undefined}
+          maxSelect={field.maxSelect ?? undefined}
+          value={value as string[] | undefined}
           onChange={onChange}
           required={required}
         />
@@ -103,14 +104,14 @@ export default function FormField({
       return (
         <SliderField
           label={label}
-          variant={field.variant}
-          min={field.min}
-          max={field.max}
-          step={field.step}
-          showLabels={field.showLabels}
-          minLabel={field.minLabel}
-          maxLabel={field.maxLabel}
-          value={value}
+          variant={field.variant ?? undefined}
+          min={field.min ?? undefined}
+          max={field.max ?? undefined}
+          step={field.step ?? undefined}
+          showLabels={field.showLabels ?? undefined}
+          minLabel={field.minLabel ?? undefined}
+          maxLabel={field.maxLabel ?? undefined}
+          value={value as number | undefined}
           onChange={onChange}
           required={required}
         />
@@ -124,7 +125,7 @@ export default function FormField({
           labels={Object.fromEntries(
             (field.options || []).map(option => [option.value, option.label]),
           )}
-          value={value}
+          value={value as string[] | undefined}
           onChange={onChange}
           required={required}
           hint={rankingHint}
@@ -136,8 +137,8 @@ export default function FormField({
         <UserProfileField
           label={label}
           profileField={field.profileField || ""}
-          readOnly={field.readOnly}
-          value={value}
+          readOnly={field.readOnly ?? undefined}
+          value={value as string | undefined}
           onChange={onChange}
           required={required}
           user={user}
@@ -154,7 +155,7 @@ export default function FormField({
             variant="rating"
             min={1}
             max={5}
-            value={value}
+            value={value as number | undefined}
             onChange={onChange}
             required={required}
           />
@@ -170,7 +171,7 @@ export default function FormField({
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value ?? ""}
+            value={text}
             onChange={e => onChange(e.target.value)}
           />
         </div>
@@ -187,7 +188,7 @@ export default function FormField({
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ""}
+            value={text}
             onChange={e => onChange(e.target.value)}
           />
         </div>
@@ -203,7 +204,7 @@ export default function FormField({
           <RankingField
             label={label}
             options={[]}
-            value={value}
+            value={value as string[] | undefined}
             onChange={onChange}
             required={required}
             hint={rankingHint}
@@ -219,7 +220,7 @@ export default function FormField({
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ""}
+            value={text}
             onChange={e => onChange(e.target.value)}
             rows={4}
           />
@@ -237,7 +238,7 @@ export default function FormField({
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ""}
+            value={text}
             onChange={e => onChange(e.target.value)}
           />
         </div>
@@ -251,14 +252,14 @@ export default function FormField({
           </Label>
           <Select
             name={fieldName}
-            value={value || ""}
+            value={text}
             onValueChange={onChange}
             required={required}>
             <SelectTrigger id={fieldName}>
               <SelectValue placeholder="Select an option" />
             </SelectTrigger>
             <SelectContent>
-              {field.options?.map((opt: { label: string; value: string }) => (
+              {field.options?.map(opt => (
                 <SelectItem
                   key={opt.value}
                   value={opt.value}>
@@ -298,7 +299,7 @@ export default function FormField({
             id={fieldName}
             name={fieldName}
             required={required}
-            value={value || ""}
+            value={text}
             onChange={onChange}
           />
         </div>

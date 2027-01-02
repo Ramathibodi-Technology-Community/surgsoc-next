@@ -1,3 +1,5 @@
+import type { FieldAccessArgs, FieldHookArgs } from "payload";
+import type { Attending } from "@/__generated__/payload-types";
 import { CollectionConfig } from "payload";
 import { hasPermission } from "../libs/permissions";
 import { tagLabel, tagsOfKind } from "../libs/tags";
@@ -99,7 +101,7 @@ export const Attendings: CollectionConfig = {
         after establishing the caller may see it.
       */
       access: {
-        read: ({ req: { user }, doc }) => {
+        read: ({ req: { user }, doc }: FieldAccessArgs<Attending>) => {
           if (user && hasPermission(user, "manage_content")) return true;
           return doc?.is_secretary === true;
         },
@@ -132,7 +134,7 @@ export const Attendings: CollectionConfig = {
       admin: { hidden: true },
       hooks: {
         afterRead: [
-          async ({ data, req }) => {
+          async ({ data, req }: FieldHookArgs<Attending>) => {
             let titleStr = tagLabel(data?.title) || "";
 
             // Depth 0 leaves the relationship as a bare id. Only then is the

@@ -1,10 +1,14 @@
+import type { Event, FormSubmission } from "@/__generated__/payload-types";
 import type { Payload } from "payload";
 import { idOf } from "./form-assignment-lifecycle";
 
 export function isCanonicalApplication(
-  submission: any,
+  submission:
+    | Pick<FormSubmission, "user" | "form" | "application_event">
+    | null
+    | undefined,
   userId: unknown,
-  parent: any,
+  parent: Pick<Event, "id" | "subscription_form">,
 ) {
   return (
     !!submission &&
@@ -17,7 +21,7 @@ export function isCanonicalApplication(
 
 export async function loadEventApplicants(
   payload: Payload,
-  event: any,
+  event: Pick<Event, "id" | "parent_event" | "subscription_form">,
   eventIds = [event.id],
 ) {
   // All callers authorize event management before loading this private staff data.
@@ -54,7 +58,7 @@ export async function loadEventApplicants(
     const valid = isCanonicalApplication(submission, idOf(row.user), parent);
     const answers = submission?.submissionData || [];
     const order = (form?.fields || [])
-      .map((field: any) => field.name)
+      .map(field => ("name" in field ? field.name : ""))
       .filter(Boolean);
     const known = answers
       .filter(answer => order.includes(answer.field))

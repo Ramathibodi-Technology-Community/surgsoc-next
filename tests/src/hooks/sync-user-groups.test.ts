@@ -102,10 +102,9 @@ describe("syncUserGroups", () => {
   });
 
   it("leaves groups alone when the caller opts out", async () => {
-    const args = makeArgs({
-      roles: ["admin"],
-      groups: [MANUAL_GROUP_ID],
-    }) as Record<string, any>;
+    const args = makeArgs({ roles: ["admin"], groups: [MANUAL_GROUP_ID] }) as {
+      req: { context?: object };
+    };
     args.req.context = { skipGroupSync: true };
 
     const result = (await syncUserGroups(args as never)) as Record<

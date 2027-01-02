@@ -1,7 +1,7 @@
 import { eventReturnPath } from "@/libs/utils";
 import { formManager } from "@/libs/form-management";
 import { notFound } from "next/navigation";
-import FormEditor, { type FormTab } from "./FormEditor";
+import FormEditor, { type EditableForm, type FormTab } from "./FormEditor";
 import { PROFILE_FIELDS } from "@/libs/forms/validation";
 import { canAssignForms } from "@/libs/permissions";
 import { getNestedValue } from "@/libs/forms/prefillUserData";
@@ -29,21 +29,24 @@ export default async function FormManagementEditor({
     : null;
   if (id && !form) notFound();
   const editable = form
-    ? Object.fromEntries(
-        [
-          "id",
-          "title",
-          "fields",
-          "submitButtonLabel",
-          "accept_responses",
-          "response_deadline",
-          "response_limit",
-          "publish",
-          "confirmationMessage",
-          "confirmationType",
-          "redirect",
-        ].map(key => [key, (form as any)[key]]),
-      )
+    ? (Object.fromEntries(
+        (
+          [
+            "id",
+            "title",
+            "fields",
+            "submitButtonLabel",
+            "accept_responses",
+            "response_deadline",
+            "response_limit",
+            "publish",
+            "closed_message",
+            "confirmationMessage",
+            "confirmationType",
+            "redirect",
+          ] as const
+        ).map(key => [key, form[key]]),
+      ) as unknown as EditableForm)
     : null;
   const usedBy = id
     ? (
@@ -86,13 +89,19 @@ export default async function FormManagementEditor({
         overrideAccess: false,
       })
     : null;
-  const profile: Record<string, any> = {};
+  const profile: Record<
+    string,
+    string | undefined | Record<string, string | undefined>
+  > = {};
   for (const path of PROFILE_FIELDS) {
     const keys = path.split(".");
     if (keys.length === 1) profile[path] = getNestedValue(user, path);
     else {
-      profile[keys[0]] ||= {};
-      profile[keys[0]][keys[1]] = getNestedValue(user, path);
+      const group = (profile[keys[0]] ||= {}) as Record<
+        string,
+        string | undefined
+      >;
+      group[keys[1]] = getNestedValue(user, path);
     }
   }
   const current: FormTab =

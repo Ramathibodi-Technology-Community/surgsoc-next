@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { publicEventWhere } from "@/libs/event-workflow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,7 +84,7 @@ describe("form-submissions access", () => {
 });
 
 describe("registrations beforeChange guard", () => {
-  const guard = Registrations.hooks!.beforeChange![0] as CallableFunction;
+  const guard = Registrations.hooks!.beforeChange![0] as Loose;
 
   it("strips status and ownership changes from a member update", () => {
     const data = guard({
@@ -134,11 +135,11 @@ describe("POST /api/admin/bulk-assign", () => {
   const post = async (body: unknown) => {
     const { POST } = await import("@/app/api/admin/bulk-assign/route");
     return POST(
-      new Request("http://localhost/api/admin/bulk-assign", {
+      new NextRequest("http://localhost/api/admin/bulk-assign", {
         method: "POST",
         body: JSON.stringify(body),
         headers: { "content-type": "application/json" },
-      }) as any,
+      }),
     );
   };
 
@@ -254,33 +255,40 @@ import { FormAssignments } from "@/collections/FormAssignments";
 import { Group, User } from "@/__generated__/payload-types";
 import { PayloadRequest } from "payload";
 
+/** Hooks and field access take far more than these tests pass, so they are called loosely. */
+type Loose = (args: unknown) => unknown;
+interface NamedField {
+  name?: string;
+  access: Record<"read" | "update", Loose>;
+}
+
 /*
   The tiers. Two overlapping systems meet here: `roles` on the user and
   `permissions` granted by groups. `hasPermission` short-circuits ONLY for
   admin/superadmin — every other role grants nothing on its own, which is why
   `staffNoGroups` and `memberWithEventPerm` are the interesting rows.
 */
-const anon = null as any;
-const staffNoGroups = { id: 11, roles: ["staff"], groups: [] } as any;
+const anon = null;
+const staffNoGroups = { id: 11, roles: ["staff"], groups: [] };
 const memberWithEventPerm = {
   id: 12,
   roles: ["member"],
   groups: [{ slug: "ea", permissions: { manage_events: true } }],
-} as any;
+};
 const userManager = {
   id: 13,
   roles: ["staff"],
   groups: [{ slug: "ad", permissions: { manage_users: true } }],
-} as any;
+};
 const viewer = {
   id: 14,
   roles: ["staff"],
   groups: [{ slug: "obs", permissions: { view_users: true } }],
-} as any;
-const admin = { id: 15, roles: ["admin"], groups: [] } as any;
-const superadmin = { id: 16, roles: ["superadmin"], groups: [] } as any;
+};
+const admin = { id: 15, roles: ["admin"], groups: [] };
+const superadmin = { id: 16, roles: ["superadmin"], groups: [] };
 
-const call = (fn: any, user: any, context?: any) =>
+const call = (fn: Loose, user: unknown, context?: unknown) =>
   fn({ req: { user, context } });
 
 describe("the two permission systems compose", () => {
@@ -334,10 +342,12 @@ describe("users access", () => {
   it("only creates users via the OAuth flow flag or manage_users", () => {
     // The context flag is what lets a brand-new Google sign-in write a row
     // with no authenticated user behind the request. Anything else is closed.
-    expect(call(Users.access!.create!, anon, { isOAuthFlow: true })).toBe(true);
-    expect(call(Users.access!.create!, anon)).toBe(false);
-    expect(call(Users.access!.create!, member)).toBe(false);
-    expect(call(Users.access!.create!, userManager)).toBe(true);
+    expect(
+      call(Users.access!.create as Loose, anon, { isOAuthFlow: true }),
+    ).toBe(true);
+    expect(call(Users.access!.create as Loose, anon)).toBe(false);
+    expect(call(Users.access!.create as Loose, member)).toBe(false);
+    expect(call(Users.access!.create as Loose, userManager)).toBe(true);
   });
 });
 
@@ -387,10 +397,10 @@ describe("groups access", () => {
 });
 
 describe("privilege mutation guards", () => {
-  const groupChange = (Groups.hooks!.beforeChange as any[])[0];
-  const groupDelete = (Groups.hooks!.beforeDelete as any[])[0];
-  const userChange = (Users.hooks!.beforeChange as any[])[0];
-  const userDelete = (Users.hooks!.beforeDelete as any[])[0];
+  const groupChange = (Groups.hooks!.beforeChange as Loose[])[0];
+  const groupDelete = (Groups.hooks!.beforeDelete as Loose[])[0];
+  const userChange = (Users.hooks!.beforeChange as Loose[])[0];
+  const userDelete = (Users.hooks!.beforeDelete as Loose[])[0];
 
   beforeEach(() => {
     payloadMock.find.mockReset();
@@ -506,7 +516,7 @@ describe("feature-requests access", () => {
   });
 
   it("pins direct creates to the caller and strips admin-only state", () => {
-    const guard = (FeatureRequests.hooks!.beforeChange as any[])[0];
+    const guard = (FeatureRequests.hooks!.beforeChange as Loose[])[0];
     const data = guard({
       operation: "create",
       req: { user: member },
@@ -518,9 +528,9 @@ describe("feature-requests access", () => {
 });
 
 describe("users OAuth identity field", () => {
-  const googleId = (Users.fields as any[]).find(
+  const googleId = (Users.fields as NamedField[]).find(
     field => field.name === "google_id",
-  );
+  )!;
 
   it("is hidden and immutable outside the trusted OAuth path or superadmin", () => {
     expect(googleId.access.read(as(member))).toBe(false);
@@ -582,8 +592,10 @@ describe("events and registrations write access", () => {
 });
 
 describe("attendings contact field is not public", () => {
-  const contact = (Attendings.fields as any[]).find(f => f.name === "contact");
-  const readContact = (user: any, doc: any) =>
+  const contact = (Attendings.fields as NamedField[]).find(
+    f => f.name === "contact",
+  )!;
+  const readContact = (user: unknown, doc: unknown) =>
     contact.access.read({ req: { user }, doc }) as boolean;
 
   it("hides email and phone from anonymous callers", () => {

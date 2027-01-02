@@ -1,10 +1,18 @@
+import { toText } from "@/libs/utils";
+
 export interface ConditionalRule {
-  enabled?: boolean;
-  source_field?: string;
+  enabled?: boolean | null;
+  source_field?: string | null;
   operator?:
-    "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
-  value?: string;
-  action?: "show" | "hide";
+    "equals" | "not_equals" | "contains" | "greater_than" | "less_than" | null;
+  value?: string | null;
+  action?: "show" | "hide" | null;
+}
+
+interface ConditionalField {
+  blockType: string;
+  name?: string | null;
+  conditional?: ConditionalRule | null;
 }
 
 /**
@@ -12,7 +20,7 @@ export interface ConditionalRule {
  */
 function evaluateCondition(
   rule: ConditionalRule,
-  formData: Record<string, any>,
+  formData: Record<string, unknown>,
 ): boolean {
   if (!rule.enabled || !rule.source_field) return false;
 
@@ -25,7 +33,7 @@ function evaluateCondition(
   }
 
   // Normalize values
-  const strFieldValue = String(fieldValue).toLowerCase();
+  const strFieldValue = toText(fieldValue).toLowerCase();
   const strRuleValue = String(rule.value || "").toLowerCase();
   const numFieldValue = Number(fieldValue);
   const numRuleValue = Number(rule.value);
@@ -59,27 +67,27 @@ function evaluateCondition(
  * Returns a Set of field names that should currently be HIDDEN.
  */
 export function getHiddenFields(
-  fields: any[], // Form blocks from payload
-  formData: Record<string, any>,
+  fields: ConditionalField[] | null | undefined, // Form blocks from payload
+  formData: Record<string, unknown>,
 ): Set<string> {
   const hiddenFields = new Set<string>();
 
   fields?.forEach(field => {
     // If the field doesn't have a name or conditional rules, it's always shown
-    if (!field.name || !field.conditional?.enabled) return;
+    const { name, conditional: rule } = field;
+    if (!name || !rule?.enabled) return;
 
-    const rule = field.conditional as ConditionalRule;
     const isMatch = evaluateCondition(rule, formData);
 
     if (rule.action === "show") {
       // If action is show, it's hidden UNLESS the condition matches
       if (!isMatch) {
-        hiddenFields.add(field.name);
+        hiddenFields.add(name);
       }
     } else if (rule.action === "hide") {
       // If action is hide, it's hidden ONLY IF the condition matches
       if (isMatch) {
-        hiddenFields.add(field.name);
+        hiddenFields.add(name);
       }
     }
   });

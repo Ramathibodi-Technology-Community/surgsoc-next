@@ -86,12 +86,12 @@ describe("submitEventApplication", () => {
         application_event: 3,
         selected_days: null,
       },
-      req: expect.objectContaining({ transactionID: "tx_1" }),
+      req: expect.objectContaining({ transactionID: "tx_1" }) as unknown,
     });
     expect(payloadMock.create).toHaveBeenNthCalledWith(2, {
       collection: "registrations",
       data: { event: 3, user: 7, status: "applicant", submission: 1 },
-      req: expect.objectContaining({ transactionID: "tx_1" }),
+      req: expect.objectContaining({ transactionID: "tx_1" }) as unknown,
     });
     expect(payloadMock.db.commitTransaction).toHaveBeenCalledWith("tx_1");
     expect(payloadMock.db.rollbackTransaction).not.toHaveBeenCalled();

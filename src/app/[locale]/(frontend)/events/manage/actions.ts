@@ -1,5 +1,7 @@
 "use server";
 
+import type { NewDoc } from "@/libs/payload";
+import type { Event } from "@/__generated__/payload-types";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
@@ -11,7 +13,7 @@ import {
   initialRegistrationStatus,
   lockEvent,
 } from "@/libs/event-workflow";
-import { idOf } from "@/libs/form-assignment-lifecycle";
+import { idOf, type Relation } from "@/libs/form-assignment-lifecycle";
 import { mutationErrorMessage } from "@/libs/utils";
 
 export async function saveEvent(
@@ -60,7 +62,7 @@ export async function saveEvent(
       "reflection_release_at",
       "reflection_deadline",
     );
-  const data: Record<string, any> = {};
+  const data: Record<string, unknown> = {};
   for (const key of fields)
     if (Object.hasOwn(input, key)) data[key] = input[key];
   for (const key of [
@@ -74,16 +76,15 @@ export async function saveEvent(
     "owner",
     "coordinator",
   ])
-    if (Object.hasOwn(data, key)) data[key] = idOf(data[key]);
+    if (Object.hasOwn(data, key)) data[key] = idOf(data[key] as Relation);
   if (Object.hasOwn(data, "groups")) {
+    const groups: unknown = data.groups;
     if (
-      !Array.isArray(data.groups) ||
-      data.groups.some(
-        (value: unknown) => !Number.isSafeInteger(value) || Number(value) <= 0,
-      )
+      !Array.isArray(groups) ||
+      groups.some(value => !Number.isSafeInteger(value) || Number(value) <= 0)
     )
       throw new Error("Choose valid event groups.");
-    data.groups = [...new Set(data.groups)];
+    data.groups = [...new Set(groups as number[])];
   }
   let saved;
   try {
@@ -97,7 +98,7 @@ export async function saveEvent(
         })
       : await payload.create({
           collection: "events",
-          data: data as any,
+          data: data as NewDoc<"events">,
           user,
           overrideAccess: false,
         });
@@ -255,11 +256,11 @@ export async function duplicateEvent(id: number, copyLabel: string) {
     throw new Error("You cannot manage this event.");
   if (source.parent_event)
     throw new Error("Copy the whole event group, not one session.");
-  const pick = (doc: Record<string, any>) =>
+  const pick = (doc: Event) =>
     Object.fromEntries(
       COPY_FIELDS.filter(key => doc[key] != null).map(key => [
         key,
-        idOf(doc[key]) ?? doc[key],
+        idOf(doc[key] as Relation) ?? doc[key],
       ]),
     );
   try {
@@ -269,7 +270,7 @@ export async function duplicateEvent(id: number, copyLabel: string) {
         ...pick(source),
         name: `${copyLabel} ${source.name}`.slice(0, 200),
         is_visible: false,
-      } as any,
+      } as NewDoc<"events">,
       user,
       overrideAccess: false,
     });
@@ -291,7 +292,7 @@ export async function duplicateEvent(id: number, copyLabel: string) {
           subscription_form: null,
           registration_opens_at: null,
           registration_closes_at: null,
-        } as any,
+        } as NewDoc<"events">,
         user,
         overrideAccess: false,
       });

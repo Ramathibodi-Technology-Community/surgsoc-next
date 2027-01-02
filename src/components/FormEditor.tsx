@@ -1,5 +1,6 @@
 "use client";
 
+import type { Form, User } from "@/__generated__/payload-types";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import Link from "next/link";
 import { eventReturnPath } from "@/libs/utils";
@@ -38,7 +39,10 @@ import {
   duplicateForm,
   saveForm,
 } from "@/app/[locale]/(frontend)/forms/manage/actions";
-import FormMessageEditor, { emptyMessage } from "./FormMessageEditor";
+import FormMessageEditor, {
+  emptyMessage,
+  type RichMessage,
+} from "./FormMessageEditor";
 import { Button } from "./ui/button";
 import FormShell from "./FormShell";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
@@ -66,6 +70,62 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   message: MessageSquareText,
 };
 
+type ProfileField = (typeof PROFILE_FIELDS)[number];
+interface FieldOption {
+  id?: string | null;
+  label: string;
+  value: string;
+}
+/**
+ * One question while it is being edited. Flat on purpose: a saved field is a
+ * union by type, but a row here is half-filled until saved, and saveForm runs
+ * validateFormDefinition on the result.
+ */
+export interface EditableField {
+  id?: string | null;
+  blockType: string;
+  name?: string | null;
+  label?: string | null;
+  required?: boolean | null;
+  readOnly?: boolean | null;
+  defaultValue?: string | number | boolean | null;
+  message?: RichMessage | null;
+  options?: FieldOption[] | null;
+  min?: number | null;
+  max?: number | null;
+  step?: number | null;
+  minSelect?: number | null;
+  maxSelect?: number | null;
+  variant?: string | null;
+  layout?: string | null;
+  showLabels?: boolean | null;
+  minLabel?: string | null;
+  maxLabel?: string | null;
+  profileField?: ProfileField | null;
+  conditional?: {
+    enabled?: boolean | null;
+    action?: string | null;
+    source_field?: string | null;
+    operator?: string | null;
+    value?: string | null;
+  } | null;
+}
+type Draft = Partial<
+  Pick<
+    Form,
+    | "submitButtonLabel"
+    | "accept_responses"
+    | "response_deadline"
+    | "response_limit"
+    | "publish"
+    | "closed_message"
+    | "confirmationMessage"
+    | "confirmationType"
+    | "redirect"
+  >
+> & { title: string; fields: EditableField[] };
+export type EditableForm = Draft & { id: number };
+
 // "Overall rating" -> "overall_rating". Thai-only labels slug to nothing, so the caller keeps the current name then.
 const slug = (label: string) =>
   label
@@ -73,7 +133,7 @@ const slug = (label: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-const autoNamed = (field: any) =>
+const autoNamed = (field: EditableField) =>
   !field.name ||
   /^field_\d+$/.test(field.name) ||
   field.name === slug(field.label || "");
@@ -105,8 +165,8 @@ export default function FormEditor({
   usedBy = [],
   ownerEmail,
 }: {
-  form?: any;
-  user: any;
+  form?: EditableForm | null;
+  user: Partial<User>;
   returnTo?: string;
   tab: FormTab;
   responseCount: number;
@@ -114,7 +174,7 @@ export default function FormEditor({
   usedBy?: { id: number; name: string }[];
   ownerEmail?: string;
 }) {
-  const [draft, setDraft] = useState<any>(
+  const [draft, setDraft] = useState<Draft>(
     form || {
       title: "",
       fields: [],
@@ -132,9 +192,7 @@ export default function FormEditor({
   const [deleting, setDeleting] = useState(false);
   // Fields whose name the user chose to set by hand; every other name follows its label.
   const [customName, setCustomName] = useState<(string | number)[]>(() =>
-    (form?.fields || [])
-      .filter((f: any) => !autoNamed(f))
-      .map((f: any) => f.id),
+    (form?.fields || []).flatMap(f => (autoNamed(f) || !f.id ? [] : [f.id])),
   );
   const router = useRouter();
   const { t, locale } = useTranslation();
@@ -144,14 +202,14 @@ export default function FormEditor({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  const change = (key: string, value: any) => {
+  const change = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDirty(true);
-    setDraft((old: any) => ({ ...old, [key]: value }));
+    setDraft(old => ({ ...old, [key]: value }));
   };
-  const update = (index: number, changes: any) =>
+  const update = (index: number, changes: Partial<EditableField>) =>
     change(
       "fields",
-      draft.fields.map((field: any, i: number) =>
+      draft.fields.map((field, i) =>
         i === index ? { ...field, ...changes } : field,
       ),
     );
@@ -162,11 +220,7 @@ export default function FormEditor({
       return update(index, { label });
     let name = base,
       n = 2;
-    while (
-      draft.fields.some(
-        (other: any, i: number) => i !== index && other.name === name,
-      )
-    )
+    while (draft.fields.some((other, i) => i !== index && other.name === name))
       name = `${base}_${n++}`;
     update(index, { label, name });
   };
@@ -180,7 +234,7 @@ export default function FormEditor({
   };
   const input = (
     label: string,
-    value: any,
+    value: string | number | null | undefined,
     onChange: (value: string) => void,
     type = "text",
   ) => (
@@ -215,6 +269,7 @@ export default function FormEditor({
   };
 
   const copy = async () => {
+    if (!form) return;
     setCopying(true);
     setError("");
     try {
@@ -272,7 +327,7 @@ export default function FormEditor({
             </div>
           )}
           <ol className="flex flex-col gap-2.5">
-            {draft.fields.map((item: any, index: number) => (
+            {draft.fields.map((item, index) => (
               <li
                 key={item.id || index}
                 className="group flex items-center gap-3 rounded-md border border-border bg-card px-4 py-3">
@@ -470,10 +525,8 @@ export default function FormEditor({
               {t("forms.editor.when_closed_note")}
             </p>
             <FormMessageEditor
-              value={draft.publish?.closed_message}
-              onChange={value =>
-                change("publish", { ...draft.publish, closed_message: value })
-              }
+              value={draft.closed_message}
+              onChange={value => change("closed_message", value)}
             />
           </div>
           {usedBy.length > 0 && (
@@ -624,7 +677,9 @@ export default function FormEditor({
                     </label>
                     {input(
                       t("forms.editor.default"),
-                      field.defaultValue,
+                      typeof field.defaultValue === "boolean"
+                        ? String(field.defaultValue)
+                        : field.defaultValue,
                       value => update(editing, { defaultValue: value }),
                     )}
                   </>
@@ -640,68 +695,63 @@ export default function FormEditor({
                 ) && (
                   <div>
                     <p>{t("forms.editor.options")}</p>
-                    {(field.options || []).map(
-                      (option: any, optionIndex: number) => (
-                        <div
-                          className="my-2 flex gap-2"
-                          key={option.id || optionIndex}>
-                          <input
-                            aria-label={t("forms.editor.label")}
-                            className="field"
-                            value={option.label}
-                            onChange={e =>
-                              update(editing, {
-                                options: field.options.map(
-                                  (old: any, i: number) =>
-                                    i === optionIndex
-                                      ? {
-                                          ...old,
-                                          label: e.target.value,
-                                          ...(!old.value ||
-                                          old.value === slug(old.label || "")
-                                            ? {
-                                                value:
-                                                  slug(e.target.value) ||
-                                                  old.value,
-                                              }
-                                            : {}),
-                                        }
-                                      : old,
-                                ),
-                              })
-                            }
-                          />
-                          <input
-                            aria-label={t("forms.editor.value")}
-                            className="field"
-                            value={option.value}
-                            onChange={e =>
-                              update(editing, {
-                                options: field.options.map(
-                                  (old: any, i: number) =>
-                                    i === optionIndex
-                                      ? { ...old, value: e.target.value }
-                                      : old,
-                                ),
-                              })
-                            }
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            aria-label={t("forms.editor.remove")}
-                            onClick={() =>
-                              update(editing, {
-                                options: field.options.filter(
-                                  (_: any, i: number) => i !== optionIndex,
-                                ),
-                              })
-                            }>
-                            ×
-                          </Button>
-                        </div>
-                      ),
-                    )}
+                    {(field.options || []).map((option, optionIndex) => (
+                      <div
+                        className="my-2 flex gap-2"
+                        key={option.id || optionIndex}>
+                        <input
+                          aria-label={t("forms.editor.label")}
+                          className="field"
+                          value={option.label}
+                          onChange={e =>
+                            update(editing, {
+                              options: field.options?.map((old, i) =>
+                                i === optionIndex
+                                  ? {
+                                      ...old,
+                                      label: e.target.value,
+                                      ...(!old.value ||
+                                      old.value === slug(old.label || "")
+                                        ? {
+                                            value:
+                                              slug(e.target.value) || old.value,
+                                          }
+                                        : {}),
+                                    }
+                                  : old,
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          aria-label={t("forms.editor.value")}
+                          className="field"
+                          value={option.value}
+                          onChange={e =>
+                            update(editing, {
+                              options: field.options?.map((old, i) =>
+                                i === optionIndex
+                                  ? { ...old, value: e.target.value }
+                                  : old,
+                              ),
+                            })
+                          }
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          aria-label={t("forms.editor.remove")}
+                          onClick={() =>
+                            update(editing, {
+                              options: field.options?.filter(
+                                (_, i) => i !== optionIndex,
+                              ),
+                            })
+                          }>
+                          ×
+                        </Button>
+                      </div>
+                    ))}
                     <Button
                       type="button"
                       variant="outline"
@@ -722,12 +772,10 @@ export default function FormEditor({
                 ) && (
                   <div className="grid grid-cols-2 gap-3">
                     {(field.blockType === "checkboxGroup"
-                      ? ["minSelect", "maxSelect"]
-                      : [
-                          "min",
-                          "max",
-                          ...(field.blockType === "slider" ? ["step"] : []),
-                        ]
+                      ? (["minSelect", "maxSelect"] as const)
+                      : field.blockType === "slider"
+                        ? (["min", "max", "step"] as const)
+                        : (["min", "max"] as const)
                     ).map(key => (
                       <Fragment key={key}>
                         {input(
@@ -798,7 +846,9 @@ export default function FormEditor({
                         className="field"
                         value={field.profileField || "email"}
                         onChange={e =>
-                          update(editing, { profileField: e.target.value })
+                          update(editing, {
+                            profileField: e.target.value as ProfileField,
+                          })
                         }>
                         {PROFILE_FIELDS.map(path => (
                           <option key={path}>{path}</option>
@@ -861,10 +911,9 @@ export default function FormEditor({
                       <option value="">—</option>
                       {draft.fields
                         .filter(
-                          (other: any) =>
-                            other.name && other.name !== field.name,
+                          other => other.name && other.name !== field.name,
                         )
-                        .map((other: any) => (
+                        .map(other => (
                           <option key={other.name}>{other.name}</option>
                         ))}
                     </select>
@@ -941,7 +990,7 @@ export default function FormEditor({
         onConfirm={() => {
           change(
             "fields",
-            draft.fields.filter((_: any, i: number) => i !== removeIndex),
+            draft.fields.filter((_, i) => i !== removeIndex),
           );
           setRemoveIndex(null);
         }}
@@ -955,6 +1004,7 @@ export default function FormEditor({
         keep={t("forms.editor.keep_form")}
         destructive
         onConfirm={async () => {
+          if (!form) return;
           try {
             await deleteForm(form.id);
             setDirty(false);

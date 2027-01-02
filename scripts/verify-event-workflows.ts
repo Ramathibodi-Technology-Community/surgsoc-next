@@ -1,3 +1,6 @@
+import type { User } from "../src/__generated__/payload-types";
+import type { RichMessage } from "../src/components/FormMessageEditor";
+import type { NewDoc } from "../src/libs/payload";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { getPayload } from "payload";
@@ -14,7 +17,12 @@ assert.equal(url.hostname, "127.0.0.1");
 assert.equal(url.pathname, "/surgsoc_events_test");
 const payload = await getPayload({ config });
 const prefix = `event-verifier-${randomUUID()}`;
-const pool = payload.db.pool;
+const pool = payload.db.pool as {
+  query: (
+    sql: string,
+    values: unknown[],
+  ) => Promise<{ rows: { id: number }[] }>;
+};
 const tag = (
   await pool.query(
     `INSERT INTO tags(kind,label,slug) VALUES('event_type','Verification',$1) RETURNING id`,
@@ -27,7 +35,7 @@ const year = (
     [prefix + "-year"],
   )
 ).rows[0].id;
-const users = [];
+const users: User[] = [];
 for (let i = 0; i < 4; i++) {
   const row = (
     await pool.query(
@@ -43,7 +51,7 @@ for (let i = 0; i < 4; i++) {
     await payload.findByID({ collection: "users", id: row.id, depth: 2 }),
   );
 }
-const message = {
+const message: RichMessage = {
   root: {
     type: "root",
     version: 1,
@@ -81,7 +89,7 @@ const form = await payload.create({
       { blockType: "text", name: "reason", label: "Reason", required: true },
     ],
     disableConfirmationEmail: true,
-  } as any,
+  } as NewDoc<"forms">,
 });
 const start = new Date(Date.now() + 86400000).toISOString();
 const end = new Date(Date.now() + 4 * 86400000).toISOString();
@@ -167,7 +175,7 @@ for (const event of [parent, ...days]) {
       confirmationMessage: message,
       fields: [{ blockType: "text", name: "reflection", required: true }],
       disableConfirmationEmail: true,
-    } as any,
+    } as NewDoc<"forms">,
   });
   await payload.update({
     collection: "events",
@@ -327,7 +335,7 @@ await payload.update({
 await payload.update({
   collection: "events",
   id: parent.id,
-  data: { participant_detail: message as any },
+  data: { participant_detail: message },
   user: users[0],
   overrideAccess: false,
 });

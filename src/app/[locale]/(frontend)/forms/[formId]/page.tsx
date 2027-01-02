@@ -47,7 +47,7 @@ export default async function FormPage({
 
   // Check multiple submission policy
   let alreadySubmitted = false;
-  if (user && (form as any).publish?.allow_multiple_submissions !== true) {
+  if (user && form.publish?.allow_multiple_submissions !== true) {
     const existing = await payload.find({
       collection: "form-submissions",
       where: {
@@ -66,7 +66,7 @@ export default async function FormPage({
       })
     : null;
   const closedReason = formClosedReason(form, responses?.totalDocs ?? 0);
-  const closedMessage = (form.publish as any)?.closed_message;
+  const closedMessage = form.closed_message;
 
   return (
     <div className="max-w-[680px]">
@@ -121,7 +121,7 @@ export default async function FormPage({
           </>
         ) : (
           <PayloadForm
-            form={form as any}
+            form={form}
             onSubmit={submitForm.bind(null, form.id)}
             user={user}
           />

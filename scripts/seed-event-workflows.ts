@@ -1,3 +1,5 @@
+import type { Event } from "../src/__generated__/payload-types";
+import type { NewDoc } from "../src/libs/payload";
 import assert from "node:assert/strict";
 import { getPayload } from "payload";
 import config from "../src/payload.config";
@@ -136,7 +138,7 @@ const form = await payload.create({
         readOnly: true,
       },
     ],
-  } as any,
+  } as NewDoc<"forms">,
 });
 const at = (days: number) =>
   new Date(Date.now() + days * 86400000).toISOString();
@@ -157,7 +159,7 @@ const parent = await payload.create({
     participant_detail: message,
   },
 });
-const days = [];
+const days: Event[] = [];
 for (const [index, mode] of ["manual", "confirmed"].entries())
   days.push(
     await payload.create({
@@ -176,7 +178,7 @@ for (const [index, mode] of ["manual", "confirmed"].entries())
         max_waiting_list: 3,
         location: venue.id,
         participant_detail: message,
-      } as any,
+      } as NewDoc<"events">,
     }),
   );
 for (const user of users.slice(1, 3))
@@ -224,7 +226,7 @@ for (const event of [parent, ...days]) {
           required: true,
         },
       ],
-    } as any,
+    } as NewDoc<"forms">,
   });
   await payload.update({
     collection: "events",

@@ -1,5 +1,7 @@
 "use server";
 
+import type { NewDoc } from "@/libs/payload";
+import type { Form } from "@/__generated__/payload-types";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
@@ -27,6 +29,7 @@ export async function saveForm(
     "response_deadline",
     "response_limit",
     "publish",
+    "closed_message",
     "confirmationMessage",
     "confirmationType",
     "redirect",
@@ -38,12 +41,9 @@ export async function saveForm(
   );
   // Do not let nested publish metadata carry arbitrary client settings.
   if (data.publish) {
-    const publish = data.publish as any;
+    const publish = data.publish as Record<string, unknown>;
     data.publish = {
       allow_multiple_submissions: publish.allow_multiple_submissions === true,
-      ...(publish.closed_message && typeof publish.closed_message === "object"
-        ? { closed_message: publish.closed_message }
-        : {}),
     };
   }
   if (
@@ -52,7 +52,9 @@ export async function saveForm(
   )
     throw new Error("Choose what members see after sending.");
   if (data.confirmationType === "redirect") {
-    const url = String((data.redirect as any)?.url ?? "").trim();
+    const url = toText(
+      (data.redirect as { url?: unknown } | null | undefined)?.url,
+    ).trim();
     if (!/^(\/(?!\/)|https?:\/\/)/.test(url))
       throw new Error("Enter a link that starts with / or https://.");
     data.redirect = { url };
@@ -70,7 +72,7 @@ export async function saveForm(
         })
       : await payload.create({
           collection: "forms",
-          data: data as any,
+          data: data as unknown as NewDoc<"forms">,
           user: user!,
           overrideAccess: false,
         });
@@ -144,18 +146,19 @@ export async function duplicateForm(id: number, copyLabel: string) {
         "redirect",
         "response_limit",
         "publish",
+        "closed_message",
       ]
-        .filter(key => (source as any)[key] != null)
-        .map(key => [key, withoutIds((source as any)[key])]),
+        .filter(key => source[key as keyof Form] != null)
+        .map(key => [key, withoutIds(source[key as keyof Form])]),
     ),
     title: `${copyLabel} ${source.title}`.slice(0, 200),
     accept_responses: false,
   };
-  validateFormDefinition(data as any);
+  validateFormDefinition(data as unknown as FormDefinition);
   try {
     const copy = await payload.create({
       collection: "forms",
-      data: data as any,
+      data: data as unknown as NewDoc<"forms">,
       user: user!,
       overrideAccess: false,
     });

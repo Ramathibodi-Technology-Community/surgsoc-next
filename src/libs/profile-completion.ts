@@ -7,7 +7,7 @@ const REQUIRED_PROFILE_FIELDS = [
   { path: "academic.year", label: "Year" },
 ] as const;
 
-function getFieldValue(obj: Record<string, unknown>, path: string): unknown {
+function getFieldValue(obj: object, path: string): unknown {
   return path
     .split(".")
     .reduce<unknown>(
@@ -31,7 +31,7 @@ function isFieldFilled(value: unknown): boolean {
  * they are the same shape as far as these three paths are concerned.
  */
 export function getMissingProfileFields(
-  data: Record<string, unknown>,
+  data: Partial<User> | Record<string, unknown>,
 ): string[] {
   return REQUIRED_PROFILE_FIELDS.filter(({ path }) => {
     const value = getFieldValue(data, path);
@@ -43,8 +43,5 @@ export function getMissingProfileFields(
 
 export function isProfileComplete(user: User | null | undefined): boolean {
   if (!user) return false;
-  return (
-    getMissingProfileFields(user as unknown as Record<string, unknown>)
-      .length === 0
-  );
+  return getMissingProfileFields(user).length === 0;
 }

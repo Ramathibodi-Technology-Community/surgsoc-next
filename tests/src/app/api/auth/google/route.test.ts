@@ -1,3 +1,4 @@
+import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getAuthorizationUrlMock = vi.fn();
@@ -40,10 +41,12 @@ describe("GET /api/auth/google", () => {
 
     const { GET } = await import("@/app/api/auth/google/route");
 
-    const req = { nextUrl: new URL("http://localhost/api/auth/google") } as any;
+    const req = {
+      nextUrl: new URL("http://localhost/api/auth/google"),
+    } as NextRequest;
 
     await expect(GET(req)).rejects.toMatchObject({
-      digest: expect.stringContaining("NEXT_REDIRECT"),
+      digest: expect.stringContaining("NEXT_REDIRECT") as string,
       url: "https://accounts.google.com/o/oauth2/v2/auth?x=1",
     });
 

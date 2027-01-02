@@ -19,7 +19,7 @@ export async function POST(
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  let body: any;
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
@@ -27,7 +27,15 @@ export async function POST(
   }
   if (!body || typeof body !== "object")
     return Response.json({ error: "Invalid request body" }, { status: 400 });
-  const { action, registrationIds, rejectionReason = "" } = body;
+  const {
+    action,
+    registrationIds,
+    rejectionReason = "",
+  } = body as {
+    action?: unknown;
+    registrationIds?: unknown;
+    rejectionReason?: unknown;
+  };
   if (
     !Array.isArray(registrationIds) ||
     !registrationIds.length ||
@@ -39,7 +47,7 @@ export async function POST(
       { status: 400 },
     );
   if (
-    !["accept", "reject", "wait", "remove"].includes(action) ||
+    !["accept", "reject", "wait", "remove"].includes(action as string) ||
     typeof rejectionReason !== "string" ||
     rejectionReason.length > 2000
   )

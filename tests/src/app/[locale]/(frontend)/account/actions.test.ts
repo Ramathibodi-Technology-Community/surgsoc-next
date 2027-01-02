@@ -74,8 +74,9 @@ async function save(fields: Record<string, string | string[]>) {
   const { updateProfile } =
     await import("@/app/[locale]/(frontend)/account/actions");
   const result = await updateProfile(null, formData);
-  const payload = payloadMock.update.mock.calls[0]?.[0];
-  return { result, data: payload?.data as Record<string, unknown> | undefined };
+  const payload = payloadMock.update.mock.calls[0]?.[0] as
+    { data?: Record<string, unknown> } | undefined;
+  return { result, data: payload?.data };
 }
 
 describe("updateProfile section scoping", () => {

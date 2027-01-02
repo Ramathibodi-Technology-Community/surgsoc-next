@@ -1,3 +1,9 @@
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  FieldHookArgs,
+  Payload,
+} from "payload";
 import { toText } from "@/libs/utils";
 import { CollectionConfig } from "payload";
 import { portfolioField } from "../libs/fields/portfolio";
@@ -33,7 +39,7 @@ const groupId = (group: unknown): string | null => {
 };
 
 async function hasPrivilegedIdentity(
-  payload: any,
+  payload: Payload,
   user: Partial<User>,
 ): Promise<boolean> {
   if (user.roles?.some(role => PRIVILEGED_ROLES.has(role))) return true;
@@ -162,7 +168,7 @@ export const Users: CollectionConfig = {
       },
     ],
     beforeChange: [
-      async args => {
+      async (args: Parameters<CollectionBeforeChangeHook<User>>[0]) => {
         const actor = args.req.user as User | null | undefined;
 
         if (!args.req.context?.isOAuthFlow) {
@@ -181,7 +187,7 @@ export const Users: CollectionConfig = {
         }
 
         if (actor && !isSuperadmin(actor)) {
-          const target = args.originalDoc as User | undefined;
+          const target = args.originalDoc;
           const editingSelf = target && String(target.id) === String(actor.id);
 
           if (
@@ -197,9 +203,7 @@ export const Users: CollectionConfig = {
               (target?.roles || []).filter(role => PRIVILEGED_ROLES.has(role)),
             );
             const after = new Set(
-              args.data.roles.filter((role: string) =>
-                PRIVILEGED_ROLES.has(role),
-              ),
+              args.data.roles.filter(role => PRIVILEGED_ROLES.has(role)),
             );
             if (
               before.size !== after.size ||
@@ -281,20 +285,14 @@ export const Users: CollectionConfig = {
         const effectiveRoles = incomingRoles ?? existingRoles;
 
         const requiresCompleteProfile = effectiveRoles.some(
-          (role: string) => role !== "visitor",
+          role => role !== "visitor",
         );
 
         if (requiresCompleteProfile) {
           // Existing members may carry legacy gaps (e.g. old-format student IDs),
           // so for them only block a save that blanks a field that was filled.
-          const alreadyMissing = existingRoles.some(
-            (role: string) => role !== "visitor",
-          )
-            ? new Set(
-                getMissingProfileFields(
-                  (args.originalDoc || {}) as Record<string, unknown>,
-                ),
-              )
+          const alreadyMissing = existingRoles.some(role => role !== "visitor")
+            ? new Set(getMissingProfileFields(args.originalDoc || {}))
             : new Set<string>();
           const missing = getMissingProfileFields(merged).filter(
             label => !alreadyMissing.has(label),
@@ -305,11 +303,16 @@ export const Users: CollectionConfig = {
         }
 
         if (args.req.context?.skipGroupSync) return args.data;
-        return syncUserGroups(args);
+        return syncUserGroups(args) as Promise<Partial<User>>;
       },
     ],
     afterChange: [
-      async ({ doc, previousDoc, operation, req }) => {
+      async ({
+        doc,
+        previousDoc,
+        operation,
+        req,
+      }: Parameters<CollectionAfterChangeHook<User>>[0]) => {
         const rolesChanged =
           operation === "create" ||
           JSON.stringify(previousDoc?.roles) !== JSON.stringify(doc.roles);
@@ -382,7 +385,7 @@ export const Users: CollectionConfig = {
       filterOptions: () => tagsOfKind("department"),
       admin: {
         description: "Auto-syncs to the group linked to this tag.",
-        condition: data => {
+        condition: (data: Partial<User>) => {
           if (
             data?.roles?.includes("staff") ||
             data?.roles?.includes("staff_probation") ||
@@ -436,7 +439,7 @@ export const Users: CollectionConfig = {
           },
         ],
         afterRead: [
-          ({ data }) => {
+          ({ data }: FieldHookArgs<User>) => {
             if (!data?.dob) return null;
             const dob = new Date(data.dob);
             const ageDifMs = Date.now() - dob.getTime();
@@ -463,7 +466,7 @@ export const Users: CollectionConfig = {
       admin: { hidden: true },
       hooks: {
         afterRead: [
-          ({ data }) => {
+          ({ data }: FieldHookArgs<User>) => {
             if (data?.name_thai?.first_name && data?.name_thai?.last_name) {
               return `${data.name_thai.first_name} ${data.name_thai.last_name}`;
             }
@@ -513,7 +516,7 @@ export const Users: CollectionConfig = {
     {
       name: "contact",
       type: "group",
-      fields: contactFields.filter(f => (f as any).name !== "email"),
+      fields: contactFields.filter(f => !("name" in f) || f.name !== "email"),
     },
     {
       name: "social_media",

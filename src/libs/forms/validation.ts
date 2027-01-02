@@ -1,3 +1,4 @@
+import type { User } from "@/__generated__/payload-types";
 import { Relation } from "../form-assignment-lifecycle";
 import { getHiddenFields } from "./conditionalLogic";
 import { getNestedValue } from "./prefillUserData";
@@ -39,7 +40,7 @@ export const POLICY_FIELDS = [
   "survey_deadline",
 ] as const;
 export function profileValue(
-  user: any,
+  user: Partial<User> | null | undefined,
   path: (typeof PROFILE_FIELDS)[number],
 ): string {
   if (!PROFILE_FIELDS.includes(path))
@@ -168,7 +169,7 @@ export function validateFormDefinition(
       const values = (f.options || []).map(o => o.value);
       if (
         !values.length ||
-        values.some((v: any) => typeof v !== "string" || !v.trim()) ||
+        values.some(v => typeof v !== "string" || !v.trim()) ||
         new Set(values).size !== values.length
       )
         throw new Error(`${f.name}: options must have unique nonempty values.`);
@@ -237,7 +238,7 @@ function parseValue<T>(value: T | string): T | boolean | string | string[] {
 export function validateFormAnswers(
   form: FormDefinition,
   rows: { field: string; value: FormValueType }[],
-  user: any,
+  user: Partial<User> | null | undefined,
 ) {
   const fields = form.fields || [];
   const inputFields = fields.filter(f => f.blockType !== "message");

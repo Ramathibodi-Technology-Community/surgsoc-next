@@ -1,5 +1,10 @@
 "use client";
 
+import type { TagLike } from "@/libs/tags";
+import { toText } from "@/libs/utils";
+import { idOf, type Relation } from "@/libs/form-assignment-lifecycle";
+import type { FormType } from "./PayloadForm";
+import type { Event, Tag } from "@/__generated__/payload-types";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -14,9 +19,22 @@ import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { mapPayloadEvent } from "@/libs/event";
 import { Button } from "./ui/button";
 
-const id = (value: any) =>
-  typeof value === "object" && value ? value.id : (value ?? "");
-const localDate = (value: any) =>
+/** The saved event's fields, with relationships reduced to ids. */
+export type EventDraft = { id?: number } & Partial<Omit<Event, "id">>;
+type DraftKey = Exclude<keyof EventDraft, "id">;
+interface Choice {
+  id: number | string;
+  name?: string;
+  title?: string;
+  label?: string | null;
+  label_th?: string | null;
+}
+
+const id = (value: unknown): number | string => {
+  const key = idOf(value as Relation);
+  return key ?? "";
+};
+const localDate = (value?: string | null) =>
   value
     ? new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0, 16)
     : "";
@@ -32,17 +50,17 @@ export default function EventEditor({
   people,
   groups,
 }: {
-  event: any;
-  forms: any[];
-  tags: Record<string, any[]>;
-  parents: any[];
+  event: EventDraft;
+  forms: (FormType & { id: number; title: string })[];
+  tags: Record<"event_type" | "department" | "location", TagLike[]>;
+  parents: { id: number; name: string }[];
   assignmentAccess: boolean;
   relationshipAccess: boolean;
   formAccess: boolean;
   people: { id: number; name: string }[];
   groups: { id: number; name: string }[];
 }) {
-  const [draft, setDraft] = useState<any>({
+  const [draft, setDraft] = useState<EventDraft>({
     ...event,
     event_structure: event?.event_structure || "standalone",
     registration_selection_mode: event?.registration_selection_mode || "manual",
@@ -60,11 +78,11 @@ export default function EventEditor({
   const [pending, setPending] = useState(false);
   const router = useRouter();
   const { t, locale } = useTranslation();
-  const change = (name: string, value: unknown) => {
+  const change = (name: DraftKey, value: unknown) => {
     setDirty(true);
-    setDraft((old: any) => ({ ...old, [name]: value }));
+    setDraft(old => ({ ...old, [name]: value }));
   };
-  const text = (name: string, type = "text", required = false) =>
+  const text = (name: DraftKey, type = "text", required = false) =>
     type === "datetime-local" ? (
       <div
         key={name}
@@ -92,8 +110,8 @@ export default function EventEditor({
           step={type === "datetime-local" ? 60 : undefined}
           value={
             type === "datetime-local"
-              ? localDate(draft[name])
-              : (draft[name] ?? "")
+              ? localDate(toText(draft[name]))
+              : toText(draft[name])
           }
           onChange={e =>
             change(
@@ -110,7 +128,7 @@ export default function EventEditor({
         />
       </label>
     );
-  const select = (name: string, choices: any[], required = false) => (
+  const select = (name: DraftKey, choices: Choice[], required = false) => (
     <label
       key={name}
       className="form-label">
@@ -135,6 +153,9 @@ export default function EventEditor({
       </select>
     </label>
   );
+  const subscriptionForm = forms.find(
+    form => form.id === Number(id(draft.subscription_form)),
+  );
   return (
     <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
       <form
@@ -144,7 +165,7 @@ export default function EventEditor({
             e.preventDefault();
             setPending(true);
             setError("");
-            const data = { ...draft };
+            const data: EventDraft = { ...draft };
             if (data.event_structure !== "day") data.parent_event = null;
             else {
               data.subscription_form = null;
@@ -208,7 +229,7 @@ export default function EventEditor({
           <label className="form-check">
             <input
               type="checkbox"
-              checked={draft.is_visible}
+              checked={!!draft.is_visible}
               onChange={e => change("is_visible", e.target.checked)}
             />
             {t("events.editor.is_visible")}
@@ -224,7 +245,7 @@ export default function EventEditor({
               {t("events.editor.status_override")}
               <select
                 className="field"
-                value={draft.status_override}
+                value={draft.status_override ?? "auto"}
                 onChange={e => change("status_override", e.target.value)}>
                 {["auto", "open", "closed"].map(value => (
                   <option
@@ -256,7 +277,7 @@ export default function EventEditor({
               {t("events.editor.registration_selection_mode")}
               <select
                 className="field"
-                value={draft.registration_selection_mode}
+                value={draft.registration_selection_mode ?? "manual"}
                 onChange={e =>
                   change("registration_selection_mode", e.target.value)
                 }>
@@ -286,6 +307,7 @@ export default function EventEditor({
                 disabled={pending}
                 onClick={() =>
                   void (async () => {
+                    if (!event.id) return;
                     setPending(true);
                     try {
                       await releaseReflectionNow(event.id);
@@ -325,7 +347,7 @@ export default function EventEditor({
               <select
                 multiple
                 className="field"
-                value={(draft.groups || []).map(String)}
+                value={(draft.groups || []).map(group => String(id(group)))}
                 onChange={e =>
                   change(
                     "groups",
@@ -365,20 +387,17 @@ export default function EventEditor({
           className="h-auto"
           event={mapPayloadEvent({
             ...draft,
+            id: draft.id ?? 0,
             location: tags.location.find(
               location => location.id === Number(id(draft.location)),
-            ),
+            ) as Tag | undefined,
           })}
         />
-        {forms.find(
-          form => form.id === Number(id(draft.subscription_form)),
-        ) && (
+        {subscriptionForm && (
           <PayloadForm
             key={String(id(draft.subscription_form))}
             preview
-            form={forms.find(
-              form => form.id === Number(id(draft.subscription_form)),
-            )}
+            form={subscriptionForm}
           />
         )}
         {event?.id && (
@@ -405,7 +424,9 @@ export default function EventEditor({
                   href={`/${locale}/forms/new?returnTo=${encodeURIComponent(`/${locale}/events/${event.id}/edit`)}`}>
                   {t("events.staff.new_form")}
                 </Link>
-                {["subscription_form", "reflection_form", "loa_form"].map(
+                {(
+                  ["subscription_form", "reflection_form", "loa_form"] as const
+                ).map(
                   key =>
                     draft[key] && (
                       <Link

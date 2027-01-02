@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
+import type { RichMessage } from "@/components/FormMessageEditor";
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import PayloadForm from "@/components/PayloadForm";
-import { Form, FormFieldBlock } from "@payloadcms/plugin-form-builder/types";
+import PayloadForm, { type FormType } from "@/components/PayloadForm";
 
 /**
  * PayloadForm used to re-run its prefill in a `useEffect` keyed on
@@ -16,13 +16,15 @@ import { Form, FormFieldBlock } from "@payloadcms/plugin-form-builder/types";
  * environment on this one file rather than repo-wide.
  */
 beforeAll(() => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
 describe("PayloadForm prefill", () => {
   it("does not overwrite user-typed input when form.fields gets a new-but-equal identity", async () => {
     const user = { name_english: { first_name: "Ann" } };
-    const fieldsV1: FormFieldBlock[] = [
+    const fieldsV1: NonNullable<FormType["fields"]> = [
       { blockType: "text", name: "first_name", label: "First name" },
     ];
 
@@ -33,7 +35,7 @@ describe("PayloadForm prefill", () => {
     await act(async () => {
       root.render(
         React.createElement(PayloadForm, {
-          form: { fields: fieldsV1 } as Form,
+          form: { fields: fieldsV1 },
           onSubmit: vi.fn(),
           user,
         }),
@@ -60,7 +62,7 @@ describe("PayloadForm prefill", () => {
 
     // Parent re-renders with a brand-new `fields` array identity (same
     // content) — this is what used to re-trigger the prefill effect.
-    const fieldsV2: FormFieldBlock[] = [
+    const fieldsV2: NonNullable<FormType["fields"]> = [
       { blockType: "text", name: "first_name", label: "First name" },
     ];
     expect(fieldsV2).not.toBe(fieldsV1);
@@ -68,7 +70,7 @@ describe("PayloadForm prefill", () => {
     await act(async () => {
       root.render(
         React.createElement(PayloadForm, {
-          form: { fields: fieldsV2 } as Form,
+          form: { fields: fieldsV2 },
           onSubmit: vi.fn(),
           user,
         }),
@@ -131,7 +133,10 @@ describe("PayloadForm prefill", () => {
     await act(async () => {
       root.render(
         React.createElement(PayloadForm, {
-          form: { fields: [] as FormFieldBlock[], confirmationMessage } as Form,
+          form: {
+            fields: [] as NonNullable<FormType["fields"]>,
+            confirmationMessage: confirmationMessage as RichMessage,
+          },
           onSubmit: vi.fn().mockResolvedValue(undefined),
         }),
       );

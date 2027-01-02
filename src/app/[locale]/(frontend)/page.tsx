@@ -15,7 +15,7 @@ import { getDictionary } from "@/i18n/server";
 import { Locale } from "@/i18n/config";
 import { sampleWhere } from "@/libs/sample-data";
 import { getSiteSettings } from "@/libs/site-settings";
-import { assignmentState } from "@/libs/form-assignment-lifecycle";
+import { assignmentState, idOf } from "@/libs/form-assignment-lifecycle";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { hero } = await getHomeContent();
@@ -92,7 +92,7 @@ export default async function Page({
           sort: "-createdAt",
           limit: 5,
         })
-      ).docs.filter((assignment: any) =>
+      ).docs.filter(assignment =>
         ["pending", "overdue"].includes(assignmentState(assignment)),
       )
     : [];
@@ -195,7 +195,9 @@ export default async function Page({
             <span className="pill-count">{pendingAssignments.length}</span>
           </div>
           <div className="card-grid">
-            {pendingAssignments.map((assignment: any) => {
+            {pendingAssignments.map(assignment => {
+              const form =
+                typeof assignment.form === "object" ? assignment.form : null;
               const due = assignment.deadline
                 ? new Date(assignment.deadline)
                 : null;
@@ -203,12 +205,8 @@ export default async function Page({
               return (
                 <Record
                   key={assignment.id}
-                  href={`/forms/${assignment.form?.id ?? assignment.id}`}
-                  title={
-                    assignment.form?.title ||
-                    assignment.title ||
-                    "Assigned form"
-                  }
+                  href={`/forms/${idOf(assignment.form)}`}
+                  title={form?.title || "Assigned form"}
                   tag="Assigned"
                   meta={
                     due

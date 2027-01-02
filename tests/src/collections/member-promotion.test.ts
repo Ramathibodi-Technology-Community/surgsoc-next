@@ -1,7 +1,9 @@
 import { expect, test, vi } from "vitest";
 import { Users } from "@/collections/Users";
 
-const hook = (Users.hooks!.beforeChange as any[])[0];
+const hook = (
+  Users.hooks!.beforeChange as ((args: unknown) => Promise<unknown>)[]
+)[0];
 const originalDoc = {
   id: 1,
   email: "person@student.mahidol.ac.th",

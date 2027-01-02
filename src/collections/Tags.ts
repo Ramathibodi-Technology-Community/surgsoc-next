@@ -1,3 +1,5 @@
+import type { Tag } from "@/__generated__/payload-types";
+import type { FilterOptionsProps } from "payload";
 import { CollectionConfig, Where } from "payload";
 import { hasPermission } from "../libs/permissions";
 import type { User } from "@/__generated__/payload-types";
@@ -96,7 +98,7 @@ export const Tags: CollectionConfig = {
           labels — so a wrong parent is untidy, not unsafe, and rejecting
           legitimate edits is the worse failure.
       */
-      filterOptions: ({ id, data }): Where => {
+      filterOptions: ({ id, data }: FilterOptionsProps<Tag>): Where => {
         const clauses: Where[] = [];
         if (data?.kind) clauses.push({ kind: { equals: data.kind } });
         if (id) clauses.push({ id: { not_equals: id } });

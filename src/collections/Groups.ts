@@ -1,13 +1,13 @@
-import { CollectionConfig } from "payload";
+import { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import {
   hasPermission,
   isPrivilegedGroup,
   isSuperadmin,
 } from "../libs/permissions";
-import type { User } from "../__generated__/payload-types";
+import type { Group, User } from "../__generated__/payload-types";
 import { syncGroupMembers } from "../hooks/sync-group-members";
 
-export const Groups: CollectionConfig = {
+export const Groups: CollectionConfig<"groups"> = {
   slug: "groups",
   admin: { useAsTitle: "name", group: "Admin" },
   access: {
@@ -111,7 +111,11 @@ export const Groups: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data, originalDoc, req: { user } }) => {
+      ({
+        data,
+        originalDoc,
+        req: { user },
+      }: Parameters<CollectionBeforeChangeHook<Group>>[0]) => {
         if (!user || isSuperadmin(user)) return data;
 
         const next = { ...(originalDoc || {}), ...data };

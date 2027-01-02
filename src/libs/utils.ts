@@ -101,6 +101,7 @@ export function formatStamp(
 }
 
 export const isEnumValue = <T extends object>(
-  something: any,
+  something: unknown,
   enumObject: T,
-): something is T[keyof T] => Object.values(enumObject).includes(something);
+): something is T[keyof T] =>
+  (Object.values(enumObject) as unknown[]).includes(something);
