@@ -28,6 +28,7 @@ export type EventUserStatus =
   | "registered"
   | "applicant"
   | RegistrationStatus
+  | "applied" // a multi-day parent whose day the user applied to
   | null
   | undefined;
 
@@ -248,7 +249,7 @@ export async function getUserEventStatuses(
   payload: Pick<Payload, "find">,
   userId: string | number | null | undefined,
   eventIds: (string | number)[],
-): Promise<Record<string, RegistrationStatus>> {
+): Promise<Record<string, RegistrationStatus | "applied">> {
   if (!userId || eventIds.length === 0) return {};
 
   const { docs } = await payload.find({
@@ -268,7 +269,7 @@ export async function getUserEventStatuses(
     pagination: false,
   });
 
-  const statuses: Record<string, RegistrationStatus> = {};
+  const statuses: Record<string, RegistrationStatus | "applied"> = {};
   for (const doc of docs) {
     const eventId =
       typeof doc.event === "object" && doc.event !== null
@@ -279,7 +280,7 @@ export async function getUserEventStatuses(
     const parent = typeof doc.event === "object" && doc.event?.parent_event;
     if (parent)
       statuses[String(typeof parent === "object" ? parent.id : parent)] =
-        "applied" as RegistrationStatus; // FIXME: invalid casting (probably not tested)
+        "applied";
   }
   return statuses;
 }

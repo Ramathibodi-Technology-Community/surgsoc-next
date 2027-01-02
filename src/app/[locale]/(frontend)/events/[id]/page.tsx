@@ -97,9 +97,10 @@ export default async function EventPage({
     const assignment = assignments.find(
       row => String(idOf(row.source_event)) === String(day.id),
     );
+    const status = statuses[String(day.id)];
     return {
       day,
-      status: statuses[String(day.id)],
+      status: status === "applied" ? undefined : status, // only parents are "applied"
       open:
         Date.parse(day.date_begin) > Date.now() &&
         sessionRegistration(day, eventDoc).isOpen,
