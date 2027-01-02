@@ -81,7 +81,7 @@ export default function GalleryLinks({
         <Button
           type="button"
           pending={busy}
-          onClick={save}>
+          onClick={() => void save()}>
           {t("events.staff.save")}
         </Button>
         {message && (

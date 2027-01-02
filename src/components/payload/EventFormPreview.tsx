@@ -18,7 +18,7 @@ export function EventFormPreview() {
       )
         .then(r => (r.ok ? r.json() : null))
         .then(setForm)
-        .catch(() => {});
+        .catch(() => undefined);
     return () => controller.abort();
   }, [formId, config.routes.api]);
   if (!form) return null;
@@ -28,7 +28,7 @@ export function EventFormPreview() {
       <PayloadForm
         form={form}
         preview
-        onSubmit={async () => {}}
+        onSubmit={() => Promise.resolve()}
       />
     </section>
   );

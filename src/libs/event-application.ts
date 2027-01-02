@@ -1,3 +1,4 @@
+import { toText } from "@/libs/utils";
 import type { Payload } from "payload";
 import type { Event, User } from "@/__generated__/payload-types";
 import { checkUserActionGate } from "./user-action-gate";
@@ -194,9 +195,7 @@ export async function applyToEvent(
     const pack = (values: Record<string, unknown>) =>
       Object.entries(values).map(([field, value]) => ({
         field,
-        value: Array.isArray(value)
-          ? JSON.stringify(value)
-          : String(value ?? ""),
+        value: Array.isArray(value) ? JSON.stringify(value) : toText(value),
       }));
     let submission = onFile?.docs[0];
     if (!submission)

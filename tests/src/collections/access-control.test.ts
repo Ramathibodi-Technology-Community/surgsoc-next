@@ -10,8 +10,10 @@ const payloadMock = {
 };
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => ({})) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
+vi.mock("next/headers", () => ({ headers: vi.fn(() => Promise.resolve({})) }));
 
 import { Events } from "@/collections/Events";
 import { Attendings } from "@/collections/Attendings";

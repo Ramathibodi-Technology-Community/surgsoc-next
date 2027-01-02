@@ -13,7 +13,9 @@ const ok = {
 } as NodeJS.ProcessEnv;
 
 describe("assertAppEnv", () => {
-  beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
+  beforeEach(() =>
+    vi.spyOn(console, "warn").mockImplementation(() => undefined),
+  );
   afterEach(() => vi.restoreAllMocks());
 
   it("returns PAYLOAD_SECRET when every required value is set", () => {

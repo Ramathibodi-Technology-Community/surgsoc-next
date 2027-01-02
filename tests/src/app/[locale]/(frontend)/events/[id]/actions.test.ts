@@ -17,12 +17,14 @@ const payloadMock = {
 };
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => ({ mocked: true })),
+  headers: vi.fn(() => Promise.resolve({ mocked: true })),
 }));
 vi.mock("@/libs/user-action-gate", () => ({
-  checkUserActionGate: vi.fn(async () => ({ allowed: true })),
+  checkUserActionGate: vi.fn(() => Promise.resolve({ allowed: true })),
 }));
 
 describe("event attendance actions", () => {

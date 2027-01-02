@@ -31,7 +31,9 @@ async function getConfig() {
       {
         execute: [
           ...(process.env.NODE_ENV !== "production" && url.protocol !== "https:"
-            ? [client.allowInsecureRequests]
+            ? // Deprecated only to stand out; this branch never runs in production.
+              // eslint-disable-next-line @typescript-eslint/no-deprecated
+              [client.allowInsecureRequests]
             : []),
         ],
       },

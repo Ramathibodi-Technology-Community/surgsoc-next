@@ -38,8 +38,8 @@ function makeArgs(
       payload: {
         // Honours the type filter the hook sends, so AUTO_GROUP_TYPES is
         // exercised here rather than assumed.
-        find: vi.fn(
-          async ({ where }: { where: { type: { in: string[] } } }) => ({
+        find: vi.fn(({ where }: { where: { type: { in: string[] } } }) =>
+          Promise.resolve({
             docs: GROUPS.filter(g => where.type.in.includes(g.type)),
           }),
         ),

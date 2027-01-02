@@ -110,7 +110,7 @@ export default function ApplicantPoolManager({
           <span className="flex-1" />
           <Button
             pending={busy}
-            onClick={() => run(Decision.ACCEPT, selected)}>
+            onClick={() => void run(Decision.ACCEPT, selected)}>
             {t("events.accept")}
           </Button>
           <Button
@@ -142,7 +142,7 @@ export default function ApplicantPoolManager({
           </label>
           <Button
             pending={busy}
-            onClick={() => run(Decision.REJECT, rejectIds)}>
+            onClick={() => void run(Decision.REJECT, rejectIds)}>
             {t("events.reject")}
           </Button>
           <Button
@@ -296,7 +296,9 @@ export default function ApplicantPoolManager({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onSelect={() => run(Decision.ACCEPT, [row.id])}>
+                              onSelect={() =>
+                                void run(Decision.ACCEPT, [row.id])
+                              }>
                               {t("events.accept")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -398,10 +400,12 @@ export default function ApplicantPoolManager({
                   <Button
                     disabled={busy}
                     aria-busy={pending.includes(row.id)}
-                    onClick={async () => {
-                      await run(Decision.ACCEPT, [row.id]);
-                      setViewing(nextWaiting?.id ?? null);
-                    }}>
+                    onClick={() =>
+                      void (async () => {
+                        await run(Decision.ACCEPT, [row.id]);
+                        setViewing(nextWaiting?.id ?? null);
+                      })()
+                    }>
                     {nextWaiting
                       ? t("events.applicants.accept_next")
                       : t("events.accept")}

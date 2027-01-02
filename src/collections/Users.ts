@@ -1,3 +1,4 @@
+import { toText } from "@/libs/utils";
 import { CollectionConfig } from "payload";
 import { portfolioField } from "../libs/fields/portfolio";
 import { contactFields } from "../libs/fields/contacts";
@@ -139,6 +140,8 @@ export const Users: CollectionConfig = {
         the toggle was on stays redeemable after it is switched off, until it
         expires.
       */
+      // Payload marks the legacy "read" value deprecated, which flags the whole union.
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       async ({ operation }) => {
         if (operation !== "forgotPassword") return;
 
@@ -266,7 +269,7 @@ export const Users: CollectionConfig = {
           (args.req.context?.isOAuthFlow
             ? args.data.student_email_verified
             : args.originalDoc?.student_email_verified) === true &&
-          isStudentEmail(String(merged.email || "")) &&
+          isStudentEmail(toText(merged.email)) &&
           getMissingProfileFields(merged).length === 0
         ) {
           args.data.roles = ["member"];

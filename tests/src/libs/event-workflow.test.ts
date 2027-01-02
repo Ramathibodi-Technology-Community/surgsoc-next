@@ -65,8 +65,9 @@ describe("event workflows", () => {
               if (typeof prop !== "string") return;
               if (Object.hasOwn(_, prop)) return _[prop];
               _[prop] = {
-                resolve: vi.fn(async () => {
+                resolve: vi.fn(() => {
                   committed.push(prop);
+                  return Promise.resolve();
                 }),
                 reject: vi.fn(),
                 db: {},

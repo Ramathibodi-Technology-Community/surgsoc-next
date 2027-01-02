@@ -1,5 +1,6 @@
 "use server";
 
+import { formText } from "@/libs/utils";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { headers } from "next/headers";
@@ -144,7 +145,7 @@ export async function updateProfile(
     return { success: false, message: "Unauthorized" };
   }
 
-  const section = String(formData.get("section") || "") as ProfileSection;
+  const section = formText(formData, "section") as ProfileSection;
   if (!SECTIONS.includes(section)) {
     return { success: false, message: "Unknown profile section" };
   }

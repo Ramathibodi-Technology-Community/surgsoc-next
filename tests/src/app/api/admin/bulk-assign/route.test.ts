@@ -9,9 +9,11 @@ const payloadMock = {
 };
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => ({ mocked: true })),
+  headers: vi.fn(() => Promise.resolve({ mocked: true })),
 }));
 
 describe("POST /api/admin/bulk-assign", () => {

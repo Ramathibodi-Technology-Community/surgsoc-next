@@ -313,6 +313,8 @@ export const Events: CollectionConfig = {
                 {
                   name: "max_waiting_list",
                   type: "number",
+                  // False positive: the deprecation is for `min` on relationship fields.
+                  // eslint-disable-next-line @typescript-eslint/no-deprecated
                   min: 0,
                   admin: {
                     description: "Limit size of waiting list (0 = unlimited)",

@@ -38,6 +38,7 @@ describe("PayloadForm prefill", () => {
           user,
         }),
       );
+      await Promise.resolve();
     });
 
     const input = container.querySelector<HTMLInputElement>("#first_name");
@@ -53,6 +54,7 @@ describe("PayloadForm prefill", () => {
       if (!input) return;
       nativeSetter.call(input, "Bob");
       input.dispatchEvent(new Event("input", { bubbles: true }));
+      await Promise.resolve();
     });
     expect(input?.value).toBe("Bob");
 
@@ -71,6 +73,7 @@ describe("PayloadForm prefill", () => {
           user,
         }),
       );
+      await Promise.resolve();
     });
 
     expect(input?.value).toBe("Bob"); // must not be reverted to the prefilled 'Ann'
@@ -129,9 +132,10 @@ describe("PayloadForm prefill", () => {
       root.render(
         React.createElement(PayloadForm, {
           form: { fields: [] as FormFieldBlock[], confirmationMessage } as Form,
-          onSubmit: vi.fn(async () => {}),
+          onSubmit: vi.fn().mockResolvedValue(undefined),
         }),
       );
+      await Promise.resolve();
     });
     await act(async () => {
       container
@@ -139,6 +143,7 @@ describe("PayloadForm prefill", () => {
         .dispatchEvent(
           new Event("submit", { bubbles: true, cancelable: true }),
         );
+      await Promise.resolve();
     });
     expect(container.querySelector("a")?.getAttribute("href")).toBe(
       "https://example.com/details",

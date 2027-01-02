@@ -14,7 +14,7 @@ import {
 import type { User } from "@/__generated__/payload-types";
 import { getMissingProfileFields } from "@/libs/profile-completion";
 import { buildTagLookup, findTags } from "@/libs/tags";
-import { isEnumValue } from "@/libs/utils";
+import { isEnumValue, formText, toText } from "@/libs/utils";
 import { DefaultTypedEditorState } from "@payloadcms/richtext-lexical";
 
 export interface CollectionStats {
@@ -115,20 +115,20 @@ async function ensureImportPermission(
 }
 
 function getImportEntity(formData: FormData): ImportEntity {
-  const value = String(formData.get("entityType") ?? "").trim();
+  const value = formText(formData, "entityType").trim();
   if (isEnumValue(value, ImportEntity)) return value;
 
   throw new Error("Invalid import type selected.");
 }
 
 function getInputFormat(formData: FormData): InputFormat {
-  const value = String(formData.get("inputFormat") ?? "").trim();
+  const value = formText(formData, "inputFormat").trim();
   if (isEnumValue(value, InputFormat)) return value;
   throw new Error("Invalid input format selected.");
 }
 
 async function getRawTextFromFormData(formData: FormData): Promise<string> {
-  const inlineText = String(formData.get("payloadText") ?? "").trim();
+  const inlineText = formText(formData, "payloadText").trim();
   if (Buffer.byteLength(inlineText, "utf8") > MAX_IMPORT_BYTES) {
     throw new Error("Import payload exceeds the 5 MB limit.");
   }
@@ -611,7 +611,7 @@ async function resolveRegistrationRefs(
       return { error: `no event with id \`${eventId}\`.` };
     }
   } else {
-    const name = String(rawEvent).trim();
+    const name = toText(rawEvent).trim();
     const found = await payload.find({
       collection: "events",
       where: { name: { equals: name } },
@@ -646,7 +646,7 @@ async function resolveRegistrationRefs(
       return { error: `no user with id \`${userId}\`.` };
     }
   } else {
-    const email = String(rawUser).trim().toLowerCase();
+    const email = toText(rawUser).trim().toLowerCase();
     const found = await payload.find({
       collection: "users",
       where: { email: { equals: email } },
@@ -874,7 +874,7 @@ function validateForms(
         : undefined;
     const redirectURL =
       row.redirect && typeof row.redirect === "object"
-        ? String((row.redirect as Record<string, unknown>).url || "")
+        ? toText((row.redirect as Record<string, unknown>).url)
         : "";
 
     if (!title) {

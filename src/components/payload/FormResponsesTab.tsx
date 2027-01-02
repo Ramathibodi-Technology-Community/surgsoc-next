@@ -1,5 +1,6 @@
 "use client";
 
+import { toText } from "@/libs/utils";
 import React, { useEffect, useMemo, useState } from "react";
 import { useConfig, useDocumentInfo } from "@payloadcms/ui";
 import styles from "./FormTabs.module.css";
@@ -80,9 +81,9 @@ export const FormResponsesTab: React.FC = () => {
       const date = new Date(sub.createdAt).toISOString();
       const fieldValues = columns.map(col => {
         const fieldData = sub.submissionData?.find(d => d.field === col);
-        let val = fieldData?.value;
-        if (typeof val === "object") val = JSON.stringify(val);
-        return `"${String(val || "").replace(/"/g, '""')}"`;
+        const val = fieldData?.value;
+        const text = Array.isArray(val) ? JSON.stringify(val) : toText(val);
+        return `"${text.replace(/"/g, '""')}"`;
       });
       return [`"${userData}"`, `"${date}"`, ...fieldValues].join(",");
     });
@@ -207,8 +208,8 @@ export const FormResponsesTab: React.FC = () => {
                       <td
                         key={col}
                         className={styles.truncate}
-                        title={String(fieldData?.value || "")}>
-                        {String(fieldData?.value || "-")}
+                        title={toText(fieldData?.value)}>
+                        {toText(fieldData?.value) || "-"}
                       </td>
                     );
                   })}

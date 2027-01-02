@@ -16,7 +16,7 @@ export default function ForgotPasswordForm() {
     disabled?: boolean;
   } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
@@ -46,7 +46,7 @@ export default function ForgotPasswordForm() {
           </div>
         ) : (
           <form
-            onSubmit={handleSubmit}
+            onSubmit={e => void handleSubmit(e)}
             className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-2">
               <Label

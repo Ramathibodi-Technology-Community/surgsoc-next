@@ -28,7 +28,7 @@ export default function ResetPasswordForm({ token }: { token?: string }) {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!token) return;
     setIsLoading(true);
@@ -62,7 +62,7 @@ export default function ResetPasswordForm({ token }: { token?: string }) {
 
         {token && (
           <form
-            onSubmit={handleSubmit}
+            onSubmit={e => void handleSubmit(e)}
             className="flex flex-col gap-3.5">
             <input
               type="hidden"

@@ -139,32 +139,34 @@ export default function EventEditor({
     <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
       <form
         className="min-w-0 space-y-6"
-        onSubmit={async e => {
-          e.preventDefault();
-          setPending(true);
-          setError("");
-          const data = { ...draft };
-          if (data.event_structure !== "day") data.parent_event = null;
-          else {
-            data.subscription_form = null;
-            data.registration_opens_at = null;
-            data.registration_closes_at = null;
-          }
-          try {
-            const saved = await saveEvent(event?.id || null, data);
-            setDirty(false);
-            router.push(`/${locale}/events/${saved}/edit`);
-            router.refresh();
-          } catch (failure) {
-            setError(
-              failure instanceof Error
-                ? failure.message
-                : t("events.save_failed"),
-            );
-          } finally {
-            setPending(false);
-          }
-        }}>
+        onSubmit={e =>
+          void (async () => {
+            e.preventDefault();
+            setPending(true);
+            setError("");
+            const data = { ...draft };
+            if (data.event_structure !== "day") data.parent_event = null;
+            else {
+              data.subscription_form = null;
+              data.registration_opens_at = null;
+              data.registration_closes_at = null;
+            }
+            try {
+              const saved = await saveEvent(event?.id || null, data);
+              setDirty(false);
+              router.push(`/${locale}/events/${saved}/edit`);
+              router.refresh();
+            } catch (failure) {
+              setError(
+                failure instanceof Error
+                  ? failure.message
+                  : t("events.save_failed"),
+              );
+            } finally {
+              setPending(false);
+            }
+          })()
+        }>
         <fieldset className="form-section">
           <legend className="panel-title">{t("events.basics")}</legend>
           {text("name", "text", true)}
@@ -282,21 +284,23 @@ export default function EventEditor({
                 type="button"
                 variant="outline"
                 disabled={pending}
-                onClick={async () => {
-                  setPending(true);
-                  try {
-                    await releaseReflectionNow(event.id);
-                    router.refresh();
-                  } catch (failure) {
-                    setError(
-                      failure instanceof Error
-                        ? failure.message
-                        : t("events.save_failed"),
-                    );
-                  } finally {
-                    setPending(false);
-                  }
-                }}>
+                onClick={() =>
+                  void (async () => {
+                    setPending(true);
+                    try {
+                      await releaseReflectionNow(event.id);
+                      router.refresh();
+                    } catch (failure) {
+                      setError(
+                        failure instanceof Error
+                          ? failure.message
+                          : t("events.save_failed"),
+                      );
+                    } finally {
+                      setPending(false);
+                    }
+                  })()
+                }>
                 {t("events.release_now")}
               </Button>
             )}

@@ -96,7 +96,7 @@ function EditableSection({
   const router = useRouter();
   const { t } = useTranslation();
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
     setSaving(true);
@@ -138,7 +138,7 @@ function EditableSection({
 
   return (
     <section className="panel p-4 sm:p-5">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={e => void handleSubmit(e)}>
         <div className="panel-head">
           <h3 className="panel-title">{title}</h3>
         </div>

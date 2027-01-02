@@ -36,28 +36,30 @@ export function StaffDayAdjustment({
     <section className="space-y-4">
       <form
         className="panel mb-6 space-y-3 p-4"
-        onSubmit={async e => {
-          e.preventDefault();
-          setPending(true);
-          setError("");
-          const data = new FormData(e.currentTarget);
-          try {
-            await addApplicationDay(
-              parentId,
-              Number(data.get("submission")),
-              Number(data.get("day")),
-            );
-            router.refresh();
-          } catch (failure) {
-            setError(
-              failure instanceof Error
-                ? failure.message
-                : t("events.applicants.batch_failed"),
-            );
-          } finally {
-            setPending(false);
-          }
-        }}>
+        onSubmit={e =>
+          void (async () => {
+            e.preventDefault();
+            setPending(true);
+            setError("");
+            const data = new FormData(e.currentTarget);
+            try {
+              await addApplicationDay(
+                parentId,
+                Number(data.get("submission")),
+                Number(data.get("day")),
+              );
+              router.refresh();
+            } catch (failure) {
+              setError(
+                failure instanceof Error
+                  ? failure.message
+                  : t("events.applicants.batch_failed"),
+              );
+            } finally {
+              setPending(false);
+            }
+          })()
+        }>
         <h2 className="type-h2">{t("events.add_day")}</h2>
         <label className="form-label">
           {t("events.staff.application")}

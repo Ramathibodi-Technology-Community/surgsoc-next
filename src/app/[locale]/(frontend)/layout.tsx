@@ -37,7 +37,7 @@ export async function generateMetadata() {
 // instead of every leaf page repeating the same opt-out.
 export const instant = false;
 
-export async function generateStaticParams() {
+export function generateStaticParams() {
   return locales.map(locale => ({ locale }));
 }
 

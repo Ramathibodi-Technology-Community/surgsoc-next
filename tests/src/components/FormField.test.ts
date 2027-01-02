@@ -46,7 +46,7 @@ describe("FormField block-type dispatch", () => {
         ...fixture,
       } as never,
       value: undefined,
-      onChange: () => {},
+      onChange: () => undefined,
     });
 
     expect(rendered, `block type "${blockType}" renders null`).not.toBeNull();

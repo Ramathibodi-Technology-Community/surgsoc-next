@@ -9,7 +9,7 @@ import {
   validateFormDefinition,
 } from "@/libs/forms/validation";
 import { revalidatePath } from "next/cache";
-import { mutationErrorMessage } from "@/libs/utils";
+import { mutationErrorMessage, toText } from "@/libs/utils";
 
 export async function saveForm(
   id: number | null,
@@ -48,7 +48,7 @@ export async function saveForm(
   }
   if (
     data.confirmationType !== undefined &&
-    !["message", "redirect"].includes(String(data.confirmationType))
+    !["message", "redirect"].includes(toText(data.confirmationType))
   )
     throw new Error("Choose what members see after sending.");
   if (data.confirmationType === "redirect") {

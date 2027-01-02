@@ -8,9 +8,11 @@ const payloadMock = {
 const cookieSetMock = vi.fn();
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ set: cookieSetMock })),
+  cookies: vi.fn(() => Promise.resolve({ set: cookieSetMock })),
 }));
 
 describe("loginWithEmail action", () => {

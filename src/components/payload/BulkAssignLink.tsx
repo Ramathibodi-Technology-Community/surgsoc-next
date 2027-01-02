@@ -232,7 +232,7 @@ export const BulkAssignLink: React.FC = () => {
             </Button>
             <Button
               type="submit"
-              onClick={handleAssign}
+              onClick={() => void handleAssign()}
               disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Assign

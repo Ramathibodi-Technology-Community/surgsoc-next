@@ -298,12 +298,12 @@ export default function GroupApplicantsTable({
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => save(false)}>
+                onClick={() => void save(false)}>
                 {t("events.applicants.save")}
               </Button>
               <Button
                 pending={busy}
-                onClick={() => save(true)}>
+                onClick={() => void save(true)}>
                 {t("events.applicants.save_next")}
               </Button>
             </>

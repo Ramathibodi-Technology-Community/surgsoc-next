@@ -10,7 +10,7 @@ const originalDoc = {
   name_thai: { first_name: "สม", last_name: "ใจ" },
   academic: { student_id: "1234567", year: 2 },
 };
-const payload = { find: vi.fn(async () => ({ docs: [] })) };
+const payload = { find: vi.fn(() => Promise.resolve({ docs: [] })) };
 
 test("promotes a visitor with a verified student email and complete profile", async () => {
   const data: Record<string, unknown> = {};

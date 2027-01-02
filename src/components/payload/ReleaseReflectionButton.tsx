@@ -13,19 +13,21 @@ export function ReleaseReflectionButton() {
     <div>
       <button
         type="button"
-        onClick={async () => {
-          try {
-            await releaseReflectionNow(id);
-            setStatus("Released now.");
-            window.location.reload();
-          } catch (error) {
-            setStatus(
-              error instanceof Error
-                ? error.message
-                : "Could not release reflection forms.",
-            );
-          }
-        }}>
+        onClick={() =>
+          void (async () => {
+            try {
+              await releaseReflectionNow(id);
+              setStatus("Released now.");
+              window.location.reload();
+            } catch (error) {
+              setStatus(
+                error instanceof Error
+                  ? error.message
+                  : "Could not release reflection forms.",
+              );
+            }
+          })()
+        }>
         Release reflection now
       </button>
       {status && <p>{status}</p>}

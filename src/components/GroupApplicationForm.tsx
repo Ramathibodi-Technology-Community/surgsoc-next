@@ -83,7 +83,7 @@ export default function GroupApplicationForm({
 
   return (
     <form
-      onSubmit={submit}
+      onSubmit={e => void submit(e)}
       className="space-y-6">
       {common && (
         <section className="space-y-5 rounded-md border border-border p-5">

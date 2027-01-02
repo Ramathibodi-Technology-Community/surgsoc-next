@@ -13,7 +13,7 @@ describe("assertLocalDatabase", () => {
 
   beforeEach(() => {
     delete process.env.ALLOW_REMOTE_DB_RESET;
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
 
   afterEach(() => {

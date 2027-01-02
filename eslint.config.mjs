@@ -32,14 +32,9 @@ export default defineConfig([
       "@next/next/no-img-element": "off",
       "react/no-unescaped-entities": "off",
 
-      // TODO: set as error
-      "@typescript-eslint/no-deprecated": "warn",
+      "@typescript-eslint/no-deprecated": "error",
 
       // TODO: set as error (default; just remove these)
-      "@typescript-eslint/no-empty-function": "off",
-      "@typescript-eslint/require-await": "warn",
-      "@typescript-eslint/no-misused-promises": "warn",
-      "@typescript-eslint/no-base-to-string": "warn",
       "@typescript-eslint/prefer-nullish-coalescing": "warn",
       "@typescript-eslint/no-unsafe-assignment": "warn",
       "@typescript-eslint/no-unsafe-argument": "warn",

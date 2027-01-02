@@ -112,8 +112,8 @@ export default async function ApplicantsPage({
   // Group: one row per person, a status per session; each session's own extra questions label its answers.
   const people = new Map<string, GroupApplicant>();
   for (const row of familyApplicants) {
-    const u = typeof row.user === "object" && row.user ? row.user : null;
-    const key = String(u?.id ?? row.user);
+    const u = typeof row.user === "object" ? row.user : null;
+    const key = String(idOf(row.user));
     const person = people.get(key) ?? {
       key,
       name: u

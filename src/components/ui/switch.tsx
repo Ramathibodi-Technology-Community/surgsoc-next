@@ -42,7 +42,7 @@ export function ConfirmSwitch({
   ...props
 }: Omit<React.ComponentProps<typeof Switch>, "onCheckedChange" | "checked"> & {
   checked: boolean;
-  onConfirm: (next: boolean) => void;
+  onConfirm: (next: boolean) => void | Promise<void>;
   /** Dialog copy when turning ON. */
   on: {
     title: React.ReactNode;
@@ -79,7 +79,7 @@ export function ConfirmSwitch({
         destructive={checked}
         pending={pending}
         onConfirm={() => {
-          onConfirm(!checked);
+          void onConfirm(!checked);
           setOpen(false);
         }}
       />

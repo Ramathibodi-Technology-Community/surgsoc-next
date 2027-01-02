@@ -246,7 +246,7 @@ export default function FormEditor({
           type="button"
           disabled={pending || (!dirty && !!form?.id)}
           aria-busy={pending}
-          onClick={save}>
+          onClick={() => void save()}>
           {t("forms.editor.save")}
         </Button>
       }>
@@ -533,7 +533,7 @@ export default function FormEditor({
                   type="button"
                   variant="outline"
                   disabled={copying}
-                  onClick={copy}>
+                  onClick={() => void copy()}>
                   {t("forms.editor.duplicate")}
                 </Button>
               </div>

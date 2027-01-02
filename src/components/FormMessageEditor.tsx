@@ -25,6 +25,14 @@ export const emptyMessage = {
   },
 };
 
+/**
+ * `execCommand` is deprecated but has no standard replacement for formatting a
+ * contenteditable with native undo, and every browser still supports it.
+ */
+const exec = (name: string, value?: string) =>
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  document.execCommand(name, false, value);
+
 // Native contenteditable keeps the existing Lexical storage format, without a second editor dependency.
 export default function FormMessageEditor({
   value,
@@ -145,8 +153,8 @@ export default function FormMessageEditor({
       const url = prompt(t("forms.editor.link_url"));
       if (!url || !/^(https?:|mailto:|\/)/i.test(url) || url.startsWith("//"))
         return;
-      document.execCommand(name, false, url);
-    } else document.execCommand(name);
+      exec(name, url);
+    } else exec(name);
     save();
   };
   if (!editable)
@@ -187,11 +195,7 @@ export default function FormMessageEditor({
         suppressContentEditableWarning
         onPaste={e => {
           e.preventDefault();
-          document.execCommand(
-            "insertText",
-            false,
-            e.clipboardData.getData("text/plain"),
-          );
+          exec("insertText", e.clipboardData.getData("text/plain"));
           save();
         }}
         onInput={save}

@@ -1,3 +1,4 @@
+import type { Where, WhereField } from "payload";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -19,16 +20,18 @@ const TAGS = [
 const payloadMock = {
   auth: vi.fn(),
   update: vi.fn(),
-  find: vi.fn(async ({ where }: any) => {
-    const kind = where?.and?.[0]?.kind?.equals;
-    return { docs: TAGS.filter(tag => tag.kind === kind) };
+  find: vi.fn(({ where }: { where?: Where }) => {
+    const kind = (where?.and?.[0]?.kind as WhereField | undefined)?.equals;
+    return Promise.resolve({ docs: TAGS.filter(tag => tag.kind === kind) });
   }),
 };
 
 vi.mock("@payload-config", () => ({ default: {} }));
-vi.mock("payload", () => ({ getPayload: vi.fn(async () => payloadMock) }));
+vi.mock("payload", () => ({
+  getPayload: vi.fn(() => Promise.resolve(payloadMock)),
+}));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => ({ mocked: true })),
+  headers: vi.fn(() => Promise.resolve({ mocked: true })),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 

@@ -17,7 +17,7 @@ vi.mock("@/libs/auth/google", () => ({
   getAuthorizationUrl: getAuthorizationUrlMock,
 }));
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ set: cookieSetMock })),
+  cookies: vi.fn(() => Promise.resolve({ set: cookieSetMock })),
 }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {

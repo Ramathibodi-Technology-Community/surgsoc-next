@@ -393,7 +393,9 @@ export default async function EditEvent({
           typeof row.submission === "object" ? row.submission : null;
         return {
           id: row.id,
-          name: person ? personName(person) || person.email : String(row.user),
+          name: person
+            ? personName(person) || person.email
+            : String(idOf(row.user)),
           email: person?.email,
           state: assignmentState(row),
           answers: submission?.submissionData ?? null,

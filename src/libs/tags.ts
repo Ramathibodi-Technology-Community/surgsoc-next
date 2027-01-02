@@ -10,6 +10,7 @@
  * without loading the Payload config, matching `libs/team-roster.ts`.
  */
 
+import { toText } from "@/libs/utils";
 import type { Payload, Where } from "payload";
 
 export interface TagLike {
@@ -183,7 +184,7 @@ export function buildTagLookup(
 
   return (raw: unknown) => {
     if (raw === undefined || raw === null) return undefined;
-    const text = String(raw).trim();
+    const text = toText(raw).trim();
     if (!text) return undefined;
     return lookup.get(normalize(text)) ?? null;
   };

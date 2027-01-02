@@ -11,6 +11,23 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** `String(value)` for unknown input: blank for null, JSON instead of "[object Object]". */
+export function toText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(toText).join(",");
+  if (value instanceof Date) return value.toString();
+  if (typeof value === "object") return JSON.stringify(value);
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- objects are handled above
+  return String(value);
+}
+
+/** A text field from FormData; blank when missing or a file. */
+export function formText(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
 /** Hook validation is actionable; database errors must stay server-side. */
 export function mutationErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error &&
