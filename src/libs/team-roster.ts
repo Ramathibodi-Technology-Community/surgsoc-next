@@ -5,7 +5,7 @@ export interface TeamUser {
   name_thai?: { first_name?: string; last_name?: string };
   image_url?: string;
   nickname?: string;
-  department?: TagRef;
+  department?: TagRef | null;
 }
 
 export interface TeamMemberDoc {

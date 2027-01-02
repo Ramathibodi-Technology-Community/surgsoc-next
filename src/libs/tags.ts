@@ -20,19 +20,18 @@ export interface TagLike {
   slug?: string | null;
   sort_order?: number | null;
   active?: boolean | null;
-  parent?: TagRef;
+  parent?: TagRef | null;
 }
 
-// FIXME: remove none values
-export type TagRef = TagLike | number | string | null | undefined;
+export type TagRef = TagLike | number | string;
 
 /** The populated tag, or null when the field holds a bare id or nothing. */
-export function tagDoc(ref: TagRef): TagLike | null {
+export function tagDoc(ref: TagRef | null | undefined): TagLike | null {
   return ref && typeof ref === "object" ? ref : null;
 }
 
 /** The tag's id whether the field is populated or not. */
-export function tagId(ref: TagRef): number | null {
+export function tagId(ref: TagRef | null | undefined): number | null {
   if (ref == null) return null;
   if (typeof ref === "object") return Number(ref.id);
   const n = Number(ref);
@@ -40,7 +39,7 @@ export function tagId(ref: TagRef): number | null {
 }
 
 /** The stable code, or null when the field was not populated. */
-export function tagSlug(ref: TagRef): string | null {
+export function tagSlug(ref: TagRef | null | undefined): string | null {
   return tagDoc(ref)?.slug ?? null;
 }
 
@@ -48,7 +47,10 @@ export function tagSlug(ref: TagRef): string | null {
  * Display label for the locale, falling back to English when no Thai label was
  * entered — a half-translated vocabulary should read as English, not as blank.
  */
-export function tagLabel(ref: TagRef, locale?: string): string | null {
+export function tagLabel(
+  ref: TagRef | null | undefined,
+  locale?: string,
+): string | null {
   const tag = tagDoc(ref);
   if (!tag) return null;
   const preferred = locale === "th" ? tag.label_th : tag.label;
@@ -57,7 +59,7 @@ export function tagLabel(ref: TagRef, locale?: string): string | null {
 }
 
 /** Sort index; unpopulated or unordered tags sort last rather than first. */
-export function tagOrder(ref: TagRef): number {
+export function tagOrder(ref: TagRef | null | undefined): number {
   const order = tagDoc(ref)?.sort_order;
   return typeof order === "number" ? order : Number.MAX_SAFE_INTEGER;
 }
@@ -71,7 +73,7 @@ export function tagOrder(ref: TagRef): number {
  * down — pass a higher `depth` to the query if you start nesting three levels.
  */
 export function tagPath(
-  ref: TagRef,
+  ref: TagRef | null | undefined,
   locale?: string,
   venueFirst = false,
 ): string {
@@ -90,7 +92,10 @@ export function tagPath(
 }
 
 /** The outermost ancestor's label — a location's campus. */
-export function tagRootLabel(ref: TagRef, locale?: string): string | null {
+export function tagRootLabel(
+  ref: TagRef | null | undefined,
+  locale?: string,
+): string | null {
   let current = tagDoc(ref);
   let outermost: TagLike | null = null;
   const seen = new Set<string | number>();

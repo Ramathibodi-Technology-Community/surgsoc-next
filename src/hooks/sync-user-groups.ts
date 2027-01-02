@@ -96,7 +96,7 @@ export const syncUserGroups: CollectionBeforeChangeHook = async ({
   const newAutoGroupIds = autoGroups.docs
     .filter(g => {
       if (uniqueSlugs.has(g.slug)) return true;
-      const linked = tagId((g as { tag?: TagRef }).tag);
+      const linked = tagId((g as { tag?: TagRef | null }).tag);
       return linked !== null && targetTagIds.has(linked);
     })
     .map(g => g.id);
